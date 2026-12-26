@@ -17,12 +17,25 @@ Makinede yalnızca Docker gerekir. `.env` gerekmez.
 
 `docker/postgres/init.sh` yalnızca boş volume ile çalışır; değişirse `down -v` gerekir.
 
+## Mimari
+Hedef mimari budur; hangi parçanın hazır olduğu `PLAN.md`'dedir.
+
+- **Tarayıcı (Vue)** yalnızca `api` ile konuşur.
+- **`api`** tarayıcıya ekranı ve HTTP API'yi sunar. Claude ile konuşan tek parçadır (key yoksa mock LLM). Kuralı ve metni doğrular, onayda mesajları Postgres'e yazar. Provider'a istek atmaz.
+- **`worker` (iki tane)** Postgres'ten iş alır, mock provider'a HTTP ile gönderir, sonucu Postgres'e yazar. `api` ile doğrudan konuşmaz; ortak noktaları veritabanıdır.
+- **`mock-provider`** SMS/email sağlayıcısını taklit eder. Yalnızca kendi `mock_provider` veritabanını görür.
+- **`postgres`** hem veri hem kuyruktur. Kuyruk ayrı bir tablo değil, `messages` satırlarıdır. Portu dışarı açılmaz.
+- **`setup`** her açılışta bir kez çalışıp biter; `api` ve `worker` onu bekler.
+
+Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan onayı → `messages` → worker → provider → dashboard.
+
 ## Klasör yapısı
 - `cmd/`: programların başlangıç noktaları: `setup` (bir kez çalışan hazırlık), `api`, `worker`, `mockprovider`
 - `internal/backoff`: artan aralıkla bekleme
 - `internal/database`: Postgres bağlantısı, kopunca yeniden deneme
 - `internal/service`: ortak servis parçaları: ayar, `/healthz`, `/readyz`, düzgün kapanma
 - `docker/postgres/init.sh`: iki veritabanı ve birbirine bağlanamayan iki kullanıcı
+- `.env.example`: isteğe bağlı ayarlar
 - `docs/`: case metni
 
 Yeni klasörler oluştukça buraya eklenir.
@@ -38,6 +51,18 @@ Yeni klasörler oluştukça buraya eklenir.
 - Uygulama mock provider ile yalnızca HTTP üzerinden konuşur, veritabanına bakmaz.
 - Veritabanına ulaşılamaması process'i düşürmez, artan aralıklarla yeniden denenir.
 - API key repoya, loga ve frontend'e girmez. Testler key istemez.
+
+## Koda başlamadan önce
+- Karar verilmemiş bir konu varsa kod yazmadan önce sor. Seçenekleri, artı ve eksilerini ve önerini söyle, cevabı bekle. Varsayımla ilerleme.
+- `PLAN.md`'deki "Konuşulacak fikirler"de o adıma ait madde varsa önce onu konuş.
+- `DECISIONS.md` cevabı veriyorsa tekrar sorma, ona uy. İki karar çelişiyorsa birini kendin seçme, sor.
+
+## Karar değişince
+Aynı konu birden çok yerde geçer. Bir karar değiştiğinde veya netleştiğinde aynı commit'te:
+- Anahtar kelimeyi bütün belgelerde ara (örnek: `grep -n "Retry-After" *.md`) ve eski ifadeyi her yerde düzelt.
+- "Açık", "netleşecek" diye bırakılmış notu kapat.
+- Yeni kurala karşılık gelen testi `PLAN.md`'ye ekle.
+- "Asla", "en fazla", "her zaman" gibi kesin ifadelerin başka bir cümleyle çelişmediğini kontrol et.
 
 ## Çalışma düzeni
 - Her parça testiyle biter. Kutu, ancak testin çıktısı görülünce işaretlenir.
