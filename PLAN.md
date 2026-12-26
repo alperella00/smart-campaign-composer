@@ -1,0 +1,75 @@
+# Plan
+
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Sıradaki iş: Adım 1, iskelet. Henüz kod yok.
+
+Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
+
+## Adımlar
+
+### 1. İskelet
+Postgres, hazırlık adımı, `api`, iki `worker`, mock provider ve `make test`.
+- [ ] `.env` olmadan `docker compose up` ile hepsi açılır, sağlık kontrolü geçer
+- [ ] Mock'un kullanıcısı `composer` veritabanına, uygulamanın kullanıcısı `mock_provider`'a bağlanamaz
+- [ ] Postgres kapanınca servisler çökmez, artan aralıklarla dener ve geri gelince toparlanır
+- [ ] `make test` yalnızca Docker ile çalışır
+
+### 2. Tablolar ve sahte kullanıcılar
+Birkaç bin kişi, sepet ve alışveriş olayları, farklı kanal izinleri.
+- [ ] İkinci açılışta veri çoğalmaz
+
+### 3. Kitle kuralı
+Doğrulama, SQL kurma, kanal başına sayı.
+- [ ] Küçük kullanıcı tablosunda doğru kişiler seçilir (hiç alışveriş yapmayan, sepetten önce alışveriş yapan, sık alışveriş yapan, tam sınır günündeki)
+- [ ] Boş kural, bilinmeyen alan ve SQL denemesi reddedilir
+
+### 4. Mock provider
+Hata, gecikme, 429, kabul edip bağlantıyı koparma.
+- [ ] Aynı anahtarla gelen iki istek tek kabul sayılır, yeniden başlatmadan sonra da
+
+### 5. Onay ve kuyruk
+- [ ] Aynı anda gelen 10 onay kişi ve kanal başına tek mesaj oluşturur
+- [ ] Ekrandaki kanal sayıları, veri değişmediyse oluşan mesaj sayısına eşittir
+- [ ] Eski sürümün onayı ve `confirm_all` olmadan "herkes" onayı reddedilir
+- [ ] Onaydan sonra düzenleme ve yeniden üretme reddedilir
+
+### 6. Worker
+Sahiplik, hız sınırı, retry, izin.
+- [ ] İki worker'da çift gönderim yok, herhangi bir 1 saniyede kanal başına en fazla 100 istek
+- [ ] Kabul edip kopan mesaj tek kabulle `sent` olur
+- [ ] Worker göndermeden önce ve gönderip yazamadan ölünce iş devralınır
+- [ ] Yavaş kalan eski worker'ın sonucu yazılmaz
+- [ ] Normal kapanışta worker elindeki işi bitirir
+- [ ] `Retry-After` saniye ve tarih olarak, `message` ve `account` kapsamıyla çalışır
+- [ ] Süre dolunca `unknown` ve `failed` doğru ayrılır, worker'ı çökerten mesaj sonsuza kadar dönmez
+- [ ] İzin çekilince yeni istek gitmez
+- [ ] Kampanya sonunda `completed` olur
+
+### 7. LLM
+Mock LLM, Haiku 5.5, içerik kontrolü, akış.
+- [ ] Bozuk JSON, yarıda kesilen cevap, 161 karakterlik SMS, bilinmeyen değişken ve `{{first_name}}'e` reddedilir
+- [ ] Aynı anda gelen iki üretimden biri çalışır
+- [ ] Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir
+- [ ] SMS'i yeniden üretmek email'i ve kitleyi değiştirmez
+
+### 8. Ekranlar ve metrics
+Brief ve kitle, içerik ve onay, dashboard.
+- [ ] Karakter sayacı emojiyi bir sayar
+- [ ] Key olmadan brief'ten `completed`'a kadar akış tarayıcıda elle denendi
+
+### 9. Eval
+- [ ] Yaklaşık 12 brief Haiku ile çalıştırıldı, sonuç ve SMS akışının görünümü kaydedildi
+
+### 10. Teslim
+- [ ] `SIGKILL`, provider ve veritabanı yeniden başlatma elle denendi
+- [ ] README son halini aldı: kurulum, mimari, denenenler, bilinen sınırlamalar
+- [ ] `ai-sessions/`: ham kayıtlar maskelendi, `README.md` yazıldı
+- [ ] Temiz klonda `docker compose up` ve `make test` geçti
+- [ ] Geçmişte key ve kişisel bilgi tarandı, repo public yapıldı
+
+## Kapsam dışı
+Zamanlanmış gönderim, A/B, dile göre içerik, CI, onaydan sonra "Durdur" butonu.
+
+## Konuşulacak fikirler
+Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
+
+Henüz yok.
