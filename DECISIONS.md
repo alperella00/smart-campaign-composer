@@ -313,3 +313,26 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - **Otomatik tarayıcı testi:** Ağır imaj ve bakım yükü getirir. Ekran akışı elle denenir.
 
 **Not:** İçerik onaydan sonra kilitlidir (Karar 7). Zamanlanmış gönderim eklenirse, hiçbir mesaj gitmeden taslağa geri çekme yeniden değerlendirilecek.
+
+## 12. Repo ve servis yapısı
+
+**Tarih:** 27 Aralık 2026
+
+**Karar:** Tek Go projesinden ayrı görevler çalışır: `api`, iki `worker` ve `mock-provider`. Yanlarında `postgres` ve açılışta bir kez çalışan hazırlık adımı (tablolar ve sahte kullanıcılar) bulunur. Derlenmiş Vue dosyalarını API sunar.
+
+**Neden:** Kural ve veritabanı kodu ortak kalır. Worker çökse de ekran çalışır, iki worker'lı durum gerçekten gösterilir. Ekran ve API tek adreste olur, akan metni biriktirebilecek ek bir proxy yoktur. Hazırlığı ayrı bir adım yaptığı için iki worker aynı anda tablo oluşturmaya çalışmaz.
+
+**Veritabanı erişimi:** Postgres portu dışarı açılmaz, böylece makinedeki başka bir Postgres ile çakışmaz. Mock provider aynı sunucuda ayrı veritabanı ve ayrı kullanıcı kullanır; `composer` veritabanına bağlanma izni yoktur. Uygulama kullanıcısı da `mock_provider`'a bağlanamaz.
+
+**Çöken servisler:**
+- Docker, çöken servisi yeniden başlatır (`restart: unless-stopped`).
+- Veritabanına ulaşılamaması çökme sebebi değildir. Servis açılışta da çalışırken de artan aralıklarla (en fazla 30 saniye) yeniden dener. Önceki bir projede, veritabanı yokken sürekli çöküp yeniden açılan bir worker görmüştüm.
+- Tek mesajdaki beklenmedik hata (panic) yakalanır, worker'ı düşürmez.
+- Her HTTP ve veritabanı işinin zaman aşımı vardır, çünkü Docker donmuş ama kapanmamış bir servisi yeniden başlatmaz.
+
+**Elenen alternatifler:**
+- **Tek process'te API ve worker:** Worker çökünce API de gider, birden fazla worker gösterilemez.
+- **Her parça ayrı proje:** Ortak kod kopyalanır, bu boyutta gereksiz yük.
+- **Tabloları API'nin kurması:** Worker'lar tablolar hazır olmadan başlayabilir.
+- **Ekran için ayrı nginx:** Bir servis daha ekler, akan metin için ayrıca ayar ister.
+- **Kubernetes gibi bir sistem:** Donan servisi de yakalar, ama bu proje için fazla.
