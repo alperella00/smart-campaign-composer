@@ -177,3 +177,27 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - **Devre kesici:** Uzun kesintide boş istekleri azaltır, ama bu ölçekte ek karmaşıklığa değmez.
 
 **Sınır:** 15 dakikadan uzun kesintide mesajlar düşer. `scope` alanı bizim mock'un sözleşmesidir; gerçek provider'da karşılığı dokümanından bulunmalıdır.
+
+## 7. Kampanya durumları, onay ve izin
+
+**Tarih:** 26 Aralık 2026
+
+**Durumlar:**
+- Kampanya: `draft` → `sending` → `completed`
+- Mesaj: `queued` → `sending` → `sent`, `failed`, `unknown` veya `skipped`; tekrar deneme beklerken `retry_wait`
+
+**Onay:** Her değişiklik kampanyanın sürüm numarasını artırır. Onay isteği pazarlamacının gördüğü sürümü taşır, güncel sürüm farklıysa reddedilir. Böylece başka sekmede değişen metin görülmeden onaylanamaz. Onaydan sonra kural, metin ve alıcı listesi kilitlenir. Zaten onaylanmış sürüme gelen ikinci onay yeni mesaj oluşturmaz.
+
+**İzin:** Onayda ve her gönderim denemesinden önce kontrol edilir. Kontrol, hız sınırı sırası beklendikten sonra, HTTP isteğinden hemen önce yapılır. İzin geri çekilmişse:
+- Önceki denemelerde belirsizlik yoksa mesaj `skipped` olur. Bu bir hata sayılmaz.
+- Önceki bir deneme belirsiz kaldıysa `unknown` olur, çünkü mesaj gitmiş olabilir.
+
+**`unknown`:** Son durumdur, sistem tekrar göndermez, dashboard'da ayrı sayılır. Yalnızca belirsiz bir denemeden sonra süre dolduğunda veya izin çekildiğinde kalır.
+
+**Elenen alternatifler:**
+- **İzni yalnızca onayda kontrol etmek:** Sonradan izin çeken kişiye mesaj gider.
+- **İzin çekilince kuyruktan iptal etmek:** İzni değiştiren her kodun bunu hatırlaması gerekir, biri unutursa mesaj gider.
+- **Belirsiz mesajı provider'a sorgulamak:** Doğru bir geliştirme, ama nadir bir durum için ek endpoint ve worker adımı ister. Sonraya bırakıldı.
+- **Onaydan sonra "Durdur" butonu:** Case istemiyor, çekirdek akıştan sonraya bırakıldı.
+
+**Sınır:** Son kontrolle isteğin çıkışı arasındaki çok kısa sürede çekilen izin o mesajı durduramaz.
