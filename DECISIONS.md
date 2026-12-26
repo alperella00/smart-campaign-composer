@@ -269,3 +269,47 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 **Elenen alternatifler:**
 - **React:** Mail framework seçimini serbest bırakıyor ve React de bu işi görür. Ama akan metin ve zamanlayıcılarda daha çok dikkat ister, case'in tercihi olan Vue'ya göre bir kazancı yok.
 - **Frameworksüz JavaScript:** Akış, düzenleme ve durumları elle güncellemek kodu hızla karıştırır.
+
+## 11. Test ve eval
+
+**Tarih:** 27 Aralık 2026
+
+**Karar:** Küçük kurallar birim testiyle, gönderim akışı gerçek Postgres ve HTTP üzerinden konuşan mock provider ile entegrasyon testiyle sınanır. Claude'un doğruluğu ayrı bir eval ile ölçülür. `make test` yalnızca Docker ister, API key istemez.
+
+**Neden:** Çift gönderim ve worker çökmesine karşı korumayı gerçek Postgres kilitleri ve provider anahtarı sağlıyor; taklit veritabanı bunu kanıtlayamaz.
+
+### Kanıtlanacak senaryolar
+
+**Gönderim:**
+- Aynı onay aynı anda 10 kez gelir: kişi ve kanal başına tek mesaj oluşur.
+- İki worker birlikte çalışır: çift gönderim yok, herhangi bir 1 saniyelik aralıkta kanal başına en fazla 100 istek.
+- Provider kabul edip bağlantıyı koparır: tek kabul, mesaj `sent`.
+- Worker göndermeden önce veya gönderip yazamadan ölür: başka worker devam eder, tek kabul.
+- Sahipliğini kaybeden yavaş worker'ın sonucu yazılmaz.
+- Normal kapanışta worker elindeki işi bitirip sonucu yazar.
+- 429'da `Retry-After` saniye ve tarih biçiminde beklenir; `message` ve `account` kapsamı ayrı davranır.
+- Süre sınırı dolar: belirsiz deneme varsa `unknown`, yoksa `failed`. Süre, mesaj kuyruktan alınırken de kontrol edilir; worker'ı her seferinde çökerten mesaj sonsuza kadar dönmez.
+- İzin onaydan sonra çekilir: yeni istek gitmez.
+- Tüm mesajlar sonuçlanınca kampanya `completed` olur.
+
+**Kitle ve onay:**
+- Küçük ve sabit bir kullanıcı tablosunda her kural beklenen kişileri seçer. Hiç alışveriş yapmayan, sepetten önce alışveriş yapan ve tam sınır günündeki kişiler dahildir.
+- Ekrandaki kanal sayıları, veri değişmediyse oluşan mesaj sayısına eşittir.
+- Eski sürümün onayı ve `confirm_all` olmadan "herkes" onayı reddedilir.
+- Onaydan sonra düzenleme ve yeniden üretme reddedilir, kayıtlı metin değişmez.
+
+**LLM çıktısı:**
+- Bozuk JSON, yarıda kesilen cevap, boş kural, 161 karakterlik SMS, bilinmeyen değişken ve değişkene getirilen ek reddedilir. Bir kez düzelttirilir, yine geçmezse kaydedilmez.
+- Aynı kampanyada aynı anda gelen iki üretimden yalnızca biri çalışır.
+
+**Elle denenip README'ye yazılacaklar:** tarayıcıda uçtan uca akış, worker'ı `SIGKILL` ile öldürme, provider ve veritabanını yeniden başlatma, temiz klonda `.env` olmadan kurulum.
+
+### Eval
+
+Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçtiği kitleyi beklenenle karşılaştırır, içeriği kod kontrollerinden geçirir. Uygulama iki aşamada da varsayılan olarak Haiku 5.5 kullanır, eval de aynı modelle çalışır. Key yoksa mock ile çalışır ve raporda bunun model doğruluğunu ölçmediği yazar.
+
+**Elenen alternatifler:**
+- **Yalnızca birim testleri:** Eşzamanlılık ve çökme senaryolarını kanıtlayamaz.
+- **Otomatik tarayıcı testi:** Ağır imaj ve bakım yükü getirir. Ekran akışı elle denenir.
+
+**Not:** İçerik onaydan sonra kilitlidir (Karar 7). Zamanlanmış gönderim eklenirse, hiçbir mesaj gitmeden taslağa geri çekme yeniden değerlendirilecek.
