@@ -1,0 +1,6 @@
+.git
+.env
+docs
+ai-sessions
+node_modules
+*.md

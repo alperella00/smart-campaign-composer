@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Sıradaki iş: Adım 1, iskelet. Henüz kod yok.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1, iskelet, bitti. Sıradaki iş: Adım 2, tablolar ve sahte kullanıcılar.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -8,10 +8,10 @@ Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
 ### 1. İskelet
 Postgres, hazırlık adımı, `api`, iki `worker`, mock provider ve `make test`.
-- [ ] `.env` olmadan `docker compose up` ile hepsi açılır, sağlık kontrolü geçer
-- [ ] Mock'un kullanıcısı `composer` veritabanına, uygulamanın kullanıcısı `mock_provider`'a bağlanamaz
-- [ ] Postgres kapanınca servisler çökmez, artan aralıklarla dener ve geri gelince toparlanır
-- [ ] `make test` yalnızca Docker ile çalışır
+- [x] `.env` olmadan `docker compose up` ile hepsi açılır, sağlık kontrolü geçer
+- [x] Mock'un kullanıcısı `composer` veritabanına, uygulamanın kullanıcısı `mock_provider`'a bağlanamaz
+- [x] Postgres kapanınca servisler çökmez, artan aralıklarla dener ve geri gelince toparlanır
+- [x] `make test` yalnızca Docker ile çalışır
 
 ### 2. Tablolar ve sahte kullanıcılar
 Birkaç bin kişi, sepet ve alışveriş olayları, farklı kanal izinleri.

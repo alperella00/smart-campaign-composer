@@ -8,12 +8,24 @@ Pazarlamacının doğal dille yazdığı kampanya isteğini Claude ile hedef kit
 - `docs/case.md`: istenen iş.
 
 ## Komutlar
-Henüz çalışan komut yok. Komutlar çalıştırılıp görüldükçe buraya eklenir.
+Makinede yalnızca Docker gerekir. `.env` gerekmez.
+
+- `docker compose up --build`: her şeyi açar. API `http://localhost:8080`, port doluysa `APP_PORT=8090 docker compose up --build`
+- `make test`: `go vet`, `errcheck` ve `-race` ile testler; ayrı ve geçici bir Postgres kullanır
+- `docker compose ps`: servislerin durumu
+- `docker compose down`: kapatır, veriyi korur. `docker compose down -v` veriyi de siler
+
+`docker/postgres/init.sh` yalnızca boş volume ile çalışır; değişirse `down -v` gerekir.
 
 ## Klasör yapısı
+- `cmd/`: programların başlangıç noktaları: `setup` (bir kez çalışan hazırlık), `api`, `worker`, `mockprovider`
+- `internal/backoff`: artan aralıkla bekleme
+- `internal/database`: Postgres bağlantısı, kopunca yeniden deneme
+- `internal/service`: ortak servis parçaları: ayar, `/healthz`, `/readyz`, düzgün kapanma
+- `docker/postgres/init.sh`: iki veritabanı ve birbirine bağlanamayan iki kullanıcı
 - `docs/`: case metni
 
-Kod klasörleri oluştukça buraya eklenir.
+Yeni klasörler oluştukça buraya eklenir.
 
 ## Bozulmaması gereken kurallar
 - LLM çıktısı doğrulanmadan kullanılmaz ve hiçbir zaman SQL olarak çalıştırılmaz. SQL'i kod kurar, değerler parametre olarak gider.

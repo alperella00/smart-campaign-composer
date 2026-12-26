@@ -1,0 +1,68 @@
+name: smart-campaign-composer
+
+x-app: &app
+  build: .
+  image: smart-campaign-composer
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
+    interval: 5s
+    timeout: 4s
+    retries: 3
+    start_period: 30s
+    start_interval: 1s
+
+x-app-env: &app-env
+  DATABASE_URL: postgres://composer_app:composer_app@postgres:5432/composer
+
+services:
+  postgres: # Port dışarı açılmaz; servisler Docker'ın iç ağında konuşur.
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "composer_app", "-d", "composer"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+      start_interval: 1s
+
+  setup: # Bir kez çalışır ve biter.
+    build: .
+    image: smart-campaign-composer
+    command: ["/app/setup"]
+    environment: *app-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *app
+    command: ["/app/api"]
+    environment: *app-env
+    ports: ["127.0.0.1:${APP_PORT:-8080}:8080"]
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+  worker:
+    <<: *app
+    command: ["/app/worker"]
+    environment: *app-env
+    deploy: { replicas: 2 }
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+  mock-provider:
+    <<: *app
+    command: ["/app/mockprovider"]
+    environment:
+      DATABASE_URL: postgres://mock_provider:mock_provider@postgres:5432/mock_provider
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  postgres-data:
