@@ -91,7 +91,8 @@
 - Şehir adı büyük/küçük harf ve Türkçe karakter farkı giderilerek bilinen listeyle eşlenir. Eşleşmezse tahmin edilmez, kural geçersiz sayılır.
 - Desteklenmeyen veya belirsiz istekte durulup pazarlamacıya sorulur, koşul sessizce atılmaz.
 - Geçersiz kural, hatası gösterilerek Claude'a bir kez düzelttirilir. Yine geçmezse pazarlamacıdan brief'i netleştirmesi istenir.
-- API hataları (zaman aşımı, 429, 5xx) ayrı ele alınır ve ayrı sayılır. 400 ve 401 tekrar denenmez.
+- API hataları (zaman aşımı, 429, 5xx) ayrı ele alınır ve ayrı sayılır: beklenip aynı istek tekrar denenir. Bu aşamada ekrana metin akmadığı için tekrar güvenlidir; içerik aşamasının kuralı Karar 5'te. 400 ve 401 tekrar denenmez.
+- Token sınırında kesilen cevap düzelttirilmez, pazarlamacıya hata gösterilir.
 - Kişi sayısı kanal izinleri düşülerek, kanal başına gösterilir. Sayım ve mesaj oluşturma aynı filtre kodunu kullanır. Ulaşılabilen kimse yoksa onay kapalıdır.
 - Brief'te "veya / ya da" geçiyor ama kuralda çok değerli `in` yoksa ekranda uyarı çıkar.
 
@@ -116,7 +117,12 @@
 
 **Yeniden üretme:** "SMS'i yeniden üret" yalnızca SMS metnini değiştirir; email ve segment kuralı aynı kalır. Email için de aynısı geçerli.
 
-**İçerik kontrolü (backend):** Karakter sınırları, bilinmeyen `{{değişken}}`, brief'te olmayan link ve brief'tekiyle uyuşmayan indirim oranı. Geçmezse hata Claude'a gösterilip bir kez düzelttirilir, yine geçmezse pazarlamacıya hatasıyla gösterilir. Akış başladıktan sonra otomatik tekrar yapılmaz, "yeniden üret" sunulur.
+**İçerik kontrolü (backend):** Karakter sınırları, bilinmeyen `{{değişken}}`, brief'te olmayan link ve brief'tekiyle uyuşmayan indirim oranı.
+
+**İçerikte hata olursa:**
+- **Cevap tamamlandı ama kurala uymuyor** (bozuk JSON, uzun SMS, yanlış indirim gibi): Hata Claude'a gösterilip bir kez düzelttirilir. Yine geçmezse pazarlamacıya hatasıyla gösterilir, kaydedilmez.
+- **Cevap yarıda kaldı** (bağlantı koptu, zaman aşımı doldu, token sınırında kesildi): Düzelttirilmez, otomatik tekrar denenmez, kaydedilmez. Önceki metin korunur, "yeniden üret" sunulur.
+- **Akış hiç başlamadan API hatası geldi** (429, 5xx): Ekranda henüz metin olmadığı için beklenip tekrar denenir.
 
 **Mock LLM:**
 - API key yoksa mock çalışır, arayüz bunu açıkça yazar. Key varken Claude hata verirse sessizce mock'a geçilmez.
@@ -126,7 +132,7 @@
 
 **Prompt injection:** Brief güvenilmeyen veridir ve prompt'ta talimatlardan ayrı verilir. Asıl koruma yetki sınırıdır: Claude SQL çalıştıramaz, izinleri değiştiremez, alıcı seçemez, gönderim başlatamaz. Çıktısı doğrulanır ve insan onayından geçer.
 
-**Model:** `ANTHROPIC_MODEL` ortam değişkeninden okunur, varsayılanı vardır.
+**Model:** `ANTHROPIC_MODEL` ortam değişkeninden okunur. Varsayılan, iki aşamada da Haiku 5.5'tir (Karar 9 ve 11).
 
 **Elenen alternatifler:**
 - **Tek çağrıda kural ve içerik:** Daha az istek, ama kural geçersizse metin boşa gider ve içeriği yenilemek kitleyi de değiştirebilir.
@@ -134,7 +140,7 @@
 
 **Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez.
 
-**Açık:** SMS akışının JSON mu düz metin mi olacağı canlı akış kararında (Karar 9) netleşecek.
+**SMS akışı:** SMS dahil bütün çıktı JSON'dur. Gerekçesi Karar 9'da.
 
 ## 6. Rate limit ve retry
 
@@ -164,19 +170,20 @@
 
 Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi net retse `failed` olur.
 
-**`Retry-After`:** Saniye ve HTTP tarihi formatı desteklenir. Değer alt sınırdır, asla kısaltılmaz. Yoksa, bozuksa, negatifse veya geçmişteyse kendi artan aralığımız kullanılır. Süre sınırını aşıyorsa mesaj bitirilir.
+**`Retry-After`:** Saniye ve HTTP tarihi formatı desteklenir. Değer alt sınırdır; tek mesaj için de bütün kanal için de asla kısaltılmaz. Yoksa, bozuksa, negatifse veya geçmişteyse kendi artan aralığımız kullanılır. 429 alan mesajın 15 dakikalık sınırını aşıyorsa o mesaj bitirilir.
 
 **429'un kapsamı:** Mock, 429 cevabında kapsamı açıkça söyler.
 - `scope: message`: yalnızca o mesaj bekler, kanal devam eder. Mock'un ara sıra rastgele verdiği 429 budur.
-- `scope: account`: bütün kanal bekler, en fazla 60 saniye; sonra başka mesajla yoklanır. Mock bunu hız sınırı gerçekten aşılınca verir.
+- `scope: account`: bütün kanal `Retry-After` süresi kadar bekler ve dashboard bunu gösterir. Hiç denenmemiş mesajlar kuyrukta bekler, 15 dakikalık süreleri ilk denemede başlar. Mock bunu hız sınırı gerçekten aşılınca verir.
 - Kapsam yoksa yalnızca o mesaj bekler.
 
 **Elenen alternatifler:**
 - **5 deneme sınırı:** Yaklaşık 15 saniyede biter, 1 dakikalık kesintiyi atlatamaz.
 - **Her 429'da kanalı durdurmak:** Rastgele 429'lar gönderimi neredeyse durdurur.
+- **Kanal beklemesini 60 saniyede kesip başka mesajla yoklamak:** Provider'ın istediği süreyi kısaltır, yukarıdaki kuralla çelişir.
 - **Devre kesici:** Uzun kesintide boş istekleri azaltır, ama bu ölçekte ek karmaşıklığa değmez.
 
-**Sınır:** 15 dakikadan uzun kesintide mesajlar düşer. `scope` alanı bizim mock'un sözleşmesidir; gerçek provider'da karşılığı dokümanından bulunmalıdır.
+**Sınır:** 15 dakikadan uzun kesintide mesajlar düşer. Provider hesap için çok uzun bir `Retry-After` verirse kanal o süre boyunca durur. `scope` alanı bizim mock'un sözleşmesidir; gerçek provider'da karşılığı dokümanından bulunmalıdır.
 
 ## 7. Kampanya durumları, onay ve izin
 
@@ -299,7 +306,8 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - Onaydan sonra düzenleme ve yeniden üretme reddedilir, kayıtlı metin değişmez.
 
 **LLM çıktısı:**
-- Bozuk JSON, yarıda kesilen cevap, boş kural, 161 karakterlik SMS, bilinmeyen değişken ve değişkene getirilen ek reddedilir. Bir kez düzelttirilir, yine geçmezse kaydedilmez.
+- Tamamlanmış ama kurala uymayan cevap: bozuk JSON, boş kural, 161 karakterlik SMS, bilinmeyen değişken, değişkene getirilen ek, brief'te olmayan link, brief'tekinden farklı indirim oranı. Bir kez düzelttirilir, yine geçmezse kaydedilmez.
+- Yarıda kalan içerik: bağlantı kopması, Claude zaman aşımı, token sınırı. Claude'a ikinci istek gitmez, önceki metin korunur, üretim kilidi açılır.
 - Aynı kampanyada aynı anda gelen iki üretimden yalnızca biri çalışır.
 
 **Elle denenip README'ye yazılacaklar:** tarayıcıda uçtan uca akış, worker'ı `SIGKILL` ile öldürme, provider ve veritabanını yeniden başlatma, temiz klonda `.env` olmadan kurulum.

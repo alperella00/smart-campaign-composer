@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1, iskelet, bitti. Sıradaki iş: Adım 2, tablolar ve sahte kullanıcılar.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1, iskelet, bitti ve commit'lendi. Sıradaki iş: Adım 2, tablolar ve sahte kullanıcılar. Koda başlamadan önce aşağıdaki "Konuşulacak fikirler"de Adım 2'ye bak.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -39,20 +39,36 @@ Sahiplik, hız sınırı, retry, izin.
 - [ ] Worker göndermeden önce ve gönderip yazamadan ölünce iş devralınır
 - [ ] Yavaş kalan eski worker'ın sonucu yazılmaz
 - [ ] Normal kapanışta worker elindeki işi bitirir
-- [ ] `Retry-After` saniye ve tarih olarak, `message` ve `account` kapsamıyla çalışır
+- [ ] `Retry-After` saniye ve tarih olarak, `message` ve `account` kapsamıyla çalışır; ikisinde de söylenen süreden erken istek gitmez
 - [ ] Süre dolunca `unknown` ve `failed` doğru ayrılır, worker'ı çökerten mesaj sonsuza kadar dönmez
 - [ ] İzin çekilince yeni istek gitmez
 - [ ] Kampanya sonunda `completed` olur
 
 ### 7. LLM
 Mock LLM, Haiku 5.5, içerik kontrolü, akış.
-- [ ] Bozuk JSON, yarıda kesilen cevap, 161 karakterlik SMS, bilinmeyen değişken ve `{{first_name}}'e` reddedilir
+- [ ] Bozuk JSON, 161 karakterlik SMS, bilinmeyen değişken ve `{{first_name}}'e` bir kez düzelttirilir, yine geçmezse kaydedilmez
+- [ ] Brief'te olmayan link reddedilir
+- [ ] Brief %30 derken metinde başka bir indirim oranı reddedilir
+- [ ] Claude zaman aşımında, yarıda kopmada ve token sınırında ikinci istek gitmez; önceki metin korunur, kilit açılır
+- [ ] `.env`'deki key ile gerçek Claude, key yokken mock çalışır; ekranda hangisi olduğu yazar
 - [ ] Aynı anda gelen iki üretimden biri çalışır
 - [ ] Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir
 - [ ] SMS'i yeniden üretmek email'i ve kitleyi değiştirmez
 
 ### 8. Ekranlar ve metrics
 Brief ve kitle, içerik ve onay, dashboard.
+
+`/metrics` ile ölçeceklerimiz:
+- Kanal ve duruma göre mesaj sayısı (`queued`, `retry_wait`, `sending`, `sent`, `failed`, `unknown`, `skipped`)
+- Kanal başına son 10 saniyedeki gönderim hızı
+- Toplam deneme, tekrar deneme ve 429 sayısı
+- Kuyrukta bekleyen en eski mesajın yaşı, kanal duraklatıldıysa bitiş zamanı
+- Claude istekleri: başarılı, düzelttirilen, geçersiz, hata; ortalama süre
+
+- [ ] Durum sayıları veritabanıyla aynı, toplamları kampanyanın mesaj sayısına eşit
+- [ ] Bilinen sayıda 429 ve tekrar deneme üreten testte sayaçlar tam o sayıyı gösterir
+- [ ] Gönderim sürerken ölçülen hız kanal başına 100'ü aşmaz
+- [ ] İki worker çalışırken sayılar ikisinin toplamıdır
 - [ ] Karakter sayacı emojiyi bir sayar
 - [ ] Key olmadan brief'ten `completed`'a kadar akış tarayıcıda elle denendi
 
@@ -72,4 +88,7 @@ Zamanlanmış gönderim, A/B, dile göre içerik, CI, onaydan sonra "Durdur" but
 ## Konuşulacak fikirler
 Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 
-Henüz yok.
+- **Adım 2:** Kullanıcı alanları, kullanıcı sayısı, izinlerin ve olayların dağılımı. İsmi boş, izni olmayan ve sınır günündeki kişiler de olmalı.
+- **Adım 6:** 401/403 yüzünden duran kanal nasıl yeniden açılacak? Karar 6 durdurmayı söylüyor, açmayı söylemiyor. O sırada kampanya `sending` durumunda kalır.
+- **Adım 7:** Claude isteğinin zaman aşımı kaç saniye olacak?
+- **Adım 8:** `/metrics` JSON mu, Prometheus biçimi mi?
