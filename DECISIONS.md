@@ -223,3 +223,32 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - **Her alıcı için metni Claude'a yazdırmak:** Binlerce çağrı ister, pazarlamacı hepsini onaylayamaz.
 
 **Sınırlar:** 160, Unicode karakter sayısıdır. Gerçek operatörlerde Türkçe karakterler SMS'in birden çok parçaya bölünmesine yol açabilir. İçerik yalnızca Türkçedir; dile göre içerik kapsam dışıdır.
+
+## 9. Canlı akış: içerik SSE, dashboard polling
+
+**Tarih:** 27 Aralık 2026
+
+### İçerik üretimi
+
+**Karar:** Metin tarayıcıya SSE biçiminde, açık tutulan tek HTTP cevabı üzerinden akar. Claude'un çıktısı SMS dahil her zaman JSON'dur. İçerik için varsayılan model Haiku 5.5'tir.
+
+**Neden:** Case hem JSON çıktı hem akan metin istiyor. Claude dokümanına göre yeni modeller JSON içindeki uzun metni ilk 200 byte'tan sonra kelime kelime yolluyor; kısa SMS tek seferde gelebilir. 5.5 ve öncesi modeller daha küçük parçalar yolluyor. Bu, gerçek modelle henüz denenmedi. SMS yine tek parça gelirse arayüz metni yumuşatarak gösterebilir; bu yalnızca görseldir.
+
+**Kurallar:**
+- Akan metin önizlemedir. Tamamlanıp backend kontrolünden geçmeden kaydedilmez ve onaylanamaz.
+- Üretim sürerken gelen yeni üretim, düzenleme ve onay istekleri backend'de reddedilir. Butonların kapanması yalnızca kolaylıktır.
+- Üretim kilidi veritabanındadır ve süresi vardır; API üretim ortasında çökerse kampanya kilitli kalmaz. Geç kalan eski üretim yenisinin üzerine yazamaz.
+- Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir. Claude isteğinin zaman aşımı vardır.
+- Yarıda kalan üretim kaydedilmez, önceki metin korunur. Otomatik yeniden üretim yapılmaz, "yeniden üret" sunulur.
+
+### Dashboard
+
+**Karar:** Tarayıcı durumu saniyede bir sorar (polling).
+
+**Neden:** Bağlantı kopsa da bir sonraki istek doğru sayıyı getirir. Yaklaşık 1 saniyelik gecikme yeterli.
+
+**Elenen alternatifler:**
+- **SMS'i düz metin istemek:** Akar, ama JSON çıktı şartından sapar.
+- **WebSocket:** İki yönlü iletişime ihtiyaç yok, ek bağlantı yönetimi getirir.
+- **İçerik için polling:** Metin takılarak gelir.
+- **Dashboard için SSE:** Gönderimi worker yaptığı için API yine veritabanına bakmak zorunda kalır, kazancı az.
