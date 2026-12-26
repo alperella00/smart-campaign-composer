@@ -252,3 +252,20 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - **WebSocket:** İki yönlü iletişime ihtiyaç yok, ek bağlantı yönetimi getirir.
 - **İçerik için polling:** Metin takılarak gelir.
 - **Dashboard için SSE:** Gönderimi worker yaptığı için API yine veritabanına bakmak zorunda kalır, kazancı az.
+
+## 10. Frontend: Vue 3, Vite ve TypeScript
+
+**Tarih:** 27 Aralık 2026
+
+**Karar:** Arayüz Vue 3 ve TypeScript ile yazılacak, Vite ile derlenecek. Hazır bileşen kütüphanesi ve ek durum yönetimi kütüphanesi kullanılmayacak.
+
+**Neden:** Case Vue istiyor. Akan metin ve saniyede bir güncellenen sayaçlar Vue'da az kodla yazılıyor. TypeScript, API verisini yanlış alan adıyla kullanmak gibi hataları derlemede yakalamaya yardım ediyor.
+
+**Kurallar:**
+- Frontend yalnızca Go API ile konuşur, API key frontend'e hiç girmez.
+- Brief ve üretilen metin düz yazı olarak gösterilir, `v-html` kullanılmaz.
+- Karakter sayacı emojiyi tek karakter sayacak şekilde yazılır, ama asıl limit kontrolü backend'dedir.
+
+**Elenen alternatifler:**
+- **React:** Mail framework seçimini serbest bırakıyor ve React de bu işi görür. Ama akan metin ve zamanlayıcılarda daha çok dikkat ister, case'in tercihi olan Vue'ya göre bir kazancı yok.
+- **Frameworksüz JavaScript:** Akış, düzenleme ve durumları elle güncellemek kodu hızla karıştırır.
