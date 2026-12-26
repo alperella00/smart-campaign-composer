@@ -103,7 +103,7 @@
 
 **Sınırlar:**
 - Farklı alanlar arası VEYA yok. Aynı alandaki VEYA `in` ile karşılanır.
-- "Alışveriş yapmayan" düz okunur: 20 gün önce alışveriş yapıp 5 gün önce sepetini bırakan kişi, 30 günlük kurala girmez. Kural ekranda açıkça yazılır.
+- "Alışveriş yapmayan" düz okunur: 30 gün içinde alışverişi olan kişi, sonradan sepetini bırakmış olsa da kitleye girmez. Diğer okunuş (sepetten sonra almamış olmak), son 30 günde 9 sipariş verip 4 gün önce sepetine ürün ekleyen kişiye de indirim gönderirdi; zaten alışveriş yapan birine bu indirime gerek yok. Kural ekranda açıkça yazılır.
 - Doğrulama kuralın geçerli olduğunu gösterir, brief'i doğru anladığını göstermez. Bunun için insan onayı ve eval seti var.
 
 ## 5. LLM katmanı: önce kitle, sonra içerik
