@@ -1,0 +1,179 @@
+# Kararlar
+
+Önemli teknik kararlar, nedenleri ve elenen alternatifler.
+
+## 1. Backend dili: Go
+
+**Tarih:** 25 Aralık 2026
+
+**Karar:** Backend (API ve gönderim worker'ı) Go ile yazılacak.
+
+**Neden:**
+- Kuyruktan gönderim ve canlı yayın eşzamanlı iş gerektiriyor; Go'da bu dilin içinde var.
+- API ve worker aynı kod tabanından çıkabiliyor.
+
+**Elenen alternatif:** PHP (Laravel). Kuyruk ve retry'ı hazır veriyor, ama PHP tecrübem yok ve bu mantığın kodda açıkça görünmesini istiyorum.
+
+**Bedeli:** Go da benim için yeni. Bu yüzden kod sade, kütüphane sayısı az tutulacak; kontrol edilmeyen hatalar için linter, data race'ler için `-race` ile test kullanılacak.
+
+**Not:** Go, birden fazla worker'ın toplam hız sınırını kendiliğinden çözmez. Bu ayrı bir karar.
+
+## 2. Veritabanı ve kuyruk: yalnızca PostgreSQL
+
+**Tarih:** 25 Aralık 2026
+
+**Karar:** Veriler de kuyruk da PostgreSQL'de duracak. Ayrı bir kuyruk tablosu olmayacak, `messages` satırı işin kendisi olacak. Worker'lar işi `FOR UPDATE SKIP LOCKED` ile alacak.
+
+**Neden:**
+- Kampanya onayı ve mesajların kuyruğa eklenmesi tek transaction'da yapılabiliyor. "Onaylandı ama kuyruğa girmedi" durumu oluşmuyor.
+- İki kanalda toplam en fazla 200 mesaj/sn gönderilecek; bu hacimde ayrı bir kuyruk sisteminin hızına ihtiyaç beklemiyorum.
+- Kurulacak, izlenecek ve açıklanacak tek sistem var.
+
+**Elenen alternatifler:**
+- **Redis:** Hızlı ve hazır kütüphaneleri var, ama Postgres ile tek transaction paylaşamıyor. Arada çökme olursa mesaj kaybolabilir, bunu önlemek ek mekanizma ister.
+- **RabbitMQ:** Mesaj onayı ve yeniden teslim hazır, ama aynı iki sistem sorunu sürüyor ve bir servis daha ekleniyor.
+- **River (Postgres üzerinde Go kuyruk kütüphanesi):** Retry hazır, ama çekirdek gönderim mantığının kendi kodumuzda açıkça görünmesini istiyorum.
+
+**Bedeli:** Retry zamanlamasını ve çöken worker'ın yarım işini ele almayı biz yazacağız.
+
+**Kural:** Provider'a HTTP çağrısı, işi alan transaction kapandıktan sonra yapılır. Yoksa kilit ve bağlantı çağrı boyunca açık kalır.
+
+**Not:** `SKIP LOCKED` çift gönderimi tek başına önlemez. Bu ayrı bir karar.
+
+## 3. Çift gönderimi önleme: sabit idempotency key ile tekrar deneme
+
+**Tarih:** 25 Aralık 2026
+
+**Sorun:** Provider mesajı kabul edip yanıt veremeden bağlantı koparsa ya da worker sonucu yazamadan çökerse, "hiç gitmedi" ile "gitti ama haberimiz yok" dışarıdan aynı görünür.
+
+**Karar:**
+- `(kampanya, kullanıcı, kanal)` unique olacak. Onay iki kez gelse de aynı mesaj için ikinci satır oluşamaz.
+- Provider'a her denemede aynı idempotency key gidecek: `messages.id`.
+- Worker mesajı süreli sahiplikle (lease) alacak. Süre dolarsa başka worker aynı anahtarla devam edecek. Sahipliğini kaybeden eski worker'ın sonucu yazılmayacak.
+- Denemeler bitince sonuç bilinmiyorsa durum `failed` değil `unknown` olacak. Mesaj gitmiş olabilir, dashboard bunu doğru göstermeli.
+
+**Mock provider:** Kabul ettiği anahtarları aynı PostgreSQL sunucusunda, `mock_provider` adlı ayrı bir veritabanında kalıcı saklayacak. Anahtar primary key olacağı için aynı anda gelen iki istekten yalnızca biri kabul sayılacak. 429 ve 500 dönen istekler kaydedilmeyecek. Uygulama bu veritabanına bakmayacak, mock ile yalnızca HTTP üzerinden konuşacak; testler kontrol için bakabilir.
+
+**Elenen alternatifler:**
+- **Anahtarsız tekrar deneme:** Çift gönderim yapabilir, kabul edilemez.
+- **Belirsiz mesajı hiç tekrar denememek:** Gereksiz mesaj kaybı ve elle kontrol ihtiyacı doğurur.
+- **Anahtarları mock'un belleğinde tutmak:** Mock yeniden başlarsa anahtarlar unutulur, koruma kalkar.
+- **Mock için ayrı SQLite dosyası:** İkinci bir veritabanı teknolojisi ekler.
+
+**Sınır:** Garanti "tam bir kez gönderim" değildir. Biz birden fazla deneyebiliriz, tekrarları provider anahtarla eler. Bu, provider'ın anahtarı desteklemesine ve yeterince uzun saklamasına bağlıdır. Desteklemeyen bir provider'da belirsiz mesajı tekrar göndermezdik, çünkü kaybı çift gönderime tercih ediyoruz.
+
+## 4. Segment kuralı: VE ile bağlanan koşul listesi
+
+**Tarih:** 25 Aralık 2026
+
+**Karar:** Claude SQL değil, küçük koşullardan oluşan bir JSON listesi üretecek. Koşulların hepsi VE ile bağlanacak. İki koşul tipi var:
+
+```json
+{"status": "ok", "audience": "filtered", "conditions": [
+  {"type": "city", "op": "in", "values": ["İstanbul"]},
+  {"type": "event", "event": "cart_add", "op": "at_least", "count": 1, "within_days": 30},
+  {"type": "event", "event": "purchase", "op": "at_most", "count": 0, "within_days": 30}
+]}
+```
+
+**Neden:** Yeni koşul eklemek kolay, kural ekranda satır satır okunabiliyor, doğrulaması ve testi basit. Olay ve sayı biçimi, hiç alışveriş yapmamış kişiyi `NULL` karşılaştırmasında kaybetme riskini kaldırıyor (sayı 0 olur).
+
+**Doğrulama sırası (backend):**
+1. Cevap tamamlanmış mı?
+2. JSON okunuyor mu, bilinmeyen anahtar var mı?
+3. `status`: `ok`, `needs_clarification` veya `unsupported`.
+4. Koşul sayısı 1-10 arasında mı? `audience: all` ise liste boş olmalı.
+5. Her koşulda: tip izinli mi, operatör uygun mu, değerin tipi ve aralığı doğru mu (gün 1-365)?
+6. SQL'i kendi kodumuz kurar, değerler parametre olarak gider, kişi sayılır.
+
+**Kurallar:**
+- `filtered` ile gelen boş liste reddedilir. "Herkes" ancak `audience: all` ile seçilir ve onay isteğinde `confirm_all: true` ister; bunu backend de kontrol eder.
+- Şehir adı büyük/küçük harf ve Türkçe karakter farkı giderilerek bilinen listeyle eşlenir. Eşleşmezse tahmin edilmez, kural geçersiz sayılır.
+- Desteklenmeyen veya belirsiz istekte durulup pazarlamacıya sorulur, koşul sessizce atılmaz.
+- Geçersiz kural, hatası gösterilerek Claude'a bir kez düzelttirilir. Yine geçmezse pazarlamacıdan brief'i netleştirmesi istenir.
+- API hataları (zaman aşımı, 429, 5xx) ayrı ele alınır ve ayrı sayılır. 400 ve 401 tekrar denenmez.
+- Kişi sayısı kanal izinleri düşülerek, kanal başına gösterilir. Sayım ve mesaj oluşturma aynı filtre kodunu kullanır. Ulaşılabilen kimse yoksa onay kapalıdır.
+- Brief'te "veya / ya da" geçiyor ama kuralda çok değerli `in` yoksa ekranda uyarı çıkar.
+
+**Elenen alternatifler:**
+- **Sabit form:** Her yeni kitle türü yeni alan ve kod ister.
+- **İç içe VE/VEYA ağacı veya koşul grupları:** Daha çok isteği karşılar, ama arayüz, test ve eval yükünü büyütür.
+- **"Son tarih" alanları (`last_purchase_at` gibi):** `NULL` tuzağı var ve "90 günde en az 3 alışveriş" gibi istekleri anlatamaz.
+- **Ayrı `abandoned_cart` tipi:** Aynı brief iki farklı kuralla yazılabilir hale gelir.
+
+**Sınırlar:**
+- Farklı alanlar arası VEYA yok. Aynı alandaki VEYA `in` ile karşılanır.
+- "Alışveriş yapmayan" düz okunur: 20 gün önce alışveriş yapıp 5 gün önce sepetini bırakan kişi, 30 günlük kurala girmez. Kural ekranda açıkça yazılır.
+- Doğrulama kuralın geçerli olduğunu gösterir, brief'i doğru anladığını göstermez. Bunun için insan onayı ve eval seti var.
+
+## 5. LLM katmanı: önce kitle, sonra içerik
+
+**Tarih:** 25 Aralık 2026
+
+**Karar:** Claude ile iki ayrı aşamada konuşulacak. İlki segment kuralını üretir, backend doğrular, pazarlamacı kitleyi görür. İkincisi SMS ve email metnini yazar.
+
+**Neden:** Kural geçersizse metin boşa üretilmez. İçerik, kitleye dokunmadan yeniden üretilebilir. İki aşama ayrı ayrı test edilir.
+
+**Yeniden üretme:** "SMS'i yeniden üret" yalnızca SMS metnini değiştirir; email ve segment kuralı aynı kalır. Email için de aynısı geçerli.
+
+**İçerik kontrolü (backend):** Karakter sınırları, bilinmeyen `{{değişken}}`, brief'te olmayan link ve brief'tekiyle uyuşmayan indirim oranı. Geçmezse hata Claude'a gösterilip bir kez düzelttirilir, yine geçmezse pazarlamacıya hatasıyla gösterilir. Akış başladıktan sonra otomatik tekrar yapılmaz, "yeniden üret" sunulur.
+
+**Mock LLM:**
+- API key yoksa mock çalışır, arayüz bunu açıkça yazar. Key varken Claude hata verirse sessizce mock'a geçilmez.
+- Basit anahtar kelimelerle kural çıkarır. Hiçbir şey yakalayamazsa `needs_clarification` döner ve örnek brief'ler gösterilir.
+- Claude gibi ham metin döndürür, cevabı aynı doğrulamadan geçer.
+- Testlerde bozuk JSON, yarıda kesilen cevap, 160 karakteri aşan SMS ve akış ortasında hata üretebilir.
+
+**Prompt injection:** Brief güvenilmeyen veridir ve prompt'ta talimatlardan ayrı verilir. Asıl koruma yetki sınırıdır: Claude SQL çalıştıramaz, izinleri değiştiremez, alıcı seçemez, gönderim başlatamaz. Çıktısı doğrulanır ve insan onayından geçer.
+
+**Model:** `ANTHROPIC_MODEL` ortam değişkeninden okunur, varsayılanı vardır.
+
+**Elenen alternatifler:**
+- **Tek çağrıda kural ve içerik:** Daha az istek, ama kural geçersizse metin boşa gider ve içeriği yenilemek kitleyi de değiştirebilir.
+- **Yalnızca hazır örnekleri tanıyan mock:** Key olmadan kendi brief'ini yazan kişi ilk adımda takılır.
+
+**Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez.
+
+**Açık:** SMS akışının JSON mu düz metin mi olacağı canlı akış kararında (Karar 9) netleşecek.
+
+## 6. Rate limit ve retry
+
+**Tarih:** 26 Aralık 2026
+
+### Rate limit: Postgres'te kanal başına ortak sıra
+
+**Karar:** Her kanal için "sıradaki boş an" tek satırda tutulur. Worker göndermeden önce bu satırdan atomik olarak bir an ayırır. Hedef 95/sn, sınır 100/sn. Tekrar denemeler de sıradan yer alır. Saat olarak yalnızca veritabanı saati kullanılır.
+
+**Neden:** Toplam hız worker sayısından bağımsız kalır. Eşit aralık, saniye sınırında iki katına çıkan patlamayı önler. 5'lik pay ağ gecikmesindeki oynamalar içindir.
+
+**Elenen alternatifler:**
+- **Worker başına sabit pay:** Worker sayısı değişince toplam yanlış olur.
+- **Kanal başına tek gönderici:** Worker eklemek hızlandırmaz, çökünce devir mantığı gerekir.
+
+**Sınır:** Garanti yer ayırma anı içindir. Ağ gecikmesi istekleri provider'a varışta sıkıştırabilir; pay bu riski azaltır, sıfırlamaz.
+
+### Retry: süre sınırıyla artan aralık
+
+**Karar:** Bekleme 1, 2, 4... saniye diye artar, 30 saniyede sabitlenir, üstüne rastgele pay (jitter) eklenir. İlk denemeden 15 dakika sonra durulur. Worker beklerken uyumaz, satıra bir sonraki deneme zamanını yazar.
+
+**Hata türleri:**
+- **Kesin almadı, tekrar dene:** bağlantı kurulamadı, 429, 503.
+- **Almış olabilir, aynı anahtarla tekrar dene:** istek gittikten sonra zaman aşımı veya kopma, 500, 502, 504, okunamayan 2xx.
+- **Tekrar deneme, mesaj `failed`:** 400, 422 gibi mesaja özgü hatalar.
+- **Kanalı durdur ve göster:** 401, 403. Sorun mesajda değil, ayardadır.
+
+Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi net retse `failed` olur.
+
+**`Retry-After`:** Saniye ve HTTP tarihi formatı desteklenir. Değer alt sınırdır, asla kısaltılmaz. Yoksa, bozuksa, negatifse veya geçmişteyse kendi artan aralığımız kullanılır. Süre sınırını aşıyorsa mesaj bitirilir.
+
+**429'un kapsamı:** Mock, 429 cevabında kapsamı açıkça söyler.
+- `scope: message`: yalnızca o mesaj bekler, kanal devam eder. Mock'un ara sıra rastgele verdiği 429 budur.
+- `scope: account`: bütün kanal bekler, en fazla 60 saniye; sonra başka mesajla yoklanır. Mock bunu hız sınırı gerçekten aşılınca verir.
+- Kapsam yoksa yalnızca o mesaj bekler.
+
+**Elenen alternatifler:**
+- **5 deneme sınırı:** Yaklaşık 15 saniyede biter, 1 dakikalık kesintiyi atlatamaz.
+- **Her 429'da kanalı durdurmak:** Rastgele 429'lar gönderimi neredeyse durdurur.
+- **Devre kesici:** Uzun kesintide boş istekleri azaltır, ama bu ölçekte ek karmaşıklığa değmez.
+
+**Sınır:** 15 dakikadan uzun kesintide mesajlar düşer. `scope` alanı bizim mock'un sözleşmesidir; gerçek provider'da karşılığı dokümanından bulunmalıdır.
