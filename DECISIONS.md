@@ -201,3 +201,25 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - **Onaydan sonra "Durdur" butonu:** Case istemiyor, çekirdek akıştan sonraya bırakıldı.
 
 **Sınır:** Son kontrolle isteğin çıkışı arasındaki çok kısa sürede çekilen izin o mesajı durduramaz.
+
+## 8. Mesaj şablonu ve karakter limiti
+
+**Tarih:** 26 Aralık 2026
+
+**Karar:** Claude kampanya başına tek şablon yazar, sistem her alıcı için doldurur. Alanlar düz metindir: SMS (en fazla 160 karakter), email konusu (en fazla 80 karakter) ve email gövdesi.
+
+**Değişkenler:** Yalnızca `{{first_name}}` ve `{{city}}`. Bilinmeyen değişken reddedilir. Değişkenler yalın kullanılır: "Merhaba {{first_name}}, ...". Türkçe ek isme göre değiştiği için (Ayşe'ye, Alper'e) değişkene ek getirilmez. Bu kural prompt'ta yazar; backend de değişkenden hemen sonra kesme işareti, harf veya rakam gelirse şablonu reddeder.
+
+**Limit:** Doldurulmuş metinde, her alıcı için, Unicode karakter (Go'da rune) sayılarak kontrol edilir. Aşan alıcı varsa onay durur; kaç kişide aşıldığı ve en uzun hali gösterilir. Pazarlamacı metni düzenler veya yeniden ürettirir. Önizleme en uzun sonucu veren alıcıyı da gösterir.
+
+**İsim boşsa:** "değerli müşterimiz" yazılır, metnin başındaysa büyük harfle başlar. Çoğu isimden uzun olduğu için limite dahildir. Şehir her kullanıcıda zorunludur.
+
+**Saklama:** Doldurulmuş metin onayda mesaj satırına yazılır. Tekrar denemelerde aynı anahtarla aynı metin gider.
+
+**Elenen alternatifler:**
+- **Aşan metni kesmek:** Cümle veya indirim bilgisi yarım kalabilir.
+- **Aşan alıcıyı atlamak:** Kimse adı uzun diye mesajdan mahrum kalmamalı.
+- **Eki kodla üretmek:** Yalnızca son sesli harfe bakmak yetmiyor (Kemal'e ama Erdal'a); istisna listesi ve her ek için ayrı kural gerekir.
+- **Her alıcı için metni Claude'a yazdırmak:** Binlerce çağrı ister, pazarlamacı hepsini onaylayamaz.
+
+**Sınırlar:** 160, Unicode karakter sayısıdır. Gerçek operatörlerde Türkçe karakterler SMS'in birden çok parçaya bölünmesine yol açabilir. İçerik yalnızca Türkçedir; dile göre içerik kapsam dışıdır.
