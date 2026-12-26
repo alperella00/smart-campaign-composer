@@ -1,0 +1,38 @@
+# Smart Campaign Composer
+
+Pazarlamacı ne istediğini yazar; Claude hedef kitleyi ve SMS/email metnini önerir, insan onaylar, sistem gönderir ve durumu canlı gösterir. Gerçek kimseye mesaj gitmez, gönderim mock provider'a yapılır.
+
+> **Durum:** Yapım aşamasında. Aşağıdaki çizim hedeflenen mimaridir, ilerleme `PLAN.md`'de.
+
+## Çalıştırma
+
+Henüz çalışan komut yok.
+
+## Mimari
+
+```mermaid
+flowchart LR
+    B[Tarayıcı<br/>Vue] -->|brief, onay| A[api<br/>Go]
+    A -->|akan metin, durum| B
+    A <-->|kural ve metin| L[Claude<br/>veya mock LLM]
+    A -->|onaylanan mesajlar| P[(PostgreSQL<br/>veri ve kuyruk)]
+    W[worker x2<br/>Go] <-->|iş al, sonuç yaz| P
+    W -->|HTTP| M[mock provider<br/>SMS / email]
+```
+
+1. Claude brief'ten bir kural üretir. Backend kuralı doğrular, SQL'i kendisi kurar.
+2. Claude metinleri yazar, metin ekrana akar. Pazarlamacı düzenler ve onaylar.
+3. Onayla birlikte mesajlar kuyruğa girer. Worker'lar ortak hız sınırıyla gönderir, hata olursa aynı anahtarla yeniden dener.
+
+Kararlar ve elenen alternatifler: [DECISIONS.md](DECISIONS.md)
+
+## Bilinen sınırlamalar
+
+Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
+
+- "Tam bir kez gönderim" garantisi yoktur. Tekrarları provider, mesajın değişmeyen anahtarıyla eler; anahtarı desteklemeyen bir provider'da bu koruma olmaz.
+- 15 dakikadan uzun provider kesintisinde mesajlar `failed` veya `unknown` olur.
+- Son izin kontrolüyle isteğin çıkışı arasındaki çok kısa sürede çekilen izin o mesajı durduramaz.
+- Farklı alanlar arasında VEYA kuran brief'ler desteklenmez ("İstanbul'da olan veya son 7 günde alışveriş yapan").
+- 160 sınırı karakter sayısıdır. Gerçek operatörde Türkçe karakterler SMS'i birden çok parçaya bölebilir.
+- İçerik yalnızca Türkçedir.
