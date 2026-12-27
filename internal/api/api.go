@@ -45,6 +45,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/campaigns", handle(s.generation, s.create))
 	mux.HandleFunc("PUT /api/campaigns/{id}/brief", handle(s.generation, s.changeBrief))
+	mux.HandleFunc("POST /api/campaigns/{id}/generate", s.generate)
 	mux.HandleFunc("PATCH /api/campaigns/{id}", handle(s.quick, s.edit))
 	mux.HandleFunc("POST /api/campaigns/{id}/approve", handle(s.quick, s.approve))
 	return mux
@@ -82,23 +83,30 @@ func (s *Server) approve(ctx context.Context, id int64, r approveRequest) (any, 
 	return campaign.Approve(ctx, s.DB, id, r.Version, r.ConfirmAll, now)
 }
 
-// handle ortak işleri yapar: adresteki numarayı ve JSON gövdeyi okur, sonucu veya hatayı
-// yazar. T, isteğin tipidir; her adres kendi tipini verir. Yeni kampanyada numara 0'dır.
+// read adresteki numarayı ve JSON gövdeyi okur; okuyamazsa hatayı kendi yazar. T, isteğin
+// tipidir. Yeni kampanyada numara 0'dır.
+func read[T any](w http.ResponseWriter, r *http.Request) (id int64, request T, ok bool) {
+	if text := r.PathValue("id"); text != "" {
+		var err error
+		if id, err = strconv.ParseInt(text, 10, 64); err != nil {
+			fail(w, &campaign.Rejection{Code: campaign.NotFound, Message: "Kampanya bulunamadı"})
+			return 0, request, false
+		}
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&request); err != nil {
+		write(w, http.StatusBadRequest, campaign.Rejection{Code: "bad_request", Message: "İstek okunamadı: " + err.Error()})
+		return 0, request, false
+	}
+	return id, request, true
+}
+
+// handle tek cevaplı adreslerin ortak işidir: isteği okur, sonucu veya hatayı yazar.
 func handle[T any](limited limit, action func(context.Context, int64, T) (any, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var id int64
-		if text := r.PathValue("id"); text != "" {
-			var err error
-			if id, err = strconv.ParseInt(text, 10, 64); err != nil {
-				fail(w, &campaign.Rejection{Code: campaign.NotFound, Message: "Kampanya bulunamadı"})
-				return
-			}
-		}
-		var request T
-		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
-		decoder.DisallowUnknownFields()
-		if err := decoder.Decode(&request); err != nil {
-			write(w, http.StatusBadRequest, campaign.Rejection{Code: "bad_request", Message: "İstek okunamadı: " + err.Error()})
+		id, request, ok := read[T](w, r)
+		if !ok {
 			return
 		}
 		ctx, cancel := limited(r.Context())
@@ -113,33 +121,51 @@ func handle[T any](limited limit, action func(context.Context, int64, T) (any, e
 }
 
 func fail(w http.ResponseWriter, err error) {
+	status, rejection := describe(err, briefAdvice)
+	write(w, status, rejection)
+}
+
+// describe hatayı kullanıcıya gösterilecek hale çevirir; ayrıntı yalnızca loga yazılır.
+// advice, Claude'un hatasında o aşamada ne yapılabileceğini söyler.
+func describe(err error, advice map[llm.Problem]string) (int, *campaign.Rejection) {
 	var failure *llm.Failure
-	if errors.As(err, &failure) {
-		slog.Warn("Claude'dan sonuç alınamadı", "tür", failure.Problem, "ayrıntı", failure.Detail, "hata", failure.Cause)
-		status, message := explain(failure)
-		write(w, status, campaign.Rejection{Code: campaign.Code("llm_" + failure.Problem), Message: message})
-		return
-	}
-	// Tarayıcı kapandı, api kapanıyor veya süre doldu.
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		slog.Info("istek yarıda kesildi", "hata", err)
-		write(w, http.StatusServiceUnavailable, campaign.Rejection{Code: "cancelled", Message: "İşlem yarıda kesildi, tekrar deneyin"})
-		return
-	}
 	var rejection *campaign.Rejection
-	if !errors.As(err, &rejection) {
-		slog.Error("istek başarısız", "hata", err) // ayrıntı yalnızca loga
-		write(w, http.StatusInternalServerError, campaign.Rejection{Code: "internal", Message: "Beklenmeyen bir hata oldu, tekrar deneyin"})
-		return
+	switch {
+	case errors.As(err, &failure):
+		slog.Warn("LLM'den sonuç alınamadı", "tür", failure.Problem, "ayrıntı", failure.Detail, "hata", failure.Cause)
+		return llmFailure(failure, advice)
+	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		// Tarayıcı kapandı, api kapanıyor veya süre doldu.
+		slog.Info("istek yarıda kesildi", "hata", err)
+		return http.StatusServiceUnavailable, &campaign.Rejection{Code: "cancelled", Message: "İşlem yarıda kesildi, tekrar deneyin"}
+	case !errors.As(err, &rejection):
+		slog.Error("istek başarısız", "hata", err)
+		return http.StatusInternalServerError, &campaign.Rejection{Code: "internal", Message: "Beklenmeyen bir hata oldu, tekrar deneyin"}
 	}
-	status := http.StatusConflict
 	switch rejection.Code {
 	case campaign.NotFound:
-		status = http.StatusNotFound
+		return http.StatusNotFound, rejection
 	case campaign.NotReady, campaign.BadInput, campaign.NeedsClarification:
-		status = http.StatusUnprocessableEntity
+		return http.StatusUnprocessableEntity, rejection
 	}
-	write(w, status, rejection)
+	return http.StatusConflict, rejection
+}
+
+func llmFailure(f *llm.Failure, advice map[llm.Problem]string) (int, *campaign.Rejection) {
+	message, ok := advice[f.Problem]
+	if !ok {
+		message = "Claude'un cevabı kullanılamadı, tekrar deneyin"
+	}
+	status := http.StatusBadGateway
+	switch f.Problem {
+	case llm.Refused, llm.Invalid:
+		status = http.StatusUnprocessableEntity
+	case llm.Unavailable:
+		status, message = http.StatusServiceUnavailable, f.Detail
+	case llm.Unauthorized, llm.MockLimit:
+		message = f.Detail
+	}
+	return status, &campaign.Rejection{Code: campaign.Code("llm_" + f.Problem), Message: message}
 }
 
 func write(w http.ResponseWriter, status int, body any) {

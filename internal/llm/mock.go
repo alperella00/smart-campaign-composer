@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"smart-campaign-composer/internal/audience"
@@ -19,7 +20,9 @@ const MockNotice = "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'in
 
 // Mock, API key yokken Claude'un yerine geçer. Dil anlamaz, bildiği kelimeleri arar.
 // Bildiğini koşula çevirir; kitleyi değiştirdiğini bilip çeviremediğinde durup sorar.
-type Mock struct{}
+type Mock struct {
+	Pause time.Duration // metnin kelimeleri arasındaki bekleme; akış ekranda görünsün diye
+}
 
 func (Mock) Name() string { return "mock" }
 

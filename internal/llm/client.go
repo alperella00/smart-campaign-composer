@@ -10,8 +10,10 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
+	"github.com/anthropics/anthropic-sdk-go/v2/shared"
 
 	"smart-campaign-composer/internal/backoff"
+	"smart-campaign-composer/internal/campaign"
 )
 
 // maxRetries, cevap gelmeden biten aynı isteğin kaç kez daha gönderileceğidir.
@@ -35,6 +37,7 @@ var Default = Limits{
 type Model interface {
 	Name() string // ekranda gösterilir
 	Audience(ctx context.Context, brief string) (Audience, error)
+	Write(ctx context.Context, job Job, out Output) (campaign.Text, error)
 }
 
 const defaultModel = "claude-haiku-5-5"
@@ -44,7 +47,7 @@ const defaultModel = "claude-haiku-5-5"
 func Open(key, model string) Model {
 	key, model = strings.TrimSpace(key), strings.TrimSpace(model)
 	if key == "" {
-		return Mock{}
+		return Mock{Pause: 40 * time.Millisecond}
 	}
 	if model == "" {
 		model = defaultModel
@@ -73,17 +76,20 @@ func (c *Client) Audience(ctx context.Context, brief string) (Audience, error) {
 	if err != nil {
 		return Audience{}, err
 	}
-	return ask(ctx, c, params, ReadAudience)
+	return ask(ctx, c, params, c.whole, func() {}, ReadAudience)
 }
 
+// attempt tek bir istektir: cevap ya bir bütün gelir (whole) ya akar (stream).
+type attempt func(context.Context, anthropic.MessageNewParams) (*anthropic.Message, error)
+
 // ask isteği gönderir, cevabı read ile okur. Kullanılamayan cevap için bir hak vardır:
-// ya düzelttirilir ya aynı istek yeniden gider, ikisi birden olmaz.
-func ask[T any](caller context.Context, c *Client, params anthropic.MessageNewParams, read func(Answer) (T, error)) (T, error) {
+// ya düzelttirilir ya aynı istek yeniden gider, ikisi birden olmaz. restart o anda çağrılır.
+func ask[T any](caller context.Context, c *Client, params anthropic.MessageNewParams, once attempt, restart func(), read func(Answer) (T, error)) (T, error) {
 	ctx, cancel := context.WithTimeout(caller, c.limits.Total)
 	defer cancel()
 	for second := false; ; second = true {
 		var none T
-		message, err := c.send(ctx, params)
+		message, err := c.send(ctx, params, once)
 		if caller.Err() != nil {
 			return none, caller.Err()
 		}
@@ -109,14 +115,15 @@ func ask[T any](caller context.Context, c *Client, params anthropic.MessageNewPa
 		default:
 			return none, err
 		}
+		restart()
 	}
 }
 
 // send isteği gönderir; geçici hatada bekleyip tekrar dener. Kalan süreye sığmayan
 // bekleme hiç başlamaz, hata hemen döner.
-func (c *Client) send(ctx context.Context, params anthropic.MessageNewParams) (*anthropic.Message, error) {
+func (c *Client) send(ctx context.Context, params anthropic.MessageNewParams, once attempt) (*anthropic.Message, error) {
 	for attempt := 0; ; attempt++ {
-		message, err := c.once(ctx, params)
+		message, err := once(ctx, params)
 		if err == nil {
 			return message, nil
 		}
@@ -134,7 +141,7 @@ func (c *Client) send(ctx context.Context, params anthropic.MessageNewParams) (*
 	}
 }
 
-func (c *Client) once(ctx context.Context, params anthropic.MessageNewParams) (*anthropic.Message, error) {
+func (c *Client) whole(ctx context.Context, params anthropic.MessageNewParams) (*anthropic.Message, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.limits.Request)
 	defer cancel()
 	return c.api.Messages.New(ctx, params)
@@ -142,12 +149,16 @@ func (c *Client) once(ctx context.Context, params anthropic.MessageNewParams) (*
 
 // classify hatayı türüne ayırır; Claude Retry-After verdiyse en kısa beklemeyi de döner.
 func classify(err error) (*Failure, time.Duration) {
+	var known *Failure
+	if errors.As(err, &known) {
+		return known, 0
+	}
 	var refused *anthropic.Error
 	if !errors.As(err, &refused) { // bağlantı hatası veya zaman aşımı
 		return &Failure{Unavailable, "Claude'a ulaşılamadı, biraz sonra tekrar deneyin", err}, 0
 	}
 	switch code := refused.StatusCode; {
-	case code == http.StatusTooManyRequests || code >= 500:
+	case code == http.StatusTooManyRequests || code >= 500 || code == http.StatusOK && passing(refused.Type()):
 		var wait time.Duration
 		if refused.Response != nil {
 			header := refused.Response.Header
@@ -159,4 +170,13 @@ func classify(err error) (*Failure, time.Duration) {
 	default:
 		return &Failure{BadRequest, "Claude isteği kabul etmedi", err}, 0
 	}
+}
+
+// passing: akış 200 ile başladıktan sonra gelen hatanın HTTP kodu yoktur, türü yazar.
+func passing(kind shared.ErrorType) bool {
+	switch kind {
+	case shared.ErrorTypeRateLimitError, shared.ErrorTypeOverloadedError, shared.ErrorTypeAPIError, shared.ErrorTypeTimeoutError:
+		return true
+	}
+	return false
 }

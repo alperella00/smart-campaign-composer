@@ -37,7 +37,44 @@ func StartGeneration(ctx context.Context, db *pgxpool.Pool, id int64, version in
 
 // Text, üretilen metindir. nil bırakılan alan olduğu gibi kalır.
 type Text struct {
-	SMSBody, EmailSubject, EmailBody *string
+	SMSBody      *string `json:"sms_body,omitempty"`
+	EmailSubject *string `json:"email_subject,omitempty"`
+	EmailBody    *string `json:"email_body,omitempty"`
+}
+
+// Parts dolu alanları other'ın ardına ekler; her alan ayrı parça kalır (Check'e bakın).
+func (t Text) Parts(other ...string) []string {
+	for _, field := range []*string{t.SMSBody, t.EmailSubject, t.EmailBody} {
+		if field != nil {
+			other = append(other, *field)
+		}
+	}
+	return other
+}
+
+// Saved, üretilecek kanalın kayıtlı metnidir. Seçilmemiş kanalın ve kitlesi belirlenmemiş
+// kampanyanın metni üretilmez. change, kayıtlı metnin değiştirileceğini söyler.
+func (g Generation) Saved(channel string, change bool) (Text, error) {
+	c := g.Campaign
+	var saved Text
+	var chosen, empty bool
+	switch channel {
+	case "sms":
+		saved, chosen, empty = Text{SMSBody: &c.SMSBody}, c.SendSMS, c.SMSBody == ""
+	case "email":
+		saved, chosen, empty = Text{EmailSubject: &c.EmailSubject, EmailBody: &c.EmailBody}, c.SendEmail, c.EmailSubject+c.EmailBody == ""
+	default:
+		return Text{}, &Rejection{Code: BadInput, Message: "Kanal sms veya email olmalı"}
+	}
+	switch {
+	case !chosen:
+		return Text{}, &Rejection{Code: BadInput, Message: "Bu kanal kampanyada seçili değil"}
+	case c.Rule == nil:
+		return Text{}, notReady("Kitle belirlenmemiş")
+	case change && empty:
+		return Text{}, &Rejection{Code: BadInput, Message: "Değiştirilecek metin yok, önce metni üretin veya yazın"}
+	}
+	return saved, nil
 }
 
 // SaveText üretilen metni kaydeder ve kilidi açar.

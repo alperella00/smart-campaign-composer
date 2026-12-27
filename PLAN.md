@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Üretim kilidinin veritabanı kısmı bitti (`internal/campaign/generation.go`), Claude'un metnini kaydetmeden önceki kontrol (`internal/campaign/check.go`), Claude'dan kitle kuralını alan istemci (`internal/llm`: istek, cevabın okunması, süreler, tekrar, tek düzeltme) key yokken kitle çıkaran mock (`internal/llm/mock.go`) ve brief'ten kampanya açan, brief'i değiştiren adresler (`internal/api/brief.go`) yazıldı. Gerçek Claude ile henüz denenmedi. Sırada SMS ve email metninin üretimi var. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır), "Ne değişsin?" kutusu ve oraya yazılan indirim oranı (Karar 5), kanallarda farklı oran uyarısı (Karar 16, kodu ve testi hazır), üretim ve brief değiştirme isteğinin sürüm taşıması, brief'in Claude'a JSON alanı olarak ve uzunluk sınırıyla gitmesi (Karar 5), Claude'un büyük/küçük harf farkı (Karar 4). Kaydedilmemiş elle düzenleme, "Yenile" ve ilk brief'te çift tıklama da kararlaştı (Karar 5).
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Üretim kilidinin veritabanı kısmı bitti (`internal/campaign/generation.go`), Claude'un metnini kaydetmeden önceki kontrol (`internal/campaign/check.go`), Claude'dan kitle kuralını alan istemci (`internal/llm`: istek, cevabın okunması, süreler, tekrar, tek düzeltme), key yokken kitle çıkaran mock (`internal/llm/mock.go`) ve brief'ten kampanya açan, brief'i değiştiren adresler (`internal/api/brief.go`), SMS ve email metnini akıtarak yazdıran ve "Ne değişsin?" isteğini uygulayan adres (`internal/api/generate.go`) yazıldı. Adım 7'den kalan: `.env`'deki key ile gerçek Claude denemesi. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır), "Ne değişsin?" kutusu ve oraya yazılan indirim oranı (Karar 5), kanallarda farklı oran uyarısı (Karar 16, kodu ve testi hazır), üretim ve brief değiştirme isteğinin sürüm taşıması, brief'in Claude'a JSON alanı olarak ve uzunluk sınırıyla gitmesi (Karar 5), Claude'un büyük/küçük harf farkı (Karar 4). Kaydedilmemiş elle düzenleme, "Yenile" ve ilk brief'te çift tıklama da kararlaştı (Karar 5).
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -90,7 +90,7 @@ Sahiplik, hız sınırı, retry, izin (Karar 3, 6, 7). Bekleme süreleri worker'
 
 ### 7. LLM
 Mock LLM, Haiku 5.5, içerik kontrolü, akış.
-- [ ] Bozuk JSON, 161 karakterlik SMS, bilinmeyen değişken ve `{{first_name}}'e` bir kez düzelttirilir, yine geçmezse kaydedilmez
+- [x] Bozuk JSON, 161 karakterlik SMS, bilinmeyen değişken ve `{{first_name}}'e` bir kez düzelttirilir, yine geçmezse kaydedilmez
 - [x] "Not_in" ile "not_in", "At_most" ile "at_most" aynı kişileri seçer; "City" ile "city" iki ayrı koşul sayılmaz, "notin" reddedilir. Veritabanına düzeltilmiş kural yazılır
 - [x] Şemadaki her nesnenin bütün alanları zorunludur; yaşın boş sınırı `null` gelir ve kabul edilir. `status` koşullardan önce yazdırılır
 - [x] Mock LLM şehri kelimenin içinden yakalamaz: "avantajlı", "unutulmuş", "çağrı" Van, Muş ve Ağrı sayılmaz; "Van'daki" doğru bulunur
@@ -104,39 +104,42 @@ Mock LLM, Haiku 5.5, içerik kontrolü, akış.
 - [x] Mock gördüğü sınırı düşürüp kitleyi genişletmez: "Ege Bölgesi'ndeki", "antepteki", "antepte yaşayan", "sepetinde ürün bekleyen", koşula bağlanmayan "son 7 günde", "yaş" yazmayan "18-25 arası", "iki kez" ve "1,5 aydır" sorulur. "Son 3 gün!" sormaz
 - [x] Mock'ta "Tüm müşterilere Rize çayında %20" ve "Ankara'dan herkese" sorulur; "İstanbul'daki herkese", "Tüm İstanbullulara", "Tüm İstanbul müşterilerine" ve "Ankara hariç herkese" sorulmaz
 - [x] Rastgele ve bozuk brief mock'u çökertmez, sonuç hep geçerli kural veya sorudur
-- [ ] Kitle isteğinde sözlük system prompt'ta gider; brief, istek ve kayıtlı metin kullanıcı mesajında ayrı JSON alanlarıdır. İçinde tırnak, satır sonu ve `"}` olan brief kendi alanında aynen kalır, system prompt'a hiç girmez
-- [ ] 2.000 karakterlik brief ve 500 karakterlik "Ne değişsin?" isteği geçer, bir fazlası Claude'a gitmeden anlaşılır hatayla reddedilir; Türkçe harf bir sayılır, kilit alınmaz
+- [x] Kitle isteğinde sözlük system prompt'ta gider; brief, istek ve kayıtlı metin kullanıcı mesajında ayrı JSON alanlarıdır. İçinde tırnak, satır sonu ve `"}` olan brief kendi alanında aynen kalır, system prompt'a hiç girmez
+- [x] 2.000 karakterlik brief ve 500 karakterlik "Ne değişsin?" isteği geçer, bir fazlası Claude'a gitmeden anlaşılır hatayla reddedilir; Türkçe harf bir sayılır, kilit alınmaz
 - [x] Üretilen metnin bütün hataları birlikte bulunur, yalnızca o kanala bakılır; uzunlukta izni olmayan kişi sayılmaz, Claude'a giden hatada kişinin adı yoktur
-- [ ] Brief'te olmayan link reddedilir
-- [ ] Brief %30 derken metinde başka bir indirim oranı reddedilir
-- [ ] İçerik üretiminde metin akmaya başladıktan sonra zaman aşımında, kopmada ve token sınırında ikinci istek gitmez; önceki metin korunur, kilit açılır
-- [ ] Claude baştan veya metin akarken reddederse tek istek gider, kayıtlı metin ve sürüm durur, kilit açılır ve hata olayı reddi belirtir. Kitle aşamasında ret gelirse kural kaydedilmez
-- [ ] Bitiş nedeni JSON'dan önce kontrol edilir: içinde geçerli JSON olsa da `refusal`, `max_tokens` veya tanınmayan nedenle biten cevap kaydedilmez, düzelttirilmez
-- [ ] `schema_enforcement_failed` gelince aynı istek bir kez yeniden gider; ikincisi de geçmezse üçüncü istek gitmez, hiçbir şey kaydedilmez
-- [ ] Hiç metin üretilememiş kampanyanın metni elle yazılıp onaylanabilir
-- [ ] Metin akmaya başlamadan gelen 429, 5xx, kopma ve zaman aşımı en fazla 2 kez tekrar denenir (toplam 3 istek); 400 ve 401'de tek istek gider. Kütüphane gizli tekrar yapmaz, `Retry-After`'dan önce istek gitmez
-- [ ] Toplam süre dolunca üretim biter ve kilit açılır; 30 saniyeden uzun süren sağlıklı üretim kesilmez (süreler testte kısaltılır). `api` kapanırken süren üretimin kilidi açılır
+- [x] Brief'te olmayan link reddedilir
+- [x] Brief %30 derken metinde başka bir indirim oranı reddedilir
+- [x] İçerik üretiminde metin akmaya başladıktan sonra zaman aşımında, kopmada ve token sınırında ikinci istek gitmez; önceki metin korunur, kilit açılır
+- [x] Claude baştan veya metin akarken reddederse tek istek gider, kayıtlı metin ve sürüm durur, kilit açılır ve hata olayı reddi belirtir. Kitle aşamasında ret gelirse kural kaydedilmez
+- [x] Bitiş nedeni JSON'dan önce kontrol edilir: içinde geçerli JSON olsa da `refusal`, `max_tokens` veya tanınmayan nedenle biten cevap kaydedilmez, düzelttirilmez
+- [x] `schema_enforcement_failed` gelince aynı istek bir kez yeniden gider; ikincisi de geçmezse üçüncü istek gitmez, hiçbir şey kaydedilmez
+- [x] Hiç metin üretilememiş kampanyanın metni elle yazılıp onaylanabilir
+- [x] Metin akmaya başlamadan gelen 429, 5xx, kopma ve zaman aşımı en fazla 2 kez tekrar denenir (toplam 3 istek); 400 ve 401'de tek istek gider. Kütüphane gizli tekrar yapmaz, `Retry-After`'dan önce istek gitmez
+- [x] Toplam süre dolunca üretim biter ve kilit açılır; 30 saniyeden uzun süren sağlıklı üretim kesilmez (süreler testte kısaltılır). `api` kapanırken süren üretimin kilidi açılır
 - [ ] `.env`'deki key ile gerçek Claude, key yokken mock çalışır; ekranda hangisi olduğu yazar. Key yanlışsa (401) hata görünür, tek istek gider, mock metni gelmez
-- [ ] Aynı anda gelen iki üretimden biri çalışır; üretim sürerken güncel sürümle gelen onay, düzenleme, ikinci üretim ve brief değiştirme "sürüm eski"den farklı, kendi koduyla reddedilir. Üretim başarısız bitince aynı sürümle düzenleme geçer
-- [ ] Eski sürümle gelen "yeniden üret", "Ne değişsin?" ve brief değiştirme reddedilir: Claude'a istek gitmez, kilit alınmaz, diğer sekmede elle yazılan metin durur
-- [ ] Aynı sekmede art arda iki üretim, "bitti" olayındaki sürümle reddedilmeden çalışır; başarısız üretim sürümü artırmaz, ardından aynı sürümle yeniden üretilebilir
-- [ ] Brief değiştir, üret, düzenle, onayla zinciri yalnızca cevaplardaki sürümle, yenilemeden geçer
-- [ ] Onaydan sonra yeniden üretme, "Ne değişsin?" ve brief değiştirme reddedilir
+- [x] Aynı anda gelen iki üretimden biri çalışır; üretim sürerken güncel sürümle gelen onay, düzenleme, ikinci üretim ve brief değiştirme "sürüm eski"den farklı, kendi koduyla reddedilir. Üretim başarısız bitince aynı sürümle düzenleme geçer
+- [x] Eski sürümle gelen "yeniden üret", "Ne değişsin?" ve brief değiştirme reddedilir: Claude'a istek gitmez, kilit alınmaz, diğer sekmede elle yazılan metin durur
+- [x] Aynı sekmede art arda iki üretim, "bitti" olayındaki sürümle reddedilmeden çalışır; başarısız üretim sürümü artırmaz, ardından aynı sürümle yeniden üretilebilir
+- [x] Brief değiştir, üret, düzenle, onayla zinciri yalnızca cevaplardaki sürümle, yenilemeden geçer
+- [x] Onaydan sonra yeniden üretme, "Ne değişsin?" ve brief değiştirme reddedilir
 - [x] Brief değişip kural başarıyla çıkınca, kural aynı kalsa bile (yalnızca indirim oranı değişse de) eski metinler silinir; yenisi üretilmeden veya elle yazılmadan onay verilemez
 - [x] 30 günlük kampanyada brief 7 güne çevrilir, Claude reddeder: brief, kural, metinler ve sürüm değişmez. Zaman aşımı, geçersiz kural ve belirsiz istekte de aynıdır
 - [x] Key olmadan brief'ten kampanya açılır, metin elle yazılır ve onaylanır. Cevap kuralı, kanal başına kişi sayısını, hangi LLM olduğunu ve mock uyarısını taşır
 - [x] Kural çıkmayınca yeni kampanya satırı açılmaz, hata pazarlamacıya ne yapacağını söyler; key ne cevapta ne logda görünür
 - [x] Brief değişirken tarayıcı veya `api` kapanırsa Claude isteği kesilir ve kilit hemen açılır. Diğer adreslerin 30 saniyelik süresi bu isteği kesmez
 - [x] Brief'te "veya" geçip kuralda birden çok şehir yoksa uyarı gelir ve metin düzenlenince de kalır; "veyahut" uyarmaz
-- [ ] Yalnızca seçilen kanalın metni üretilir
-- [ ] Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir, üretim kilidi hemen açılır, önceki metin durur
-- [ ] SMS'i yeniden üretmek email'i ve kitleyi değiştirmez
-- [ ] "Ne değişsin?" isteğinde Claude'a kayıtlı metin ve istek ayrı ayrı gider; yalnızca o kanalın metni değişir, brief ve kural aynı kalır. Metni boş kanalda istek reddedilir
-- [ ] "Ne değişsin?"de istekteki veya kayıtlı metindeki %40 kabul edilir ve uyarı verir, Claude'un eklediği %50 reddedilir; aynı %40 baştan üretimde reddedilir. Link için de aynıdır
-- [ ] Key yokken "Ne değişsin?" metni ve sürümü değiştirmez, mock'un bunu yapamadığını söyler
+- [x] Yalnızca seçilen kanalın metni üretilir
+- [x] Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir, üretim kilidi hemen açılır, önceki metin durur
+- [x] SMS'i yeniden üretmek email'i ve kitleyi değiştirmez
+- [x] "Ne değişsin?" isteğinde Claude'a kayıtlı metin ve istek ayrı ayrı gider; yalnızca o kanalın metni değişir, brief ve kural aynı kalır. Metni boş kanalda istek reddedilir
+- [x] "Ne değişsin?"de istekteki veya kayıtlı metindeki %40 kabul edilir ve uyarı verir, Claude'un eklediği %50 reddedilir; aynı %40 baştan üretimde reddedilir. Link için de aynıdır
+- [x] Key yokken "Ne değişsin?" metni ve sürümü değiştirmez, mock'un bunu yapamadığını söyler
 - [x] Kilidinin süresi dolan üretim geç bitince, arada yalnızca düzenleme, yalnızca onay veya yalnızca yeni üretim olduysa hiçbir şey yazmaz; üçü ayrı ayrı, hem üretimde hem brief değiştirmede denenir. Yeni üretimin kilidi durur ve o üretim normal kaydeder. Arada hiçbir şey olmadıysa kaydeder. Kilit, sürüm ve durum kontrolü tek tek silinince test düşer
 - [x] Koşul listesi dolu olsa da `status` `ok` değilse kural kaydedilmez. `unsupported` ve `needs_clarification` pazarlamacıya soru olarak döner; `status` yoksa veya tanınmıyorsa bir kez düzelttirilir
-- [ ] "Bitti" olayı yalnızca metin kaydedildikten sonra ve yeni sürümle gelir. Metin kontrolden geçmezse veya kayıt sırasında veritabanı koparsa hata olayı gelir, eski metin ve sürüm durur
+- [x] Akan metin nerede bölünürse bölünsün önizlemede bozuk harf görünmez (Türkçe harf, emoji, kaçışlı tırnak) ve sonunda kaydedilen metinle aynıdır. Tarayıcı ilk parçayı Claude bitirmeden görür
+- [x] Akış 200 ile başladıktan sonra gelen hata türüne göre ayrılır: metin görünmeden yoğunluk hatası tekrar denenir, kapanış olayı gelmeyen akış tamamlanmış sayılmaz
+- [x] Hata olayı gittiğinde kilit açılmıştır: başarısız SMS'in ardından email aynı sürümle hemen üretilir
+- [x] "Bitti" olayı yalnızca metin kaydedildikten sonra ve yeni sürümle gelir. Metin kontrolden geçmezse veya kayıt sırasında veritabanı koparsa hata olayı gelir, eski metin ve sürüm durur
 
 ### 8. Ekranlar ve metrics
 Brief ve kitle, içerik ve onay, dashboard.

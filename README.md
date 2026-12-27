@@ -15,7 +15,7 @@ make test                   # testler, ayrı ve geçici bir veritabanıyla
 
 8080 doluysa: `APP_PORT=8090 docker compose up --build`. İstersen `.env.example` dosyasını `.env` olarak kopyalayıp portu oradan da değiştirebilirsin. Aynı dosyaya `ANTHROPIC_API_KEY` yazarsan Claude, yazmazsan mock LLM çalışır.
 
-Şu an iskelet, tablolar, 5.000 sahte kullanıcı, kitle kuralının kodu, mock provider, brief'ten kampanya ve kitle oluşturma, kampanya düzenleme, onay ve worker'ların gönderimi var; Claude'a metin yazdırma ve ekran henüz yok. Servisin durumu `http://localhost:8080/readyz` adresinden görülür.
+Şu an iskelet, tablolar, 5.000 sahte kullanıcı, kitle kuralının kodu, mock provider, brief'ten kitle çıkarma, SMS ve email metnini akıtarak yazdırma, düzenleme, onay ve worker'ların gönderimi var; ekran henüz yok. Servisin durumu `http://localhost:8080/readyz` adresinden görülür.
 
 ## Mimari
 

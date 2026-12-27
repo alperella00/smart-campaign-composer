@@ -19,6 +19,7 @@ import (
 
 	"smart-campaign-composer/internal/api"
 	"smart-campaign-composer/internal/backoff"
+	"smart-campaign-composer/internal/claudetest"
 	"smart-campaign-composer/internal/llm"
 )
 
@@ -28,7 +29,8 @@ const (
 	cart7     = `{"status":"ok","question":null,"audience":"filtered","conditions":[{"type":"event","event":"cart_add","op":"at_least","count":1,"within_days":7}]}`
 )
 
-// answer, sahte Claude'un cevabıdır: status 200 ise stop ve text, değilse hata.
+// answer, sahte Claude'un cevabıdır: status 200 ise stop ve text, değilse hata. Akan
+// cevapta stop boşsa bağlantı metinden sonra kopar.
 type answer struct {
 	status int
 	stop   string
@@ -44,14 +46,20 @@ type fakeClaude struct {
 	cancelled atomic.Int32
 	started   chan struct{}
 	hold      chan struct{}
-	model     llm.Model
+	// holdAfterText: akan metin yazılır, bitmeden önce bunun kapanması beklenir.
+	holdAfterText chan struct{}
+	last          atomic.Value
+	model         llm.Model
 }
+
+func (f *fakeClaude) lastBody() string { return f.last.Load().(string) }
 
 func claude(t *testing.T, answers ...answer) *fakeClaude {
 	t.Helper()
 	f := &fakeClaude{started: make(chan struct{}, 100)}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = io.Copy(io.Discard, r.Body)
+		body, _ := io.ReadAll(r.Body)
+		f.last.Store(string(body))
 		a := answers[min(int(f.calls.Add(1)), len(answers))-1]
 		f.started <- struct{}{}
 		if f.hold != nil {
@@ -61,6 +69,17 @@ func claude(t *testing.T, answers ...answer) *fakeClaude {
 				f.cancelled.Add(1)
 				return
 			}
+		}
+		if a.status == 200 && strings.Contains(string(body), `"stream":true`) {
+			if f.holdAfterText != nil {
+				claudetest.Stream(&holdEnd{w, f.holdAfterText}, a.stop, a.text, 3)
+				return
+			}
+			claudetest.Stream(w, a.stop, a.text, 3)
+			if a.stop == "" {
+				panic(http.ErrAbortHandler)
+			}
+			return
 		}
 		w.Header().Set("Content-Type", "application/json")
 		if a.status != 200 {
@@ -75,6 +94,21 @@ func claude(t *testing.T, answers ...answer) *fakeClaude {
 	f.model = llm.New(secretKey, "claude-haiku-5-5", llm.Limits{Request: 5 * time.Second, Total: 10 * time.Second,
 		Retry: backoff.Policy{Base: time.Millisecond, Max: 2 * time.Millisecond}}, option.WithBaseURL(server.URL))
 	return f
+}
+
+// holdEnd, mesajın kapanış olayını bekletir.
+type holdEnd struct {
+	http.ResponseWriter
+	until chan struct{}
+}
+
+func (h *holdEnd) Unwrap() http.ResponseWriter { return h.ResponseWriter }
+
+func (h *holdEnd) Write(b []byte) (int, error) {
+	if bytes.Contains(b, []byte("message_delta")) {
+		<-h.until
+	}
+	return h.ResponseWriter.Write(b)
 }
 
 // with, aynı veritabanını başka bir LLM ile sunar.
@@ -161,6 +195,10 @@ func TestBriefToApprovalWithoutKey(t *testing.T) {
 	}
 	if got := f.approve(c.ID, `{"version":1}`); got.status != 422 {
 		t.Fatalf("metinsiz onay: %+v", got)
+	}
+	// Claude hiç metin yazamasa da pazarlamacı kendisi yazıp devam eder.
+	if got := f.withClaude(claude(t, answer{401, "", ""})).generate(t.Context(), c.ID, write(1, "sms")); got.Code != "llm_unauthorized" {
+		t.Fatalf("yanlış key: %+v", got)
 	}
 	e := f.edit(c.ID, `{"version":1,"sms_body":"%30 indirim","email_subject":"Konu","email_body":"%30 indirim"}`)
 	if e.status != 200 || len(e.Problems) != 0 {
@@ -308,6 +346,7 @@ func TestBusyWhileClaudeWorks(t *testing.T) {
 		"brief":     f.changeBrief(id, 1, "İzmir'dekiler"),
 		"düzenleme": f.edit(id, `{"version":1,"sms_body":"Elle"}`),
 		"onay":      f.approve(id, `{"version":1}`),
+		"metin":     f.generate(t.Context(), id, write(1, "sms")).reply,
 	} {
 		if got.status != 409 || got.Code != "generating" {
 			t.Errorf("%s: %+v", name, got)
@@ -321,11 +360,27 @@ func TestBusyWhileClaudeWorks(t *testing.T) {
 }
 
 // Tarayıcı kapanınca veya api kapanırken Claude isteği kesilir ve kilit hemen açılır.
-func TestInterruptedBriefUnlocks(t *testing.T) {
+func TestInterruptedWorkUnlocks(t *testing.T) {
 	f, _ := setup(t)
-	for name, interrupt := range map[string]func(closeBrowser, stopAPI func()){
-		"tarayıcı kapandı": func(closeBrowser, _ func()) { closeBrowser() },
-		"api kapanıyor":    func(_, stopAPI func()) { stopAPI() },
+	type stop func(closeBrowser, stopAPI func())
+	browserCloses := func(closeBrowser, _ func()) { closeBrowser() }
+	apiStops := func(_, stopAPI func()) { stopAPI() }
+	brief := func(ctx context.Context, f fixture, id int64) reply {
+		got, _ := call(ctx, "PUT", fmt.Sprintf("%s/api/campaigns/%d/brief", f.url, id), `{"version":1,"brief":"Son 7 gün"}`)
+		return got
+	}
+	text := func(ctx context.Context, f fixture, id int64) reply {
+		return f.generate(ctx, id, write(1, "sms")).reply
+	}
+	for name, c := range map[string]struct {
+		interrupt stop
+		send      func(context.Context, fixture, int64) reply
+		status    int // api kapanırken
+	}{
+		"brief, tarayıcı kapandı": {browserCloses, brief, 0},
+		"brief, api kapanıyor":    {apiStops, brief, 503},
+		"metin, tarayıcı kapandı": {browserCloses, text, 0},
+		"metin, api kapanıyor":    {apiStops, text, 200}, // akış başlamıştı, hata olay olarak gelir
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := f
@@ -343,12 +398,12 @@ func TestInterruptedBriefUnlocks(t *testing.T) {
 			var wg sync.WaitGroup
 			var got reply
 			wg.Go(func() {
-				got, _ = call(browser, "PUT", fmt.Sprintf("%s/api/campaigns/%d/brief", f.url, id), `{"version":1,"brief":"Son 7 gün"}`)
+				got = c.send(browser, f, id)
 			})
 			<-fake.started
-			interrupt(closeBrowser, stopAPI)
+			c.interrupt(closeBrowser, stopAPI)
 			wg.Wait()
-			if running.Err() != nil && (got.status != 503 || got.Code != "cancelled") {
+			if running.Err() != nil && (got.status != c.status || got.Code != "cancelled") {
 				t.Fatalf("kapanırken cevap: %+v", got)
 			}
 			f.waitUnlocked(id)
@@ -366,7 +421,7 @@ func TestInterruptedBriefUnlocks(t *testing.T) {
 }
 
 // Diğer adreslerin süresi Claude'u bekleyen isteği kesmez, kendi süresi keser.
-func TestBriefHasItsOwnTimeout(t *testing.T) {
+func TestClaudeRequestsHaveTheirOwnTimeout(t *testing.T) {
 	f, _ := setup(t)
 	fake := claude(t, says(okIzmir))
 	fake.hold = make(chan struct{})
@@ -375,6 +430,13 @@ func TestBriefHasItsOwnTimeout(t *testing.T) {
 	time.AfterFunc(400*time.Millisecond, func() { close(fake.hold) })
 	if got := f.changeBrief(id, 1, "İzmir'dekiler"); got.status != 200 {
 		t.Fatalf("uzun süren sağlıklı istek: %+v", got)
+	}
+	writer := claude(t, sms("Metin"))
+	writer.hold = make(chan struct{})
+	time.AfterFunc(400*time.Millisecond, func() { close(writer.hold) })
+	other := f.draft(inIzmir)
+	if got := f.with(func(s *api.Server) { s.LLM, s.Timeout = writer.model, 100*time.Millisecond }).generate(t.Context(), other, write(1, "sms")); got.last() != "done" {
+		t.Fatalf("uzun süren sağlıklı metin: %+v", got)
 	}
 
 	fake = claude(t, says(okIzmir))

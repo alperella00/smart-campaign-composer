@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"log/slog"
-	"net/http"
 
 	"smart-campaign-composer/internal/audience"
 	"smart-campaign-composer/internal/campaign"
@@ -46,15 +45,17 @@ func (s *Server) changeBrief(ctx context.Context, id int64, r briefRequest) (any
 	if err != nil {
 		return nil, err
 	}
-	// Her çıkışta çalışır, panic'te bile. Kayıt kilidi zaten açtıysa etkisizdir.
-	defer func() {
-		if err := g.Release(ctx); err != nil {
-			slog.Error("üretim kilidi açılamadı, 2 dakika içinde kendiliğinden açılır", "kampanya", id, "hata", err)
-		}
-	}()
+	defer release(ctx, g)
 	return s.saveAudience(ctx, r.Brief, func(rule audience.Rule) (campaign.Campaign, error) {
 		return g.SaveBrief(ctx, r.Brief, rule)
 	})
+}
+
+// release her çıkışta çalışır, panic'te bile. Kayıt kilidi zaten açtıysa etkisizdir.
+func release(ctx context.Context, g campaign.Generation) {
+	if err := g.Release(ctx); err != nil {
+		slog.Error("üretim kilidi açılamadı, 2 dakika içinde kendiliğinden açılır", "kampanya", g.Campaign.ID, "hata", err)
+	}
 }
 
 // saveAudience brief'in kuralını çıkarır, kişileri sayar ve en son kaydeder. Daha önceki
@@ -82,18 +83,8 @@ func (s *Server) saveAudience(ctx context.Context, brief string, save func(audie
 	return briefReply{Edited: saved.Checked(), Reach: reach, LLM: s.LLM.Name(), Notice: found.Notice}, nil
 }
 
-// explain, Claude'un hatasını pazarlamacıya ne yapabileceğiyle anlatır.
-func explain(f *llm.Failure) (status int, message string) {
-	switch f.Problem {
-	case llm.Refused:
-		return http.StatusUnprocessableEntity, "Claude bu isteği yanıtlamadı. Brief'i değiştirip tekrar deneyin"
-	case llm.Invalid: // Detail Claude'a yazılmıştır, pazarlamacıya bir şey söylemez
-		return http.StatusUnprocessableEntity, "Claude bu brief'ten geçerli bir kitle çıkaramadı. Brief'i netleştirip tekrar deneyin"
-	case llm.Unavailable:
-		return http.StatusServiceUnavailable, f.Detail
-	case llm.Unauthorized:
-		return http.StatusBadGateway, f.Detail
-	default:
-		return http.StatusBadGateway, "Claude'un cevabı kullanılamadı, tekrar deneyin"
-	}
+// briefAdvice. Invalid'in ayrıntısı Claude'a yazılmıştır, pazarlamacıya bir şey söylemez.
+var briefAdvice = map[llm.Problem]string{
+	llm.Refused: "Claude bu isteği yanıtlamadı. Brief'i değiştirip tekrar deneyin",
+	llm.Invalid: "Claude bu brief'ten geçerli bir kitle çıkaramadı. Brief'i netleştirip tekrar deneyin",
 }

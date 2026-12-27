@@ -23,13 +23,13 @@ func (g Generation) Check(ctx context.Context, now time.Time, t Text, sources ..
 
 	// Metinler birleştirilmeden tek tek taranır; biri "%" ile bitip diğeri "30" ile
 	// başlasa olmayan bir oran görülürdü.
-	rates, addresses := discounts(c.Brief), links(c.Brief)
+	rates, addresses := Discounts(c.Brief), Links(c.Brief)
 	for _, source := range sources {
-		rates, addresses = append(rates, discounts(source)...), append(addresses, links(source)...)
+		rates, addresses = append(rates, Discounts(source)...), append(addresses, Links(source)...)
 	}
 	var usedRates, usedAddresses []string
 	for _, text := range []string{c.SMSBody, c.EmailSubject, c.EmailBody} {
-		usedRates, usedAddresses = append(usedRates, discounts(text)...), append(usedAddresses, links(text)...)
+		usedRates, usedAddresses = append(usedRates, Discounts(text)...), append(usedAddresses, Links(text)...)
 	}
 	for _, rate := range missing(usedRates, rates) {
 		problems = append(problems, fmt.Sprintf("%%%s indirim verilen bilgide yok", rate))

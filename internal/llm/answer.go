@@ -43,6 +43,8 @@ const (
 	// Bunlarda cevap hiç gelmemiştir.
 	Unavailable  Problem = "unavailable"  // tekrarlara rağmen ulaşılamadı veya süre doldu
 	Unauthorized Problem = "unauthorized" // key yanlış veya yetkisiz
+	Interrupted  Problem = "interrupted"  // metin ekrana akarken koptu: tekrar istek gitmez
+	MockLimit    Problem = "mock_limit"   // bunu yalnızca gerçek Claude yapabilir
 	BadRequest   Problem = "bad_request"  // istek kabul edilmedi, tekrar aynı sonucu verir
 )
 

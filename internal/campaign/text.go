@@ -95,10 +95,10 @@ func (c Campaign) warnings() []string {
 		text += c.EmailSubject + "\n" + c.EmailBody
 	}
 	found := []string{}
-	for _, rate := range missing(discounts(text), discounts(c.Brief)) {
+	for _, rate := range missing(Discounts(text), Discounts(c.Brief)) {
 		found = append(found, fmt.Sprintf("Metindeki %%%s indirim brief'te yok", rate))
 	}
-	for _, address := range missing(links(text), links(c.Brief)) {
+	for _, address := range missing(Links(text), Links(c.Brief)) {
 		found = append(found, fmt.Sprintf("Metindeki %s linki brief'te yok", address))
 	}
 	if c.SendSMS && c.SendEmail {
@@ -113,7 +113,7 @@ func (c Campaign) warnings() []string {
 // differentDiscounts, iki kanala da izin veren kişinin farklı indirim göreceğini söyler.
 // Kanallardan birinde oran yazmıyorsa çelişki yoktur.
 func differentDiscounts(sms, email string) []string {
-	inSMS, inEmail := missing(discounts(sms), nil), missing(discounts(email), nil)
+	inSMS, inEmail := missing(Discounts(sms), nil), missing(Discounts(email), nil)
 	if len(inSMS) == 0 || len(inEmail) == 0 ||
 		len(missing(inSMS, inEmail)) == 0 && len(missing(inEmail, inSMS)) == 0 {
 		return nil
@@ -122,7 +122,7 @@ func differentDiscounts(sms, email string) []string {
 		strings.Join(inSMS, " ve %"), strings.Join(inEmail, " ve %"))}
 }
 
-func discounts(text string) []string {
+func Discounts(text string) []string {
 	var rates []string
 	for _, m := range discount.FindAllStringSubmatch(text, -1) {
 		rates = append(rates, m[1]+m[2]) // ikisinden biri hep boştur
@@ -130,7 +130,7 @@ func discounts(text string) []string {
 	return rates
 }
 
-func links(text string) []string {
+func Links(text string) []string {
 	var found []string
 	for _, l := range link.FindAllString(text, -1) {
 		found = append(found, strings.TrimRight(l, ".,;:!?)\"'"))
