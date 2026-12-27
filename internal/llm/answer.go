@@ -39,20 +39,28 @@ const (
 	Refused    Problem = "refused"    // Claude reddetti: tekrar istek gitmez
 	CutOff     Problem = "cut_off"    // token sınırında kesildi: tekrar istek gitmez
 	Unexpected Problem = "unexpected" // tanınmayan bitiş: tekrar istek gitmez
+
+	// Bunlarda cevap hiç gelmemiştir.
+	Unavailable  Problem = "unavailable"  // tekrarlara rağmen ulaşılamadı veya süre doldu
+	Unauthorized Problem = "unauthorized" // key yanlış veya yetkisiz
+	BadRequest   Problem = "bad_request"  // istek kabul edilmedi, tekrar aynı sonucu verir
 )
 
 // Failure, cevabın neden kullanılamadığıdır. Detail, Invalid ise Claude'a da gösterilir.
 type Failure struct {
 	Problem Problem
 	Detail  string
+	Cause   error // yalnızca log için; ekrana yazılmaz
 }
+
+func (f *Failure) Unwrap() error { return f.Cause }
 
 func (f *Failure) Error() string {
 	return fmt.Sprintf("Claude'un cevabı kullanılamadı (%s): %s", f.Problem, f.Detail)
 }
 
 func invalid(format string, args ...any) *Failure {
-	return &Failure{Invalid, fmt.Sprintf(format, args...)}
+	return &Failure{Problem: Invalid, Detail: fmt.Sprintf(format, args...)}
 }
 
 // finished, JSON'a bakmadan önce cevabın normal bittiğini kontrol eder. Yarım kalan veya
@@ -62,13 +70,13 @@ func (a Answer) finished() error {
 	case anthropic.StopReasonEndTurn:
 		return nil
 	case anthropic.StopReasonSchemaEnforcementFailed:
-		return &Failure{Unenforced, "cevap şemaya uydurulamadı"}
+		return &Failure{Problem: Unenforced, Detail: "cevap şemaya uydurulamadı"}
 	case anthropic.StopReasonRefusal:
-		return &Failure{Refused, "Claude bu isteği yanıtlamadı"}
+		return &Failure{Problem: Refused, Detail: "Claude bu isteği yanıtlamadı"}
 	case anthropic.StopReasonMaxTokens:
-		return &Failure{CutOff, "cevap uzunluk sınırında kesildi"}
+		return &Failure{Problem: CutOff, Detail: "cevap uzunluk sınırında kesildi"}
 	default:
-		return &Failure{Unexpected, fmt.Sprintf("beklenmeyen bitiş nedeni %q", a.Stop)}
+		return &Failure{Problem: Unexpected, Detail: fmt.Sprintf("beklenmeyen bitiş nedeni %q", a.Stop)}
 	}
 }
 

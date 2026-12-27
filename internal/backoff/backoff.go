@@ -3,7 +3,11 @@ package backoff
 
 import (
 	"context"
+	"math"
 	"math/rand/v2"
+	"net/http"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -48,4 +52,30 @@ func Sleep(ctx context.Context, d time.Duration) error {
 	case <-timer.C:
 		return nil
 	}
+}
+
+// RetryAfter başlığı beklemeye çevirir. Yoksa, bozuksa veya geçmişteyse 0 döner. Çok büyük
+// değer kısaltılmaz, yalnızca Go'nun sayabildiği en uzun süreye (292 yıl) sabitlenir.
+//
+// HTTP tarihi provider'ın saatiyle yazılmıştır; farkı kendi saatimizle değil, aynı cevabın
+// Date başlığıyla alırız. Yoksa saatimiz ileriyse erken istek atardık.
+func RetryAfter(value, date string, now time.Time) time.Duration {
+	if value == "" {
+		return 0
+	}
+	if strings.Trim(value, "0123456789") == "" {
+		seconds, err := strconv.ParseInt(value, 10, 64)
+		if err != nil || seconds > int64(math.MaxInt64/time.Second) {
+			return math.MaxInt64
+		}
+		return time.Duration(seconds) * time.Second
+	}
+	until, err := http.ParseTime(value)
+	if err != nil {
+		return 0
+	}
+	if sent, err := http.ParseTime(date); err == nil {
+		now = sent
+	}
+	return max(0, until.Sub(now)) // Sub taşmaz, sınırda kalır
 }

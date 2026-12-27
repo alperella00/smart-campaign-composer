@@ -219,7 +219,8 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 **Süreler ve tekrar** (iki aşamada da aynı):
 - Tek istek en fazla 45 saniye, üretimin tamamı en fazla 90 saniyedir. Toplama tekrarlar, aradaki beklemeler ve bir düzeltme dahildir. Toplam süre dolunca yeni istek atılmaz.
 - Üretim kilidi 2 dakikadır, yani en uzun üretimden uzundur. Kısa olsaydı sağlıklı bir üretim kilidini kaybederdi.
-- Tekrarlar arasında 1 ve 2 saniye beklenir, üstüne rastgele pay eklenir. Claude `Retry-After` yollarsa ondan önce denenmez; kalan süreye sığmıyorsa hata hemen gösterilir.
+- Tekrarlar arasında 1 ve 2 saniye beklenir, üstüne rastgele pay eklenir. Claude `Retry-After` yollarsa ondan önce denenmez; kalan süreye sığmıyorsa hata hemen gösterilir. Düzeltme isteğinin kendi 2 tekrarı vardır, yani bir üretimde en fazla 6 istek gider.
+- Düzeltme isteği aynı konuşmanın devamıdır: Claude kendi cevabını ve `problem` alanında hatayı görür. Brief'teki bir koşul yazılamıyorsa (bilinmeyen şehir gibi) onu atması değil, sorması istenir.
 - Go kütüphanesinin kendi tekrarı kapatılır (`WithMaxRetries(0)`), yoksa bu sayılar aşılırdı.
 - `internal/api`'deki ortak 30 saniyelik süre üretim adreslerinde kullanılmaz, üretimi yarıda keserdi.
 - `api` kapanırken süren üretim iptal edilir ve kilidi açılır.

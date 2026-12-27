@@ -8,13 +8,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math"
 	"net/http"
 	"net/http/httptrace"
-	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"smart-campaign-composer/internal/backoff"
 )
 
 const (
@@ -144,7 +144,7 @@ func interpret(res *http.Response, content []byte, readErr error) Result {
 	if parseErr == nil && answer.Error != "" {
 		r.Error = shorten(answer.Error)
 	}
-	r.Wait = retryAfter(r.RetryAfter, res.Header.Get("Date"), time.Now())
+	r.Wait = backoff.RetryAfter(r.RetryAfter, res.Header.Get("Date"), time.Now())
 
 	switch {
 	case code/100 == 2:
@@ -162,32 +162,6 @@ func interpret(res *http.Response, content []byte, readErr error) Result {
 		r.Outcome, r.Next = Uncertain, Retry
 	}
 	return r
-}
-
-// retryAfter başlığı beklemeye çevirir. Yoksa, bozuksa veya geçmişteyse 0 döner. Çok büyük
-// değer kısaltılmaz, yalnızca Go'nun sayabildiği en uzun süreye (292 yıl) sabitlenir.
-//
-// HTTP tarihi provider'ın saatiyle yazılmıştır; farkı kendi saatimizle değil, aynı cevabın
-// Date başlığıyla alırız. Yoksa saatimiz ileriyse erken istek atardık.
-func retryAfter(value, date string, now time.Time) time.Duration {
-	if value == "" {
-		return 0
-	}
-	if strings.Trim(value, "0123456789") == "" {
-		seconds, err := strconv.ParseInt(value, 10, 64)
-		if err != nil || seconds > int64(math.MaxInt64/time.Second) {
-			return math.MaxInt64
-		}
-		return time.Duration(seconds) * time.Second
-	}
-	until, err := http.ParseTime(value)
-	if err != nil {
-		return 0
-	}
-	if sent, err := http.ParseTime(date); err == nil {
-		now = sent
-	}
-	return max(0, until.Sub(now)) // Sub taşmaz, sınırda kalır
 }
 
 // shorten, provider'dan gelen metni veritabanına yazılabilir hale getirir. Postgres bozuk

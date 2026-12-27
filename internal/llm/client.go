@@ -1,0 +1,138 @@
+package llm
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
+
+	"smart-campaign-composer/internal/backoff"
+)
+
+// maxRetries, cevap gelmeden biten aynı isteğin kaç kez daha gönderileceğidir.
+const maxRetries = 2
+
+// Limits, sürelerdir. Testler kısaltabilsin diye dışarıdan verilir.
+type Limits struct {
+	Request time.Duration  // tek istek
+	Total   time.Duration  // tekrarlar, beklemeler ve düzeltme dahil hepsi
+	Retry   backoff.Policy // tekrarlar arasındaki bekleme
+}
+
+// Default: toplam süre üretim kilidinden (2 dakika) kısadır.
+var Default = Limits{
+	Request: 45 * time.Second,
+	Total:   90 * time.Second,
+	Retry:   backoff.Policy{Base: time.Second, Max: 2 * time.Second},
+}
+
+type Client struct {
+	api    anthropic.Client
+	model  string
+	limits Limits
+}
+
+// New. Kütüphanenin kendi tekrarı kapalıdır; açık olsaydı istek sayısı ve süre sınırı aşılırdı.
+func New(key, model string, limits Limits, options ...option.RequestOption) *Client {
+	options = append([]option.RequestOption{option.WithAPIKey(key), option.WithMaxRetries(0)}, options...)
+	return &Client{api: anthropic.NewClient(options...), model: model, limits: limits}
+}
+
+// Audience, brief'ten kitle kuralını veya pazarlamacıya sorulacak soruyu alır. Hata ya
+// *Failure'dır ya da isteyen vazgeçtiği için ctx'in hatasıdır.
+func (c *Client) Audience(ctx context.Context, brief string) (Audience, error) {
+	params, err := AudienceRequest(c.model, brief)
+	if err != nil {
+		return Audience{}, err
+	}
+	return ask(ctx, c, params, ReadAudience)
+}
+
+// ask isteği gönderir, cevabı read ile okur. Kullanılamayan cevap için bir hak vardır:
+// ya düzelttirilir ya aynı istek yeniden gider, ikisi birden olmaz.
+func ask[T any](caller context.Context, c *Client, params anthropic.MessageNewParams, read func(Answer) (T, error)) (T, error) {
+	ctx, cancel := context.WithTimeout(caller, c.limits.Total)
+	defer cancel()
+	for second := false; ; second = true {
+		var none T
+		message, err := c.send(ctx, params)
+		if caller.Err() != nil {
+			return none, caller.Err()
+		}
+		if err != nil {
+			return none, err
+		}
+		answer := answerOf(message)
+		result, err := read(answer)
+		var failure *Failure
+		if err == nil || second || !errors.As(err, &failure) {
+			return result, err
+		}
+		switch {
+		case failure.Problem == Unenforced, failure.Problem == Invalid && answer.Text == "":
+			// Gösterilecek bir metin yok, aynı istek yeniden gider.
+		case failure.Problem == Invalid:
+			problem, err := json.Marshal(map[string]string{"problem": failure.Detail})
+			if err != nil {
+				return none, err
+			}
+			params.Messages = append(params.Messages, message.ToParam(),
+				anthropic.NewUserMessage(anthropic.NewTextBlock(string(problem))))
+		default:
+			return none, err
+		}
+	}
+}
+
+// send isteği gönderir; geçici hatada bekleyip tekrar dener. Kalan süreye sığmayan
+// bekleme hiç başlamaz, hata hemen döner.
+func (c *Client) send(ctx context.Context, params anthropic.MessageNewParams) (*anthropic.Message, error) {
+	for attempt := 0; ; attempt++ {
+		message, err := c.once(ctx, params)
+		if err == nil {
+			return message, nil
+		}
+		failure, atLeast := classify(err)
+		if failure.Problem != Unavailable || attempt == maxRetries {
+			return nil, failure
+		}
+		wait := max(c.limits.Retry.WithJitter(attempt), atLeast)
+		if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) <= wait {
+			return nil, failure
+		}
+		if backoff.Sleep(ctx, wait) != nil {
+			return nil, failure
+		}
+	}
+}
+
+func (c *Client) once(ctx context.Context, params anthropic.MessageNewParams) (*anthropic.Message, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.limits.Request)
+	defer cancel()
+	return c.api.Messages.New(ctx, params)
+}
+
+// classify hatayı türüne ayırır; Claude Retry-After verdiyse en kısa beklemeyi de döner.
+func classify(err error) (*Failure, time.Duration) {
+	var refused *anthropic.Error
+	if !errors.As(err, &refused) { // bağlantı hatası veya zaman aşımı
+		return &Failure{Unavailable, "Claude'a ulaşılamadı, biraz sonra tekrar deneyin", err}, 0
+	}
+	switch code := refused.StatusCode; {
+	case code == http.StatusTooManyRequests || code >= 500:
+		var wait time.Duration
+		if refused.Response != nil {
+			header := refused.Response.Header
+			wait = backoff.RetryAfter(header.Get("Retry-After"), header.Get("Date"), time.Now())
+		}
+		return &Failure{Unavailable, "Claude şu an yoğun, biraz sonra tekrar deneyin", err}, wait
+	case code == http.StatusUnauthorized || code == http.StatusForbidden:
+		return &Failure{Unauthorized, "Claude API key'i geçersiz veya yetkisiz, ANTHROPIC_API_KEY ayarını kontrol edin", err}, 0
+	default:
+		return &Failure{BadRequest, "Claude isteği kabul etmedi", err}, 0
+	}
+}
