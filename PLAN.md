@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları (Karar 3, 6, 7) ve test listesi onaylandı. İlk parça: yeni tablolar ve mesajı kuyruktan alma.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları (Karar 3, 6, 7) ve test listesi onaylandı. İlk parça bitti: gönderim tabloları (`0003_sending.sql`) ve mesajı kuyruktan alma (`internal/queue`). Sırada: hız sınırı sırası ve göndermeden önceki son kontrol. Kutular, worker uçtan uca çalışınca işaretlenecek.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -73,7 +73,7 @@ Sahiplik, hız sınırı, retry, izin (Karar 3, 6, 7). Bekleme süreleri worker'
 - [ ] Kapanışta yoldaki istek biter ve sonucu yazılır, gönderilmemiş mesaj kuyruğa döner
 - [ ] `Retry-After` saniye ve tarih olarak, `message` ve `account` kapsamıyla çalışır; ikisinde de söylenen süreden erken istek gitmez. Eksik, bozuk, negatif, geçmiş ve çok büyük değerler birim testindedir
 - [ ] Bitiş tablosu: geçmiş {deneme yok, yalnızca 429, 500, sonucu boş} × neden {süre doldu, izin çekildi}. Süre: belirsiz geçmiş `unknown`, diğerleri `failed`. İzin: belirsiz geçmiş `unknown`, diğerleri `skipped`. Hiçbirinde yeni istek gitmez
-- [ ] 15 dakika ilk alışta başlar. Hiç denenmemiş mesaj düzgün bırakılınca sıfırlanır; denenmiş mesajda ve çöken worker'da sıfırlanmaz
+- [ ] 15 dakika ilk alışta başlar. Hiç denenmemiş mesaj düzgün bırakılınca sıfırlanır ve mesaj sıradaki eski yerine döner, sona düşmez; denenmiş mesajda ve çöken worker'da sıfırlanmaz
 - [ ] Mesaj hız sınırı sırasını beklerken izin çekilirse `skipped` olur, deneme satırı ve istek oluşmaz. Yalnızca SMS izni çekilen kişiye email gider
 - [ ] 401, 403, 404, 405 ve 3xx'te kanal 60 saniye durur, diğer kanal devam eder, süre dolunca kendiliğinden sürer; neden kayıtlıdır
 - [ ] Sahipliği bitmek üzere olan mesaj gönderilirken süre yenilenir, istek yoldayken öbür worker onu alamaz

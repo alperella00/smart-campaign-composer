@@ -200,7 +200,7 @@ Yaş ve cinsiyet koşulları:
 **Karar:** Bekleme 1, 2, 4... saniye diye artar, 30 saniyede sabitlenir, üstüne rastgele pay (jitter) eklenir. Mesaj kuyruktan ilk alındıktan 15 dakika sonra durulur. Worker beklerken uyumaz, satıra bir sonraki deneme zamanını yazar.
 
 **15 dakikanın başlangıcı:** İlk alış anı, alış kaydıyla birlikte yazılır. Böylece worker deneme satırını açamadan hep çökse bile süre işler ve mesaj sonsuza kadar dönmez.
-- **Hiç denenmemiş** mesaj worker tarafından düzgünce kuyruğa bırakılırsa (kanal durdu, worker kapanıyor) süre sıfırlanır.
+- **Hiç denenmemiş** mesaj worker tarafından düzgünce kuyruğa bırakılırsa (kanal durdu, worker kapanıyor) süre sıfırlanır ve mesaj kuyruktaki eski yerine döner (`claimable_at` = `created_at`). O anki saat yazılsaydı sıranın sonuna düşerdi.
 - **Bir kez bile denenmiş** mesajda süre hiçbir zaman sıfırlanmaz; yoksa 15 dakikanın anlamı kalmazdı.
 - Çöken worker mesajı düzgünce bırakamaz, sahiplik süresi dolarak geri döner; süre işlemeye devam eder.
 
@@ -228,6 +228,8 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 ### Worker içinde eşzamanlılık
 
 **Karar:** Her goroutine (Go'nun hafif eşzamanlı işi) tek mesaj alır, bitirir, sonra yenisini alır. Kanalların goroutine'leri ayrıdır. Başlangıç değeri worker başına ve kanal başına 16'dır, ölçülüp gerekirse değiştirilecek.
+
+**Alma sırası:** Yarım kalan işler (tekrar zamanı gelen veya sahipliği dolan mesajlar) hiç alınmamışlardan önce alınır. Onların 15 dakikası işliyor; büyük kampanyada kuyruğun sonunu bekleselerdi 1, 2, 4 saniyelik aralıklar tutmaz, bazıları süresini kuyrukta doldururdu. Hiç alınmamışlar onay sırasıyla gider. Bedeli: provider uzun süre hata verirse yeni mesajlar geride kalır, büyük kampanyadan sonra onaylanan küçük kampanya da onu bekler.
 
 **Neden:** Çöken worker'ın elinde bekleyen mesaj yığını olmaz. Duran SMS, email'i bekletmez. Mesajların %5'i 2 saniye sürdüğü için 95/sn hızda kanal başına aynı anda yaklaşık 11 istek yolda olur; 16 ile tek worker da bu hıza yetişebilir.
 
