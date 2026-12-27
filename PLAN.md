@@ -55,12 +55,13 @@ Hata, gecikme, 429, kabul edip bağlantıyı koparma (Karar 15).
 - [x] Hata oranları Karar 15'teki gibidir, 429'ların yarısı saniye, yarısı tarih biçimindedir
 
 ### 5. Onay ve kuyruk
-- [ ] Aynı anda gelen 10 onay kişi ve kanal başına tek mesaj oluşturur
-- [ ] Ekrandaki kanal sayıları oluşan mesaj sayısına eşittir (veri değişmeden, sayım ve onay aynı hesap anıyla)
-- [ ] "Son 30 gün" onay anından geriye sayılır, onaydan sonraki olay sayılmaz, `approved_at` kampanyada görünür
-- [ ] Onay 2018 ve 2040 saatleriyle verilince `approved_at` ve seçilen kitle verilen saate uyar
-- [ ] Eski sürümün onayı ve bütün kullanıcıları seçen kuralın `confirm_all` olmadan onayı reddedilir
-- [ ] Onaydan sonra düzenleme ve yeniden üretme reddedilir
+Kampanya ve mesaj tabloları, düzenleme ve onay adresleri (Karar 7, 8, 16). Brief'ten kampanya oluşturma Adım 7'de.
+- [ ] Aynı anda gelen 10 onay kişi ve kanal başına tek mesaj oluşturur, hepsi aynı sonucu alır; onay beklerken kaydedilen düzenleme görülmeden onaylanmaz
+- [ ] 2018 saatiyle verilen onay beklenen kişi ve kanal listesini oluşturur; sayılar ekrandaki sayımla, `approved_at` verilen saatle aynıdır, onaydan sonraki olay sayılmaz. Kapatılan kanala mesaj oluşmaz
+- [ ] Reddedilen onayda mesaj oluşmaz ve kampanya taslak kalır: eski sürüm, `confirm_all` eksik, ulaşılabilen kimse yok, kural yok, kanal seçilmemiş, seçili kanalın metni bozuk
+- [ ] Onaydan sonra ve eski sürümle düzenleme reddedilir; insanın değiştirdiği indirim ve link yalnızca uyarı verir
+- [ ] SMS tek kişide 161 karaktere çıkarsa onay durur, 160'ta geçer; izni olmayan kişi durdurmaz. SMS telefona, email email adresine, doğru isimle yazılır
+- [ ] Onay yarıda ölürse ne mesaj ne onay kalır; tekrar onaylanınca hepsi oluşur
 
 ### 6. Worker
 Sahiplik, hız sınırı, retry, izin.
@@ -83,7 +84,10 @@ Mock LLM, Haiku 5.5, içerik kontrolü, akış.
 - [ ] Brief %30 derken metinde başka bir indirim oranı reddedilir
 - [ ] Claude zaman aşımında, yarıda kopmada ve token sınırında ikinci istek gitmez; önceki metin korunur, kilit açılır
 - [ ] `.env`'deki key ile gerçek Claude, key yokken mock çalışır; ekranda hangisi olduğu yazar
-- [ ] Aynı anda gelen iki üretimden biri çalışır
+- [ ] Aynı anda gelen iki üretimden biri çalışır; üretim sürerken gelen onay ve düzenleme reddedilir
+- [ ] Onaydan sonra yeniden üretme reddedilir
+- [ ] Kitle kuralı değişince eski metinler silinir, yenisi üretilmeden onay verilemez
+- [ ] Yalnızca seçilen kanalın metni üretilir
 - [ ] Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir
 - [ ] SMS'i yeniden üretmek email'i ve kitleyi değiştirmez
 
@@ -128,4 +132,5 @@ Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 - **Adım 6:** 401/403 yüzünden duran kanal nasıl yeniden açılacak? Karar 6 durdurmayı söylüyor, açmayı söylemiyor. O sırada kampanya `sending` durumunda kalır.
 - **Adım 7:** Claude isteğinin zaman aşımı kaç saniye olacak?
 - **Adım 7:** Brief "gençler" deyip yaş vermezse Claude bir aralık mı önersin, pazarlamacıya mı sorulsun?
+- **Adım 7:** Pazarlamacı metni baştan ürettirmek yerine "şu kısmı değiştir" diyebilsin (Alper'in fikri). Claude'a mevcut metin ve istek gider. Konuşulacak: Claude başka yeri de değiştirirse bunu nasıl göstereceğiz, istekte yazan yeni indirim oranı kontrolden nasıl geçecek?
 - **Adım 8:** `/metrics` JSON mu, Prometheus biçimi mi?

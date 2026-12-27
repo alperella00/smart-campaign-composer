@@ -148,9 +148,9 @@ Yaş ve cinsiyet koşulları:
 
 **Neden:** Kural geçersizse metin boşa üretilmez. İçerik, kitleye dokunmadan yeniden üretilebilir. İki aşama ayrı ayrı test edilir.
 
-**Yeniden üretme:** "SMS'i yeniden üret" yalnızca SMS metnini değiştirir; email ve segment kuralı aynı kalır. Email için de aynısı geçerli.
+**Yeniden üretme:** "SMS'i yeniden üret" yalnızca SMS metnini değiştirir; email ve segment kuralı aynı kalır. Email için de aynısı geçerli. Kitle kuralı değişirse (örneğin "son 30 gün" yerine "son 7 gün") yazılmış metinler silinir ve yeni kitleye göre yeniden üretilir; eski metinle onay verilemez. Elle yapılan düzenlemeler de gideceği için ekran önce uyarır.
 
-**İçerik kontrolü (backend):** Karakter sınırları, bilinmeyen `{{değişken}}`, brief'te olmayan link ve brief'tekiyle uyuşmayan indirim oranı.
+**İçerik kontrolü (backend):** Karakter sınırları, bilinmeyen `{{değişken}}`, brief'te olmayan link ve brief'tekiyle uyuşmayan indirim oranı. Claude'un metninde hepsi hatadır. İnsanın düzenlediği metinde son ikisi yalnızca uyarıdır (Karar 16).
 
 **İçerikte hata olursa:**
 - **Cevap tamamlandı ama kurala uymuyor** (bozuk JSON, uzun SMS, yanlış indirim gibi): Hata Claude'a gösterilip bir kez düzelttirilir. Yine geçmezse pazarlamacıya hatasıyla gösterilir, kaydedilmez.
@@ -228,7 +228,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - Kampanya: `draft` → `sending` → `completed`
 - Mesaj: `queued` → `sending` → `sent`, `failed`, `unknown` veya `skipped`; tekrar deneme beklerken `retry_wait`
 
-**Onay:** Her değişiklik kampanyanın sürüm numarasını artırır. Onay isteği pazarlamacının gördüğü sürümü taşır, güncel sürüm farklıysa reddedilir. Böylece başka sekmede değişen metin görülmeden onaylanamaz. Onaydan sonra kural, metin ve alıcı listesi kilitlenir. Zaten onaylanmış sürüme gelen ikinci onay yeni mesaj oluşturmaz. Kampanyanın oluşturulma, onay (`approved_at`) ve bitiş zamanı saklanır.
+**Onay:** Her değişiklik kampanyanın sürüm numarasını artırır. Onay isteği pazarlamacının gördüğü sürümü taşır, güncel sürüm farklıysa reddedilir. Böylece başka sekmede değişen metin görülmeden onaylanamaz. Onaydan sonra kural, metin, kanal seçimi ve alıcı listesi kilitlenir. Düzenleme isteği de görülen sürümü taşır; yoksa bir sekme diğerinin değişikliğini silebilir veya görmediği metni onaylayabilirdi. Zaten onaylanmış sürüme gelen ikinci onay yeni mesaj oluşturmaz, ilk onayın sonucunu alır. Kampanyanın oluşturulma, onay (`approved_at`) ve bitiş zamanı saklanır.
 
 **İzin:** Onayda ve her gönderim denemesinden önce kontrol edilir. Kontrol, hız sınırı sırası beklendikten sonra, HTTP isteğinden hemen önce yapılır. İzin geri çekilmişse:
 - Önceki denemelerde belirsizlik yoksa mesaj `skipped` olur. Bu bir hata sayılmaz.
@@ -480,3 +480,25 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - **Önce kabul kaydına bakmak:** Kabul edilmiş mesajın tekrarları hız sınırını aşabilirdi.
 
 **Bedeli:** Hata alan kişiler hep aynıdır, beklenmedik hata sıraları kendiliğinden çıkmaz; testler onları tek tek kurar.
+
+## 16. Kanal seçimi ve insan düzenlemesi
+
+**Tarih:** 27 Aralık 2026
+
+**Kanal seçimi:** Kitle ekranında "SMS (135 kişi)" ve "Email (153 kişi)" kutuları çıkar, ikisi de işaretli gelir. Yalnızca seçilen kanalın metni üretilir. Seçim onaya kadar değişebilir; sonradan açılan kanalın metni o zaman üretilir. Seçim `campaigns` tablosunda (`send_sms`, `send_email`) saklanır ve onayla kilitlenir.
+- En az bir kanal seçili olmalıdır.
+- Seçilmeyen kanalın metnindeki hata onayı durdurmaz.
+- Seçilen kanallarda ulaşılabilen kimse yoksa onay reddedilir.
+
+**İnsan düzenlemesi:**
+- **Uyarı, onay durmaz:** brief'tekinden farklı indirim oranı, brief'te olmayan link. Pazarlamacı bunu bilerek yapmış olabilir.
+- **Onay durur:** boş metin, bilinmeyen değişken, değişkene getirilen ek, sınırı aşan SMS veya email konusu. Bunlar bozuk mesaj demektir.
+- Hatalı taslak kaydedilebilir, hataları cevapta döner. Kapı onaydır; yarım kalan iş kaybolmaz.
+
+**Neden:** Son söz insandadır. Kutuların metinden önce çıkması boşa üretimi önler.
+
+**Elenen alternatifler:**
+- **Her zaman iki kanal:** "Yalnızca SMS" isteyen pazarlamacı istemediği bir gönderim yapar, gönderilen mesaj geri alınamaz.
+- **Kanalı yalnızca onay ekranında seçmek:** İstenmeyen kanalın metni boşa üretilir.
+- **Kanalı Claude'un brief'ten çıkarması:** Yanlış anlarsa bir kanal sessizce kaybolur.
+- **Farklı indirimi insana da yasaklamak:** Pazarlamacı kendi kampanyasının oranını değiştiremezdi.
