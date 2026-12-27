@@ -110,6 +110,9 @@ Yaş ve cinsiyet koşulları:
 - `filtered` ile gelen boş liste reddedilir. "Herkes" `audience: all` ile seçilir.
 - Kural bütün kullanıcıları seçiyorsa onay isteği `confirm_all: true` ister; bunu backend de kontrol eder. Yalnızca `audience: all` değil, "en fazla 100 alışveriş" gibi herkese uyan koşullar da buna dahildir. Seçilen kişi sayısı izinler düşülmeden toplam kullanıcı sayısıyla karşılaştırılır.
 - `city`, `age` ve `gender` bir kuralda en fazla birer kez geçer. İki ayrı şehir koşulu VE ile bağlanınca kimseyi seçmez; birden çok şehir tek koşulda `in` veya `not_in` ile yazılır. `event` tekrar edebilir.
+- Sabit değerlerin (`status`, `audience`, `type`, `op`, `event`, cinsiyet) harf farkı giderilir. Haiku 5.5 şemadaki değeri başka harfle yazabilir ("Not_in") ve hata vermez. Küçük harfli hali koşulun içine yazılır; yalnızca karşılaştırırken çevrilseydi SQL'i kuran kod "Not_in"i tanımaz, kitle tersine dönerdi. "Bir kez geçer" kontrolü de düzeltilmiş tipe bakar. `notin` gibi başka yazımlar reddedilir.
+- Veritabanına Claude'un ham cevabı değil, doğrulanıp düzeltilmiş kural yazılır.
+- Şemada bütün alanlar zorunludur. Yaşın olmayan sınırı atlanmaz, `null` yazılır. Haiku isteğe bağlı alanı atlayabilir; "18-25" sessizce "25 yaş ve altı" olurdu.
 - Eksik alan 0 sayılmaz, kural reddedilir. Yoksa sayısı unutulan "en az N alışveriş" herkesi seçerdi.
 - Şehir adı büyük/küçük harf ve Türkçe karakter farkı giderilerek bilinen listeyle eşlenir. Eşleşmezse tahmin edilmez, kural geçersiz sayılır.
 - "Son 30 gün" ve yaş, onayda onay anına (`approved_at`) göre hesaplanır ve bu an kampanyada saklanır. Önizlemedeki sayı o anki saatle hesaplanır, bu yüzden onaydaki sayı biraz farklı olabilir.
@@ -149,6 +152,7 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - **Alışveriş tutarı:** Kuralda kullanmadan saklamak boşta duran bir alan olur. Kullanmak toplama yapan yeni bir koşul ister; iade ve para birimi gibi sorular açar. Sık alışveriş yapan, alışveriş sayısıyla bulunur.
 - **Yaşı UTC gününe göre hesaplamak:** Türkiye'de 00:00-03:00 arasında yaş bir gün geriden gelir.
 - **Türkiye gününü Go'da hesaplamak:** Çalışma imajında saat dilimi dosyaları yok; ayrıca Go ile Postgres 29 Şubat'ta farklı sonuç verebilir.
+- **Harfi farklı gelen değeri reddedip Claude'a düzelttirmek:** Tek düzeltme hakkı boşa gider; tekrar olursa pazarlamacı, brief'i doğruyken hata görür.
 - **Email veya telefonun boş ya da ortak olması:** "İzni var ama adresi yok" durumu doğar; ortak numaraya aynı kampanyadan iki mesaj gider.
 - **İzinleri geçmişiyle ayrı tabloda tutmak:** Case izin geçmişi istemiyor, her sorguya bir tablo daha ekler.
 
