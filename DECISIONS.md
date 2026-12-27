@@ -100,11 +100,14 @@ Yaş ve cinsiyet koşulları:
 2. JSON okunuyor mu, bilinmeyen anahtar var mı?
 3. `status`: `ok`, `needs_clarification` veya `unsupported`.
 4. Koşul sayısı 1-10 arasında mı? `audience: all` ise liste boş olmalı.
-5. Her koşulda: tip izinli mi, operatör uygun mu, değerin tipi ve aralığı doğru mu (gün 1-365, yaş 18-100, en az bir yaş sınırı, `min` ≤ `max`)?
+5. Her koşulda: tip izinli mi, operatör uygun mu, değerin tipi ve aralığı doğru mu (gün 1-365, olay sayısı `at_least` için 1-100, `at_most` için 0-100, yaş 18-100, en az bir yaş sınırı, `min` ≤ `max`)?
 6. SQL'i kendi kodumuz kurar, değerler parametre olarak gider, kişi sayılır.
 
 **Kurallar:**
-- `filtered` ile gelen boş liste reddedilir. "Herkes" ancak `audience: all` ile seçilir ve onay isteğinde `confirm_all: true` ister; bunu backend de kontrol eder.
+- `filtered` ile gelen boş liste reddedilir. "Herkes" `audience: all` ile seçilir.
+- Kural bütün kullanıcıları seçiyorsa onay isteği `confirm_all: true` ister; bunu backend de kontrol eder. Yalnızca `audience: all` değil, "en fazla 100 alışveriş" gibi herkese uyan koşullar da buna dahildir. Seçilen kişi sayısı izinler düşülmeden toplam kullanıcı sayısıyla karşılaştırılır.
+- `city`, `age` ve `gender` bir kuralda en fazla birer kez geçer. İki ayrı şehir koşulu VE ile bağlanınca kimseyi seçmez; birden çok şehir tek koşulda `in` ile yazılır. `event` tekrar edebilir.
+- Eksik alan 0 sayılmaz, kural reddedilir. Yoksa sayısı unutulan "en az N alışveriş" herkesi seçerdi.
 - Şehir adı büyük/küçük harf ve Türkçe karakter farkı giderilerek bilinen listeyle eşlenir. Eşleşmezse tahmin edilmez, kural geçersiz sayılır.
 - "Son 30 gün" ve yaş, onayda onay anına (`approved_at`) göre hesaplanır ve bu an kampanyada saklanır. Önizlemedeki sayı o anki saatle hesaplanır, bu yüzden onaydaki sayı biraz farklı olabilir.
 - "Son N gün", hesap anından geriye tam N × 24 saattir. Tam sınır anındaki olay dahildir, daha eskisi ve hesap anından sonraki sayılmaz.
@@ -333,7 +336,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 **Kitle ve onay:**
 - Küçük ve sabit bir kullanıcı tablosunda her kural beklenen kişileri seçer. Hiç alışveriş yapmayan, sepetten önce alışveriş yapan ve tam sınır anında olayı olan kişiler dahildir. Yaş sınırının iki ucu, doğum tarihi boş ve cinsiyeti belirtilmemiş kişiler de sınanır.
 - Ekrandaki kanal sayıları, veri değişmediyse ve sayım ile onay aynı hesap anını kullanıyorsa oluşan mesaj sayısına eşittir.
-- Eski sürümün onayı ve `confirm_all` olmadan "herkes" onayı reddedilir.
+- Eski sürümün onayı ve bütün kullanıcıları seçen kuralın `confirm_all` olmadan onayı reddedilir.
 - Onaydan sonra düzenleme ve yeniden üretme reddedilir, kayıtlı metin değişmez.
 
 **LLM çıktısı:**
@@ -380,7 +383,7 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 
 **Tarih:** 27 Aralık 2026
 
-**Karar:** Hazırlık adımı 5.000 kullanıcı oluşturur. Hepsi en az 18 yaşındadır. Kural testleri bu veriyi değil, kimin seçileceği tek tek bilinen küçük ve sabit bir tabloyu kullanır.
+**Karar:** Hazırlık adımı 5.000 kullanıcı oluşturur. Hepsi en az 18 yaşındadır. Kural testleri, kimin seçileceği tek tek bilinen küçük ve sabit bir tabloyu kullanır. Sahte veride yalnızca kanal sayıları sınanır.
 
 **Dağılım:** Şehir, izin, yaş, cinsiyet ve alışveriş grubu birbirinden bağımsız dağıtılır; birini bilmek diğerini tahmin ettirmez.
 - **Şehir:** 81 ilin hepsi, gerçek nüfus oranında. İlk 10 il: İstanbul 915, Ankara 343, İzmir 262, Bursa 189, Antalya 161, Konya 136, Adana 133, Şanlıurfa 132, Gaziantep 129, Kocaeli 125. En küçükleri Ardahan, Tunceli ve Bayburt, 5'er kişi.

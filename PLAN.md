@@ -39,18 +39,12 @@ Postgres, hazırlık adımı, `api`, iki `worker`, mock provider ve `make test`.
 
 ### 3. Kitle kuralı
 Doğrulama, SQL kurma, kanal başına sayı.
-- [ ] Küçük kullanıcı tablosunda doğru kişiler seçilir (hiç alışveriş yapmayan, sepetten önce alışveriş yapan, sık alışveriş yapan, tam sınır anındaki); tablonun saati sabittir. Tam 30 × 24 saat önceki olay sayılır, 1 saniye eskisi sayılmaz
-- [ ] Yaş sınırının iki ucundaki kişi seçilir; doğum tarihi boş olan yaş koşuluna, cinsiyeti belirtilmemiş olan cinsiyet koşuluna girmez
-- [ ] Doğum günü gelen kişi Türkiye saatiyle 23:59:59'da eski, 00:30'da yeni yaşındadır; bağlantının saat dilimi değişse de sonuç aynıdır
-- [ ] 29 Şubat doğumlu 28 Şubat'ta 25, 1 Mart'ta 26 yaşındadır ve hiçbir gün iki yaş grubuna birden girmez
-- [ ] 18'den küçük, ters (`min` > `max`) ve sınırsız yaş koşulu ile bilinmeyen cinsiyet değeri reddedilir
-- [ ] 3 sepet ve 2 alışverişi olan kişi "en az 4 sepet ve en az 1 alışveriş" kuralına girmez, "en az 3 ve en az 2" kuralında bir kez sayılır
-- [ ] Sahte veride örnek brief beş büyük şehrin her birinde, "50 yaş üstü ve sık alışveriş yapan" kitlesi de ülke genelinde boş çıkmaz
-- [ ] Yalnızca gün sayısı değişince sonuç değişir: "alışverişi yok" için 30, 180 ve 365 gün farklı sayılar verir
-- [ ] Küçük test tablosu 2018 ve 2040 saatlerine göre kurulunca her kural aynı kişileri seçer
-- [ ] Aynı sahte veriyle 7 ve 31 gün sonrasının saatinde sayım yapılır, README'deki eskime sınırlaması bu sonuca göre yazılır
-- [ ] Hesap anından 1 saniye sonraki olay sayılmaz
-- [ ] Boş kural, bilinmeyen alan ve SQL denemesi reddedilir
+- [ ] Küçük tabloda her kural doğru kişileri seçer: hiç almayan, sepetten önce alan, sık alan, tam sınır anındaki, 1 saniye eski ve 1 saniye sonraki. 3 sepet ve 2 alışveriş çarpılıp 6 sayılmaz, bilgisi boş olan o koşula girmez. Tablonun saati 2018'dir, gizlice bugünü okuyan kod burada düşer
+- [ ] Yaş Türkiye takvimine göre hesaplanır: 23:59:59 ve 00:30, 29 Şubat doğumlu, sınırın iki ucu; bağlantının saat dilimi sonucu değiştirmez
+- [ ] Bozuk kural reddedilir: boş kural, bilinmeyen alan, SQL denemesi, eksik alan, aralık dışı değer, `at_least 0`, ikinci şehir, yaş veya cinsiyet koşulu
+- [ ] Sahte veride örnek brief 135 SMS ve 153 email verir; "en fazla 100 alışveriş" herkesi seçtiği için ek onay gerektirir
+- [ ] Şehir adı büyük/küçük harf ve Türkçe karakter farkıyla da bulunur; içinde tanınmayan şehir olan kural tümden reddedilir
+- [ ] Bir kez ölçülür, kalıcı test değildir: 7 ve 31 gün sonraki saatte kişi sayısı. README'deki eskime sınırlaması buna göre yazılır
 
 ### 4. Mock provider
 Hata, gecikme, 429, kabul edip bağlantıyı koparma.
@@ -64,7 +58,7 @@ Hata, gecikme, 429, kabul edip bağlantıyı koparma.
 - [ ] Ekrandaki kanal sayıları oluşan mesaj sayısına eşittir (veri değişmeden, sayım ve onay aynı hesap anıyla)
 - [ ] "Son 30 gün" onay anından geriye sayılır, onaydan sonraki olay sayılmaz, `approved_at` kampanyada görünür
 - [ ] Onay 2018 ve 2040 saatleriyle verilince `approved_at` ve seçilen kitle verilen saate uyar
-- [ ] Eski sürümün onayı ve `confirm_all` olmadan "herkes" onayı reddedilir
+- [ ] Eski sürümün onayı ve bütün kullanıcıları seçen kuralın `confirm_all` olmadan onayı reddedilir
 - [ ] Onaydan sonra düzenleme ve yeniden üretme reddedilir
 
 ### 6. Worker
