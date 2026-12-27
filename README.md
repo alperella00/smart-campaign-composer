@@ -54,6 +54,7 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - Yeni kampanyada çift tıklamayı yalnızca buton önler. Aynı brief iki sekmeden gönderilirse iki taslak açılır; onaylanmayan taslak mesaj göndermez.
 - Key olmadan çalışan mock LLM dil anlamaz, anahtar kelime arar; kuralı brief'le karşılaştırın. Tanımadığı bir koşul ("öğrenciler" gibi) kurala girmez, "kadınlara ve gençlere" brief'ini "genç kadınlar" diye, "İstanbul'da açılan mağazamızı tüm müşterilere duyur" brief'ini "İstanbul'dakiler" diye okur. Ekran bunun için uyarır.
 - "Hariç" yalnızca şehirde desteklenir ("Ankara hariç"). "Kadınlar hariç" gibi istekler sorulur.
+- Kod, Claude'un uydurduğu indirim oranını ve linki reddeder; cümleyle eklenen bilgiyi yakalayamaz. Gerçek denemede "tüm siparişinde %30" ve "özenli işçilik" gibi brief'te olmayan ifadeler çıktı. Bunun için onaydan önce metni okuyun.
 - Kitle; şehir, yaş, cinsiyet, sepete ekleme ve alışveriş sayısına göre seçilir. Harcama tutarına göre seçilemez.
 - İzinlerin yalnızca güncel hali tutulur, ne zaman verildiği veya çekildiği saklanmaz.
 - Sahte veri kurulum gününe göre yazılır ve eskir. Ölçtük: örnek brief kurulum günü 200, 14 gün sonra 190, 31 gün sonra 0 kişi bulur. "Son 7 gün" diyen hali 7 gün sonra 0'a iner. `docker compose down -v` taze veri kurar, ama kampanyaları da siler.

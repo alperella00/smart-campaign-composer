@@ -10,9 +10,11 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"smart-campaign-composer/internal/api"
 	"smart-campaign-composer/internal/dbtest"
+	"smart-campaign-composer/internal/llm"
 )
 
 // generation, tarayıcının gördüğüdür: ya düz bir ret (reply) ya olaylar.
@@ -188,6 +190,37 @@ func TestCorrectedTextIsSaved(t *testing.T) {
 	got := f.withClaude(claude(t, sms("%50 indirim"), sms("%30 indirim"))).generate(t.Context(), id, write(1, "sms"))
 	if strings.Join(got.Events, " ") != "text restart text done" || got.SMSBody != "%30 indirim" || got.Preview["sms_body"] != got.SMSBody {
 		t.Fatalf("düzeltme: %+v", got)
+	}
+}
+
+// Talimattaki örnekler kendi kontrolümüzden düzeltmesiz geçer; yoksa Claude'a hatalı metni öğretiriz.
+func TestExampleTextsPassTheCheck(t *testing.T) {
+	f, _ := setup(t)
+	params, err := llm.TextRequest("claude-haiku-5-5", llm.Job{Channel: "sms"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]int{}
+	for line := range strings.Lines(params.System[0].Text) {
+		channel := "sms"
+		if strings.HasPrefix(line, `{"email_subject"`) {
+			channel = "email"
+		} else if !strings.HasPrefix(line, `{"sms_body"`) {
+			continue
+		}
+		found[channel]++
+		c := f.create("İzmir'dekilere yeni kahve çeşitlerimizi duyur")
+		got := f.withClaude(claude(t, says(line))).generate(t.Context(), c.ID, write(c.Version, channel))
+		if strings.Join(got.Events, " ") != "text done" || len(got.Warnings) != 0 {
+			t.Errorf("%s örneği: %+v", channel, got)
+		}
+		// Talimatın Claude'dan istediği sınırlar, kontrolün sınırlarından dardır.
+		if utf8.RuneCountInString(got.SMSBody) > 140 || utf8.RuneCountInString(got.Subject) > 60 {
+			t.Errorf("%s örneği talimattaki sınırı aşıyor: %+v", channel, got)
+		}
+	}
+	if found["sms"] != 1 || found["email"] != 1 {
+		t.Fatalf("bulunan örnekler: %v", found)
 	}
 }
 

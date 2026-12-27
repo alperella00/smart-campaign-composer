@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -115,6 +116,7 @@ func ask[T any](caller context.Context, c *Client, params anthropic.MessageNewPa
 		default:
 			return none, err
 		}
+		slog.Info("LLM cevabı kullanılamadı, bir kez daha isteniyor", "tür", failure.Problem, "ayrıntı", failure.Detail)
 		restart()
 	}
 }
