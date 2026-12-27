@@ -357,7 +357,7 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 
 **Tarih:** 27 Aralık 2026
 
-**Karar:** Tek Go projesinden ayrı görevler çalışır: `api`, iki `worker` ve `mock-provider`. Yanlarında `postgres` ve açılışta bir kez çalışan hazırlık adımı (tablolar ve sahte kullanıcılar) bulunur. Derlenmiş Vue dosyalarını API sunar.
+**Karar:** Tek Go projesinden ayrı görevler çalışır: `api`, iki `worker` ve `mock-provider`. Yanlarında `postgres` ve açılışta bir kez çalışan hazırlık adımı (uygulamanın tabloları ve sahte kullanıcılar) bulunur. Derlenmiş Vue dosyalarını API sunar.
 
 **Neden:** Kural ve veritabanı kodu ortak kalır. Worker çökse de ekran çalışır, iki worker'lı durum gerçekten gösterilir. Ekran ve API tek adreste olur, akan metni biriktirebilecek ek bir proxy yoktur. Hazırlığı ayrı bir adım yaptığı için iki worker aynı anda tablo oluşturmaya çalışmaz.
 
@@ -408,3 +408,27 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - **81 ile eşit dağıtmak:** İstanbul'a yaklaşık 62 kişi düşer, örnek brief bir avuç kişi bulur.
 
 **Sınır:** Olay tarihleri eskir. Aynı veriyle günler sonra "son 7 gün" veya "son 30 gün" diyen bir brief kimseyi bulamayabilir. `docker compose down -v` ile taze veri kurulur, ama kampanyalar da silinir.
+
+## 14. Tabloların kurulması: numaralı SQL dosyaları
+
+**Tarih:** 27 Aralık 2026
+
+**Karar:** Tablolar `0001_users.sql` gibi numaralı dosyalarla (migration) kurulur. Dosyalar derlenirken programın içine gömülür. Kısa bir kendi kodumuz hangilerinin uygulandığını `schema_migrations` tablosunda tutar, yalnızca yenileri sırayla uygular.
+
+**Kurallar:**
+- Her dosya kendi transaction'ında çalışır. Hata olursa ne tablo ne "uygulandı" kaydı kalır.
+- Aynı anda çalışan hazırlıklardan biri çalışır, diğerleri bekler. Kilit, dosya listesi okunmadan alınır ve sahte veri yazılana kadar tutulur. En fazla 1 dakika beklenir, sonra hatayla durulur. Kilit bağlantıya aittir, process çökerse Postgres kendisi bırakır.
+- Bağlantı koparsa hazırlık bekleyip baştan dener ve listeyi yeniden okur. SQL hatasında durur, çünkü tekrar denemek onu düzeltmez.
+- Uygulanmış dosya değiştirilmez, silinmez, araya dosya eklenmez. Dosyanın özeti (checksum) saklanır; fark varsa hazırlık dosyanın adını söyleyip durur.
+- Yarıda kesilen hazırlık hata koduyla çıkar. Yoksa Docker onu başarılı sayar ve `api` ile `worker`'ı eksik tablolarla başlatır.
+
+**Kim kurar:** `composer` tablolarını `setup`, `mock_provider` tablolarını mock provider kendi açılışında kurar; ikisi de aynı kodu kullanır. `setup`'ın kullanıcısı mock'un veritabanına bağlanamaz (Karar 12). Mock, tabloları hazır olmadan portunu açmaz; o sırada gelen istek hiç ulaşmamış sayılır ve tekrar denenir.
+
+**Neden:** Her adımda yeni tablo gelecek; veri silmeden eklenebilmeli. Kod kısa ve tek bir işi yapıyor.
+
+**Elenen alternatifler:**
+- **`CREATE TABLE IF NOT EXISTS`:** Tablo varsa yeni sütunu sessizce eklemez, hata sonra başka yerde çıkar.
+- **Mock'un tablolarını da `setup`'ın kurması:** `setup`'a mock'un şifresini vermek gerekir, iki tarafın ayrımı bozulur.
+- **Hazır kütüphane (goose gibi):** Denenmiş, ama yeni bağımlılık ve kullanmayacağımız özellikler getirir.
+
+**Sınır:** Geri alma yoktur; hata yeni bir dosyayla düzeltilir.
