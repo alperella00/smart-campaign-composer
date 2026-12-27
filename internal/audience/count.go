@@ -39,7 +39,11 @@ func (r Rule) Filter(now time.Time) (string, pgx.NamedArgs) {
 	return strings.Join(parts, " AND "), q.args
 }
 
+// Şehir her kullanıcıda dolu olduğu için "hariç" kimseyi NULL yüzünden kaybetmez.
 func (c *cityCondition) sql(q *query) string {
+	if c.Op == "not_in" {
+		return "u.city <> ALL(" + q.arg(c.Values) + "::text[])"
+	}
 	return "u.city = ANY(" + q.arg(c.Values) + "::text[])"
 }
 

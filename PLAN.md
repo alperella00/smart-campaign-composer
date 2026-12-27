@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4). Sırada, tek tek: (1) "şu kısmı değiştir"; (2) üretim isteğinin sürüm taşıması; (3) ilk brief'te çift tıklama. Ayrıntıları "Konuşulacak fikirler"de.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır). Sırada, tek tek: (1) "şu kısmı değiştir"; (2) üretim isteğinin sürüm taşıması; (3) ilk brief'te çift tıklama. Ayrıntıları "Konuşulacak fikirler"de.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -44,7 +44,7 @@ Doğrulama, SQL kurma, kanal başına sayı.
 - [x] Bozuk kural reddedilir: boş kural, bilinmeyen alan, SQL denemesi, eksik alan, aralık dışı değer, `at_least 0`, ikinci şehir, yaş veya cinsiyet koşulu
 - [x] Sahte veride örnek brief 135 SMS ve 153 email verir; "en fazla 100 alışveriş" herkesi seçtiği için ek onay gerektirir
 - [x] Şehir adı büyük/küçük harf ve Türkçe karakter farkıyla da bulunur; içinde tanınmayan şehir olan kural tümden reddedilir
-- [ ] "Ankara hariç" Ankara dışındaki herkesi seçer, "yalnızca Ankara" ile toplamı her kanalda bütün kullanıcılardır; tanınmayan şehrin hariç tutulması reddedilir
+- [x] "Ankara hariç" Ankara dışındaki herkesi seçer, "yalnızca Ankara" ile toplamı her kanalda bütün kullanıcılardır; tanınmayan şehrin hariç tutulması reddedilir
 - [x] Bir kez ölçülür, kalıcı test değildir: 7 ve 31 gün sonraki saatte kişi sayısı. README'deki eskime sınırlaması buna göre yazılır
 
 ### 4. Mock provider

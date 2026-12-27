@@ -109,6 +109,9 @@ func TestRulesSelectTheRightPeople(t *testing.T) {
 		"3 sepet 2 alışveriş":      {event("cart_add", "at_least", 3, 30) + "," + event("purchase", "at_least", 2, 30), "sik"},
 		"çarpılıp 6 sayılmaz":      {event("cart_add", "at_least", 4, 30) + "," + event("purchase", "at_least", 1, 30), ""},
 		"iki şehir":                {`{"type":"city","op":"in","values":["Ankara","İzmir"]}`, "alipekledi eski gelecek sik sinirda"},
+		"şehir hariç":              {`{"type":"city","op":"not_in","values":["ankara"]}`, "aldi eski gelecek hic onceden sinirda terk"},
+		"iki şehir hariç":          {`{"type":"city","op":"not_in","values":["Ankara","İzmir"]}`, "aldi hic onceden terk"},
+		"hariç ve olay":            {`{"type":"city","op":"not_in","values":["İstanbul"]},` + cart30, "alipekledi sik sinirda"},
 		"kadın":                    {`{"type":"gender","value":"female"}`, "alipekledi hic terk"},
 		"erkek":                    {`{"type":"gender","value":"male"}`, "aldi eski gelecek onceden sinirda"},
 		"yalnız min":               {`{"type":"age","min":50}`, "aldi"},
@@ -172,6 +175,10 @@ func TestBadRulesAreRejected(t *testing.T) {
 		"olayda SQL":               {filtered(`{"type":"event","event":"purchase' OR '1'='1","op":"at_least","count":1,"within_days":30}`), "bilinmeyen olay"},
 		"op'ta SQL":                {event(`"op":">= 0 OR 1=1","count":1,"within_days":30`), "op"},
 		"tanınmayan şehir karışık": {filtered(`{"type":"city","op":"in","values":["Ankara","Atlantis"]}`), "Atlantis"},
+		"tanınmayan şehir hariç":   {filtered(`{"type":"city","op":"not_in","values":["Atlantis"]}`), "Atlantis"},
+		"şehirsiz hariç":           {filtered(`{"type":"city","op":"not_in","values":[]}`), "en az bir şehir"},
+		"şehirde bilinmeyen op":    {filtered(`{"type":"city","op":"at_most","values":["Ankara"]}`), "in veya not_in"},
+		"hariç ve dahil birlikte":  {filtered(city + `,{"type":"city","op":"not_in","values":["İzmir"]}`), "bir kez"},
 		"şehirsiz city":            {filtered(`{"type":"city","op":"in","values":[]}`), "en az bir şehir"},
 		"count eksik":              {event(`"op":"at_least","within_days":30`), "count eksik"},
 		"within_days eksik":        {event(`"op":"at_least","count":1`), "within_days eksik"},
@@ -233,6 +240,20 @@ func TestCountOnSeedData(t *testing.T) {
 				t.Fatalf("%+v (%v), beklenen %+v", got, err, c.want)
 			}
 		})
+	}
+	// "Yalnızca Ankara" ile "Ankara hariç" birbirini tamamlar: kimse iki kez veya hiç sayılmaz.
+	in, err := audience.Count(t.Context(), pool, parse(t, `{"type":"city","op":"in","values":["Ankara"]}`), now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := audience.Count(t.Context(), pool, parse(t, `{"type":"city","op":"not_in","values":["Ankara"]}`), now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("yalnızca Ankara: %+v, Ankara hariç: %+v", in, out)
+	if in.Matched == 0 || in.Matched+out.Matched != everyone.Matched || in.SMS+out.SMS != everyone.SMS ||
+		in.Email+out.Email != everyone.Email || out.Everyone {
+		t.Fatalf("yalnızca Ankara %+v, Ankara hariç %+v, toplamları %+v olmalı", in, out, everyone)
 	}
 	old := parse(t, `{"type":"age","min":50},{"type":"event","event":"purchase","op":"at_least","count":3,"within_days":90}`)
 	if got, err := audience.Count(t.Context(), pool, old, now); err != nil || got.Matched == 0 || got.Everyone {

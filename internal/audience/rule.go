@@ -147,8 +147,8 @@ func decodeStrict(raw []byte, target any) error {
 }
 
 func (c *cityCondition) validate() error {
-	if c.Op != "in" {
-		return fmt.Errorf("city için op %q, in olmalı", c.Op)
+	if c.Op != "in" && c.Op != "not_in" {
+		return fmt.Errorf("city için op %q, in veya not_in olmalı", c.Op)
 	}
 	if len(c.Values) == 0 {
 		return errors.New("city için en az bir şehir gerekli")
