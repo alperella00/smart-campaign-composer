@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar) ve Adım 3 (kitle kuralı) bitti. Sıradaki iş: Adım 4, mock provider.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı) ve Adım 4 (mock provider) bitti. Sıradaki iş: Adım 5, onay ve kuyruk.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -48,11 +48,11 @@ Doğrulama, SQL kurma, kanal başına sayı.
 
 ### 4. Mock provider
 Hata, gecikme, 429, kabul edip bağlantıyı koparma (Karar 15).
-- [ ] Aynı anahtarla aynı anda gelen 10 istek tek kabul sayılır; mock tablolarını kendi kurar ve yeniden açılınca da kabul tek kalır. Aynı anahtar başka alıcı veya metinle gelirse 422 alır
-- [ ] 429 ve 500 alan istekler gerçek geliş anıyla, istemcinin gördüğü cevap ve `Retry-After` ile kaydedilir; mock arada yeniden başlasa da deneme sayısı unutulmaz, sonraki deneme kabul edilir
-- [ ] İstemci beklemeden vazgeçse de, mock kabul edip bağlantıyı koparsa da kayıt durur; tekrar gelince 2 istek, 1 kabul görünür
-- [ ] Bir kanalda 1 saniyedeki 101. istek `account` 429'u alır, kabul edilmiş mesajın tekrarı olsa bile; diğer kanal etkilenmez, süre dolunca kanal açılır ve planlı hata atlanmamış olur
-- [ ] Hata oranları Karar 15'teki gibidir, 429'ların yarısı saniye, yarısı tarih biçimindedir
+- [x] Aynı anahtarla aynı anda gelen 10 istek tek kabul sayılır; mock tablolarını kendi kurar ve yeniden açılınca da kabul tek kalır. Aynı anahtar başka alıcı veya metinle gelirse 422 alır
+- [x] 429 ve 500 alan istekler gerçek geliş anıyla, istemcinin gördüğü cevap ve `Retry-After` ile kaydedilir; mock arada yeniden başlasa da deneme sayısı unutulmaz, sonraki deneme kabul edilir
+- [x] İstemci beklemeden vazgeçse de, mock kabul edip bağlantıyı koparsa da kayıt durur; tekrar gelince 2 istek, 1 kabul görünür
+- [x] Bir kanalda 1 saniyedeki 101. istek `account` 429'u alır, kabul edilmiş mesajın tekrarı olsa bile; diğer kanal etkilenmez, süre dolunca kanal açılır ve planlı hata atlanmamış olur
+- [x] Hata oranları Karar 15'teki gibidir, 429'ların yarısı saniye, yarısı tarih biçimindedir
 
 ### 5. Onay ve kuyruk
 - [ ] Aynı anda gelen 10 onay kişi ve kanal başına tek mesaj oluşturur

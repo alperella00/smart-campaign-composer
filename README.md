@@ -15,7 +15,7 @@ make test                   # testler, ayrı ve geçici bir veritabanıyla
 
 8080 doluysa: `APP_PORT=8090 docker compose up --build`. İstersen `.env.example` dosyasını `.env` olarak kopyalayıp portu oradan da değiştirebilirsin.
 
-Şu an iskelet, tablolar, 5.000 sahte kullanıcı ve kitle kuralının kodu var, ekran henüz yok; servisin durumu `http://localhost:8080/readyz` adresinden görülür.
+Şu an iskelet, tablolar, 5.000 sahte kullanıcı, kitle kuralının kodu ve mock provider var, gönderim ve ekran henüz yok; servisin durumu `http://localhost:8080/readyz` adresinden görülür.
 
 ## Mimari
 
@@ -34,6 +34,10 @@ flowchart LR
 3. Onayla birlikte mesajlar kuyruğa girer. Worker'lar ortak hız sınırıyla gönderir, hata olursa aynı anahtarla yeniden dener.
 
 Kararlar ve elenen alternatifler: [DECISIONS.md](DECISIONS.md)
+
+## Mock provider'ın hataları
+
+Hatalar bilerek sabittir, rastgele değildir: kimin hangi hatayı alacağı kanal ve alıcıdan hesaplanır. Böylece bir hata tekrar üretilebilir ve ekrandaki sayılar beklenenle karşılaştırılabilir. Mesajların yaklaşık %8'i ilk denemede 429, %5'i 500 alır, %5'i yavaş cevap alır, %2'sinde bağlantı kabulden sonra kopar, %1'i kalıcı olarak reddedilir. Case'in örnek brief'inde bu, 288 mesajda 16 tane 429, 17 tane 500, 10 yavaş cevap, 9 kopma ve 3 kalıcı ret demektir. Ayrıntısı Karar 15'te.
 
 ## Bilinen sınırlamalar
 

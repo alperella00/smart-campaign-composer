@@ -33,7 +33,18 @@ func URL(t *testing.T, key string) *url.URL {
 // oraya yönlendiren adresi döner. Test bitince şema silinir.
 func Schema(t *testing.T) *url.URL {
 	t.Helper()
-	target := URL(t, "TEST_DATABASE_URL")
+	return schemaIn(t, "TEST_DATABASE_URL")
+}
+
+// MockSchema aynısını mock provider'ın veritabanında yapar.
+func MockSchema(t *testing.T) *url.URL {
+	t.Helper()
+	return schemaIn(t, "TEST_MOCK_DATABASE_URL")
+}
+
+func schemaIn(t *testing.T, key string) *url.URL {
+	t.Helper()
+	target := URL(t, key)
 	admin := Pool(t, target)
 	name := fmt.Sprintf("test_%d", time.Now().UnixNano())
 	if _, err := admin.Exec(t.Context(), "CREATE SCHEMA "+name); err != nil {

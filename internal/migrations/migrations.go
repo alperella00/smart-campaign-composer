@@ -23,12 +23,17 @@ import (
 
 // SQL dosyaları derlenirken programın içine gömülür, imaja ayrıca kopyalanmaz.
 //
-//go:embed composer/*.sql
+//go:embed composer/*.sql mockprovider/*.sql
 var embedded embed.FS
 
 // Composer, uygulamanın kendi veritabanının dosyalarıdır.
-func Composer() fs.FS {
-	files, err := fs.Sub(embedded, "composer")
+func Composer() fs.FS { return folder("composer") }
+
+// MockProvider, mock provider'ın kendi veritabanının dosyalarıdır.
+func MockProvider() fs.FS { return folder("mockprovider") }
+
+func folder(name string) fs.FS {
+	files, err := fs.Sub(embedded, name)
 	if err != nil {
 		panic(err) // klasör derlemede gömülü, eksik olamaz
 	}
