@@ -48,6 +48,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/campaigns/{id}/generate", s.generate)
 	mux.HandleFunc("PATCH /api/campaigns/{id}", handle(s.quick, s.edit))
 	mux.HandleFunc("POST /api/campaigns/{id}/approve", handle(s.quick, s.approve))
+	mux.HandleFunc("GET /metrics", s.metrics)
 	return mux
 }
 

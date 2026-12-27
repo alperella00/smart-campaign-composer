@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 8. Adım 7'de (LLM) üretim kilidinin veritabanı kısmı bitti (`internal/campaign/generation.go`), Claude'un metnini kaydetmeden önceki kontrol (`internal/campaign/check.go`), Claude'dan kitle kuralını alan istemci (`internal/llm`: istek, cevabın okunması, süreler, tekrar, tek düzeltme), key yokken kitle çıkaran mock (`internal/llm/mock.go`) ve brief'ten kampanya açan, brief'i değiştiren adresler (`internal/api/brief.go`), SMS ve email metnini akıtarak yazdıran ve "Ne değişsin?" isteğini uygulayan adres (`internal/api/generate.go`) yazıldı. Gerçek Claude ile denendi, Adım 7 bitti. Sırada Adım 8: `/metrics` ve ekranlar. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır), "Ne değişsin?" kutusu ve oraya yazılan indirim oranı (Karar 5), kanallarda farklı oran uyarısı (Karar 16, kodu ve testi hazır), üretim ve brief değiştirme isteğinin sürüm taşıması, brief'in Claude'a JSON alanı olarak ve uzunluk sınırıyla gitmesi (Karar 5), Claude'un büyük/küçük harf farkı (Karar 4). Kaydedilmemiş elle düzenleme, "Yenile" ve ilk brief'te çift tıklama da kararlaştı (Karar 5).
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 8. Adım 7'de (LLM) üretim kilidinin veritabanı kısmı bitti (`internal/campaign/generation.go`), Claude'un metnini kaydetmeden önceki kontrol (`internal/campaign/check.go`), Claude'dan kitle kuralını alan istemci (`internal/llm`: istek, cevabın okunması, süreler, tekrar, tek düzeltme), key yokken kitle çıkaran mock (`internal/llm/mock.go`) ve brief'ten kampanya açan, brief'i değiştiren adresler (`internal/api/brief.go`), SMS ve email metnini akıtarak yazdıran ve "Ne değişsin?" isteğini uygulayan adres (`internal/api/generate.go`) yazıldı. Gerçek Claude ile denendi, Adım 7 bitti. Adım 8'in `/metrics` parçası bitti (Karar 17). Sırada ekranlar. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır), "Ne değişsin?" kutusu ve oraya yazılan indirim oranı (Karar 5), kanallarda farklı oran uyarısı (Karar 16, kodu ve testi hazır), üretim ve brief değiştirme isteğinin sürüm taşıması, brief'in Claude'a JSON alanı olarak ve uzunluk sınırıyla gitmesi (Karar 5), Claude'un büyük/küçük harf farkı (Karar 4). Kaydedilmemiş elle düzenleme, "Yenile" ve ilk brief'te çift tıklama da kararlaştı (Karar 5).
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -152,10 +152,18 @@ Brief ve kitle, içerik ve onay, dashboard.
 - Kuyrukta bekleyen en eski mesajın yaşı, kanal duraklatıldıysa bitiş zamanı
 - Claude istekleri: başarılı, düzelttirilen, geçersiz, hata; ortalama süre
 
-- [ ] Durum sayıları veritabanıyla aynı, toplamları kampanyanın mesaj sayısına eşit
-- [ ] Bilinen sayıda 429 ve tekrar deneme üreten testte sayaçlar tam o sayıyı gösterir
-- [ ] Gönderim sürerken ölçülen hız kanal başına 100'ü aşmaz
-- [ ] İki worker çalışırken sayılar ikisinin toplamıdır
+- [x] `/metrics`'teki durum sayıları veritabanıyla aynı, gönderim sürerken de toplamları sabittir
+- [ ] Dashboard'daki durum sayılarının toplamı kampanyanın mesaj sayısına eşit
+- [x] Bilinen sayıda 429 ve tekrar deneme üreten testte sayaçlar tam o sayıyı gösterir
+- [x] Gönderim sürerken ölçülen hız kanal başına 100'ü aşmaz. Gerçek imajda 7.250 mesajla ölçüldü: en yüksek SMS 94,8, email 95; `/metrics` saniyede bir okunurken `account` 429'u 0
+- [x] İki worker çalışırken sayılar ikisinin toplamıdır
+- [x] `_total` sayaçları açık deneme satırı silinince azalmaz; silen, işi başkasına geçmiş eski worker olsa da
+- [x] Bırakılıp yeniden alınan mesajın ilk isteği tekrar sayılmaz
+- [x] Hıza 429 alan ve yoldaki istekler girer, 10 saniyeden eskisi girmez
+- [x] Veritabanı yokken ve sorgulardan biri patlayınca `/metrics` 503 döner, gövdede hiç sayı yoktur
+- [x] Hiçbir şey olmamışken bütün satırlar 0'dır; tabloya yeni durum eklenirse test düşer
+- [x] Claude sayacı her işi bir kez sayar; mock, vazgeçen tarayıcı ve veritabanı hatası sayılmaz
+- [x] Gerçek imajın çıktısı `promtool check metrics`'ten uyarısız geçer
 - [ ] Karakter sayacı emojiyi bir sayar
 - [ ] Üretim yarıda kalınca veya reddedilince yarım metin ekrandan silinir, önceki metin geri gelir, kaydedilmediği yazar; metin kutuları elle yazmaya açıktır
 - [ ] "Ne değişsin?"den ve "yeniden üret"ten sonra eski metin yeninin altında görünür; "Eskiye dön" onu geri getirir ve kaydeder

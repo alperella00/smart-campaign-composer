@@ -36,10 +36,10 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `internal/service`: ortak servis parçaları: ayar, `/healthz`, `/readyz`, düzgün kapanma
 - `internal/migrations`: tabloları kuran kod; SQL dosyaları `composer/` ve `mockprovider/` altında
 - `internal/mockprovider`: mock provider'ın HTTP cevabı, hata planı, kendi hız sınırı
-- `internal/api`: tarayıcının konuştuğu HTTP adresleri
+- `internal/api`: tarayıcının konuştuğu HTTP adresleri ve `/metrics`
 - `internal/audience`: kitle kuralını doğrular, SQL'e çevirir, kanal başına kişi sayar
 - `internal/campaign`: taslağı düzenler, üretim kilidini alıp bırakır, metni kontrol edip doldurur, onayda mesajları yazar
-- `internal/llm`: Claude'a isteği kurup gönderir, geçici hatada tekrar dener, cevabı okuyup doğrular; key yokken yerine geçen mock (`mock.go`, `mock_text.go`); talimatlar (`kitle.md`, `metin.md`), sözlük (`sozluk.md`) ve cevap şemaları ayrı dosyalardadır
+- `internal/llm`: Claude'a isteği kurup gönderir, geçici hatada tekrar dener, cevabı okuyup doğrular; key yokken yerine geçen mock (`mock.go`, `mock_text.go`); talimatlar (`kitle.md`, `metin.md`), sözlük (`sozluk.md`) ve cevap şemaları ayrı dosyalardadır; Claude işlerini ve sürelerini sayar (`stats.go`)
 - `internal/claudetest`: testlerdeki sahte Claude'un akan cevabı
 - `internal/queue`: mesajı kuyruktan alır, hız sınırından yer ayırır, göndermeden önceki son kontrolü yapar, sonucu yazar, gönderilmeyeni geri bırakır
 - `internal/worker`: kuyruğu provider'a bağlayan döngü, düzgün kapanış

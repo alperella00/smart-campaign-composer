@@ -15,7 +15,7 @@ make test                   # testler, ayrı ve geçici bir veritabanıyla
 
 8080 doluysa: `APP_PORT=8090 docker compose up --build`. İstersen `.env.example` dosyasını `.env` olarak kopyalayıp portu oradan da değiştirebilirsin. Aynı dosyaya `ANTHROPIC_API_KEY` yazarsan Claude, yazmazsan mock LLM çalışır.
 
-Şu an iskelet, tablolar, 5.000 sahte kullanıcı, kitle kuralının kodu, mock provider, brief'ten kitle çıkarma, SMS ve email metnini akıtarak yazdırma, düzenleme, onay ve worker'ların gönderimi var; ekran henüz yok. Servisin durumu `http://localhost:8080/readyz` adresinden görülür.
+Şu an iskelet, tablolar, 5.000 sahte kullanıcı, kitle kuralının kodu, mock provider, brief'ten kitle çıkarma, SMS ve email metnini akıtarak yazdırma, düzenleme, onay, worker'ların gönderimi ve `/metrics` var; ekran henüz yok. Servisin durumu `http://localhost:8080/readyz` adresinden görülür.
 
 ## Mimari
 
@@ -34,6 +34,22 @@ flowchart LR
 3. Onayla birlikte mesajlar kuyruğa girer. Worker'lar ortak hız sınırıyla gönderir, hata olursa aynı anahtarla yeniden dener.
 
 Kararlar ve elenen alternatifler: [DECISIONS.md](DECISIONS.md)
+
+## Sistemin sayıları
+
+```
+curl localhost:8080/metrics
+```
+
+Mesaj durumları, denemeler, 429'lar, son 10 saniyenin hızı, kuyruktaki en eski mesajın yaşı ve Claude'un süresi Prometheus biçiminde gelir. Örnek satırlar:
+
+```
+composer_messages{channel="sms",status="sent"} 3460
+composer_send_attempts_total{channel="sms",code="429"} 280
+composer_send_requests_per_second{channel="sms"} 94.8
+```
+
+Ortalama Claude süresi, `composer_llm_duration_seconds_sum` bölü `_count`'tur.
 
 ## Gerçek Claude ile deneme
 
@@ -60,6 +76,7 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - "Hariç" yalnızca şehirde desteklenir ("Ankara hariç"). "Kadınlar hariç" gibi istekler sorulur.
 - Kod, Claude'un uydurduğu indirim oranını ve linki reddeder; cümleyle eklenen bilgiyi yakalayamaz. Gerçek denemede "tüm siparişinde %30" ve "özenli işçilik" gibi brief'te olmayan ifadeler çıktı. Bunun için onaydan önce metni okuyun.
 - Kitle; şehir, yaş, cinsiyet, sepete ekleme ve alışveriş sayısına göre seçilir. Harcama tutarına göre seçilemez.
+- `/metrics`'teki Claude sayıları `api`'nin hafızasındadır, yeniden başlayınca sıfırlanır. Çöken bir worker'ın sonucu hiç yazılmamış denemesi deneme sayaçlarında görünmez.
 - İzinlerin yalnızca güncel hali tutulur, ne zaman verildiği veya çekildiği saklanmaz.
 - Sahte veri kurulum gününe göre yazılır ve eskir. Ölçtük: örnek brief kurulum günü 200, 14 gün sonra 190, 31 gün sonra 0 kişi bulur. "Son 7 gün" diyen hali 7 gün sonra 0'a iner. `docker compose down -v` taze veri kurar, ama kampanyaları da siler.
 - İndirim oranı brief'te `%30`, `30%` veya `yüzde 30` diye yazılmalıdır. `30 %` (boşluklu) ve "yüzde otuz" tanınmaz; Claude'un metnindeki doğru oran da "brief'te yok" sayılıp reddedilir.

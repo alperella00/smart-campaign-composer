@@ -39,6 +39,7 @@ type Model interface {
 	Name() string // ekranda gösterilir
 	Audience(ctx context.Context, brief string) (Audience, error)
 	Write(ctx context.Context, job Job, out Output) (campaign.Text, error)
+	Stats() []Stat // /metrics için
 }
 
 const defaultModel = "claude-haiku-5-5"
@@ -60,6 +61,7 @@ type Client struct {
 	api    anthropic.Client
 	model  string
 	limits Limits
+	stats  stats
 }
 
 // New. Kütüphanenin kendi tekrarı kapalıdır; açık olsaydı istek sayısı ve süre sınırı aşılırdı.
@@ -85,10 +87,12 @@ type attempt func(context.Context, anthropic.MessageNewParams) (*anthropic.Messa
 
 // ask isteği gönderir, cevabı read ile okur. Kullanılamayan cevap için bir hak vardır:
 // ya düzelttirilir ya aynı istek yeniden gider, ikisi birden olmaz. restart o anda çağrılır.
-func ask[T any](caller context.Context, c *Client, params anthropic.MessageNewParams, once attempt, restart func(), read func(Answer) (T, error)) (T, error) {
+func ask[T any](caller context.Context, c *Client, params anthropic.MessageNewParams, once attempt, restart func(), read func(Answer) (T, error)) (done T, failed error) {
+	second := false
+	defer func(start time.Time) { c.stats.record(second, failed, time.Since(start)) }(time.Now())
 	ctx, cancel := context.WithTimeout(caller, c.limits.Total)
 	defer cancel()
-	for second := false; ; second = true {
+	for ; ; second = true {
 		var none T
 		message, err := c.send(ctx, params, once)
 		if caller.Err() != nil {

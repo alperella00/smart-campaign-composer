@@ -31,7 +31,9 @@ func main() {
 		slog.Info("LLM seçildi", "model", model.Name())
 
 		mux := http.NewServeMux()
-		mux.Handle("/api/", api.New(ctx, pool, model).Handler())
+		handler := api.New(ctx, pool, model).Handler()
+		mux.Handle("/api/", handler)
+		mux.Handle("/metrics", handler)
 		service.AddHealth(mux, pool)
 		return service.Serve(ctx, ":8080", mux)
 	})
