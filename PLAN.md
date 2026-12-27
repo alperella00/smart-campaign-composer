@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1, iskelet, bitti ve commit'lendi. Sıradaki iş: Adım 2, tablolar ve sahte kullanıcılar. Alanlar Karar 4'te, sahte veri Karar 13'te. Kod henüz yazılmadı.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1, iskelet, bitti ve commit'lendi. Sıradaki iş: Adım 2, tablolar ve sahte kullanıcılar. Tablolar ve onları kuran kod hazır (Karar 14); sırada 81 il ve 5.000 kullanıcı (Karar 13) var.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -15,6 +15,12 @@ Postgres, hazırlık adımı, `api`, iki `worker`, mock provider ve `make test`.
 
 ### 2. Tablolar ve sahte kullanıcılar
 5.000 kişi (Karar 13, alanlar Karar 4'te), sepet ve alışveriş olayları, farklı kanal izinleri.
+- [x] Aynı anda başlayan 10 hazırlık her dosyayı bir kez uygular, kilit açık kalmaz
+- [x] Bozuk dosyadan yarım tablo kalmaz; dosya düzeltilince kaldığı yerden devam eder
+- [x] Uygulanmış dosya değişir, silinir veya araya dosya eklenirse hazırlık dosyanın adıyla durur; dosya listesi boşsa da durur
+- [x] Migration sırasında bağlantı koparsa hazırlık toparlanır, dosyalar bir kez uygulanır
+- [x] Yarıda durdurulan hazırlığın çıkış kodu 0 değildir, servislerinki 0'dır
+- [ ] Aynı anda başlayan 10 hazırlıktan sonra 5.000 kullanıcı vardır
 - [ ] İkinci açılışta veri çoğalmaz; hazırlık 8 gün sonrasının saatiyle çalışınca da bütün satırlar aynı kalır
 - [ ] İzni kapatılan kişinin izni, hazırlık tekrar çalışınca kapalı kalır
 - [ ] Case'in örnek brief'inin kitlesinde SMS ve email sayıları sıfırdan büyük ve birbirinden farklıdır
@@ -49,6 +55,7 @@ Doğrulama, SQL kurma, kanal başına sayı.
 Hata, gecikme, 429, kabul edip bağlantıyı koparma.
 - [ ] Aynı anahtarla gelen iki istek tek kabul sayılır, yeniden başlatmadan sonra da
 - [ ] 429 ve 500 alan istekler de zamanı ve cevabıyla kaydedilir; aynı anahtarın sonraki denemesi kabul edilebilir
+- [ ] Mock tablolarını kendi kurar; hazır olmadan gelen istek bağlantı reddi alır, sonra aynı anahtar tek kez kabul edilir
 - [ ] İstemci cevabı beklemeden vazgeçse de istek kaydedilir; aynı anahtarla tekrar gelince 2 istek, 1 kabul görünür
 
 ### 5. Onay ve kuyruk

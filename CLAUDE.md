@@ -34,6 +34,8 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `internal/backoff`: artan aralıkla bekleme
 - `internal/database`: Postgres bağlantısı, kopunca yeniden deneme
 - `internal/service`: ortak servis parçaları: ayar, `/healthz`, `/readyz`, düzgün kapanma
+- `internal/migrations`: tabloları kuran kod; SQL dosyaları `composer/` altında
+- `internal/dbtest`: testlerin ortak veritabanı yardımcıları (boş şema, kesinti taklidi)
 - `docker/postgres/init.sh`: iki veritabanı ve birbirine bağlanamayan iki kullanıcı
 - `.env.example`: isteğe bağlı ayarlar
 - `docs/`: case metni
@@ -52,6 +54,7 @@ Yeni klasörler oluştukça buraya eklenir.
 - Tekrar denemeler dahil her gönderim isteği kanalın ortak hız sınırından geçer.
 - Uygulama mock provider ile yalnızca HTTP üzerinden konuşur, veritabanına bakmaz.
 - Sahte veri, kişi sayımı ve onay hesap anını parametre alır, içeride saat okumaz. Yaş Türkiye takvimine göre, yalnızca Postgres'te hesaplanır. Kuyruk ve hız sınırı veritabanı saatini kullanır.
+- Uygulanmış migration dosyası değiştirilmez, değişiklik yeni numaralı dosyayla yapılır.
 - Veritabanına ulaşılamaması process'i düşürmez, artan aralıklarla yeniden denenir.
 - API key repoya, loga ve frontend'e girmez. Testler key istemez.
 

@@ -20,17 +20,35 @@ import (
 
 const shutdownTimeout = 10 * time.Second
 
-// Main, servisin gövdesini çalıştırır. ctx, Docker "kapan" sinyali yolladığında iptal olur.
+// Main, sürekli çalışan servisler içindir. ctx, Docker "kapan" sinyali yolladığında
+// iptal olur; bu normal bir kapanıştır.
 func Main(name string, run func(ctx context.Context) error) {
+	err := start(name, run)
+	if errors.Is(err, context.Canceled) {
+		err = nil
+	}
+	exit(err)
+}
+
+// Job, setup gibi bir kez çalışıp biten işler içindir. Yarıda kesilen iş başarısız
+// sayılır; yoksa Docker onu bekleyen servisleri eksik tablolarla başlatır.
+func Job(name string, run func(ctx context.Context) error) {
+	exit(start(name, run))
+}
+
+func start(name string, run func(ctx context.Context) error) error {
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)).With("servis", name))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
+	return run(ctx)
+}
 
-	if err := run(ctx); err != nil && !errors.Is(err, context.Canceled) {
-		slog.Error("servis hatayla durdu", "hata", err)
+func exit(err error) {
+	if err != nil {
+		slog.Error("hatayla durdu", "hata", err)
 		os.Exit(1)
 	}
-	slog.Info("servis kapandı")
+	slog.Info("kapandı")
 }
 
 // Env, zorunlu bir ortam değişkenini okur.
