@@ -7,10 +7,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -248,5 +250,21 @@ func TestConnectionsAreReused(t *testing.T) {
 	}
 	if opened.Load() != parallel {
 		t.Errorf("3 turda %d bağlantı açıldı, %d yetmeliydi", opened.Load(), parallel)
+	}
+}
+
+// Postgres'e yazılamayan karakterler sonucun kaybolmasına yol açardı.
+func TestErrorTextIsSafeToStore(t *testing.T) {
+	url := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Retry-After", "\xff")
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = w.Write([]byte(`{"error":"a\u0000b` + strings.Repeat("ş", 300) + `"}`))
+	})
+	got := provider.New(url, provider.Timeout).Send(t.Context(), message(1))
+	if !utf8.ValidString(got.RetryAfter) || !utf8.ValidString(got.Error) || strings.Contains(got.Error, "\x00") {
+		t.Errorf("yazılamayan metin: %q, %q", got.RetryAfter, got.Error)
+	}
+	if n := utf8.RuneCountInString(got.Error); n > 201 {
+		t.Errorf("hata metni %d karakter", n)
 	}
 }

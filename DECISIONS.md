@@ -197,7 +197,7 @@ Yaş ve cinsiyet koşulları:
 
 ### Retry: süre sınırıyla artan aralık
 
-**Karar:** Bekleme 1, 2, 4... saniye diye artar, 30 saniyede sabitlenir, üstüne rastgele pay (jitter) eklenir. Mesaj kuyruktan ilk alındıktan 15 dakika sonra durulur. Worker beklerken uyumaz, satıra bir sonraki deneme zamanını yazar.
+**Karar:** Bekleme 1, 2, 4... saniye diye artar, 30 saniyede sabitlenir, üstüne en fazla yarısı kadar rastgele pay (jitter) eklenir; aynı anda hata alan mesajlar aynı anda geri gelmez. Mesaj kuyruktan ilk alındıktan 15 dakika sonra durulur. Worker beklerken uyumaz, satıra bir sonraki deneme zamanını yazar.
 
 **15 dakikanın başlangıcı:** İlk alış anı, alış kaydıyla birlikte yazılır. Böylece worker deneme satırını açamadan hep çökse bile süre işler ve mesaj sonsuza kadar dönmez.
 - **Hiç denenmemiş** mesaj worker tarafından düzgünce kuyruğa bırakılırsa (kanal durdu, worker kapanıyor) süre sıfırlanır ve mesaj kuyruktaki eski yerine döner (`claimable_at` = `created_at`). O anki saat yazılsaydı sıranın sonuna düşerdi.
@@ -217,7 +217,7 @@ Yaş ve cinsiyet koşulları:
 
 Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi net retse `failed` olur.
 
-**`Retry-After`:** Saniye ve HTTP tarihi formatı desteklenir. Değer alt sınırdır; tek mesaj için de bütün kanal için de asla kısaltılmaz. Yoksa, bozuksa, negatifse veya geçmişteyse kendi artan aralığımız kullanılır. 429 alan mesajın 15 dakikalık sınırını aşıyorsa o mesaj bitirilir. Tarih biçiminde kalan süre, aynı cevabın `Date` başlığına göre hesaplanır: iki saat de provider'ındır, bizim saatimiz yanlış olsa da erken istek gitmez. Bedeli, 1 saniyeye kadar fazla beklemektir. `Date` yoksa kendi saatimiz kullanılır.
+**`Retry-After`:** Saniye ve HTTP tarihi formatı desteklenir. Değer alt sınırdır; tek mesaj için de bütün kanal için de asla kısaltılmaz. Yoksa, bozuksa, negatifse veya geçmişteyse kendi artan aralığımız kullanılır. Sıradaki deneme mesajın 15 dakikalık sınırının dışına düşüyorsa mesaj beklemeden bitirilir. Tarih biçiminde kalan süre, aynı cevabın `Date` başlığına göre hesaplanır: iki saat de provider'ındır, bizim saatimiz yanlış olsa da erken istek gitmez. Bedeli, 1 saniyeye kadar fazla beklemektir. `Date` yoksa kendi saatimiz kullanılır.
 
 **429'un kapsamı:** Mock, 429 cevabında kapsamı açıkça söyler.
 - `scope: message`: yalnızca o mesaj bekler, kanal devam eder. Mock'un planlı 429'u budur (Karar 15).
@@ -264,6 +264,8 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - Mesaj: `queued` → `sending` → `sent`, `failed`, `unknown` veya `skipped`; tekrar deneme beklerken `retry_wait`
 
 **Onay:** Her değişiklik kampanyanın sürüm numarasını artırır. Onay isteği pazarlamacının gördüğü sürümü taşır, güncel sürüm farklıysa reddedilir. Böylece başka sekmede değişen metin görülmeden onaylanamaz. Onaydan sonra kural, metin, kanal seçimi ve alıcı listesi kilitlenir. Düzenleme isteği de görülen sürümü taşır; yoksa bir sekme diğerinin değişikliğini silebilir veya görmediği metni onaylayabilirdi. Zaten onaylanmış sürüme gelen ikinci onay yeni mesaj oluşturmaz, ilk onayın sonucunu alır. Kampanyanın oluşturulma, onay (`approved_at`) ve bitiş zamanı saklanır.
+
+**Bitiş:** Mesajı bitiren worker aynı transaction'da kampanya satırını kilitler, sonra bitmemiş mesaj kaldı mı diye bakar. Kilit olmasaydı son iki mesajı aynı anda bitiren iki worker birbirini göremez, kampanya sonsuza kadar `sending` kalırdı. Bedeli: aynı kampanyanın sonuçları sırayla yazılır.
 
 **İzin:** Onayda ve her gönderim denemesinden önce kontrol edilir. Kontrol, hız sınırı sırası beklendikten sonra, HTTP isteğinden hemen önce yapılır. İzin geri çekilmişse:
 - Önceki denemelerde belirsizlik yoksa mesaj `skipped` olur. Bu bir hata sayılmaz.

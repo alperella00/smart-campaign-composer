@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları (Karar 3, 6, 7) ve test listesi onaylandı. Biten parçalar (`internal/queue`): gönderim tabloları, mesajı kuyruktan alma, hız sınırı sırası, göndermeden önceki son kontrol, kuyruğa geri bırakma. HTTP isteği ve cevabın yorumlanması (`internal/provider`) yazıldı. Sırada: sonucu veritabanına yazmak (durum, tekrar zamanı, kanalı durdurma, kampanyanın bitişi), sonra worker döngüsü. Adım 6'da açık kalan kutular worker uçtan uca çalışınca işaretlenecek.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları (Karar 3, 6, 7) ve test listesi onaylandı. Biten parçalar (`internal/queue`): gönderim tabloları, mesajı kuyruktan alma, hız sınırı sırası, göndermeden önceki son kontrol, kuyruğa geri bırakma, sonucu yazma (durum, tekrar zamanı, kanalı durdurma, kampanyanın bitişi). HTTP isteği ve cevabın yorumlanması `internal/provider`'da. Sırada: bunları birleştiren worker döngüsü (goroutine'ler, bağlantı havuzu, düzgün kapanış; kapanış sinyali `Send`'in ctx'ini iptal etmemeli). Adım 6'da açık kalan kutular worker uçtan uca çalışınca işaretlenecek.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -69,7 +69,7 @@ Sahiplik, hız sınırı, retry, izin (Karar 3, 6, 7). Bekleme süreleri worker'
 - [x] Hız sınırında saat kilitten sonra okunur: kanal satırı 300 ms kilitlenir, bekleyen 20 isteğin sırası kilit açılmadan önceye düşmez ve üst üste binmez
 - [ ] Kabul edip kopan mesaj tek kabulle `sent` olur. Kopma daha önce kullanılmış bir bağlantıda olur ve mock'taki istek sayısı deneme satırı sayısına eşittir (Go'nun gizli tekrarını yakalar)
 - [ ] Göndermeden önce veya gönderip yazamadan duran worker'ın işi devralınır, tek kabul olur. Eski worker uyanınca istek atmaz, mesajın durumunu değiştirmez, geç cevabı kendi deneme satırına yazılır. Mesajı aynı worker ikinci kez alsa da böyledir (geç cevap yenisinden farklı olmalı, yoksa hata görünmez)
-- [ ] 429, 500, 400 alan mesajın üç denemesi de nedeniyle görünür ve `unknown` olur; 429, 400 alan `failed` olur
+- [x] 429, 500, 400 alan mesajın üç denemesi de nedeniyle görünür ve `unknown` olur; 429, 400 alan `failed` olur
 - [ ] Kapanışta yoldaki istek biter ve sonucu yazılır, gönderilmemiş mesaj kuyruğa döner
 - [ ] `Retry-After` saniye ve tarih olarak, `message` ve `account` kapsamıyla çalışır; ikisinde de söylenen süreden erken istek gitmez. Eksik, bozuk, negatif, geçmiş ve çok büyük değerler birim testindedir
 - [ ] Bitiş tablosu: geçmiş {deneme yok, yalnızca 429, 500, sonucu boş} × neden {süre doldu, izin çekildi}. Süre: belirsiz geçmiş `unknown`, diğerleri `failed`. İzin: belirsiz geçmiş `unknown`, diğerleri `skipped`. Hiçbirinde yeni istek gitmez
@@ -79,8 +79,8 @@ Sahiplik, hız sınırı, retry, izin (Karar 3, 6, 7). Bekleme süreleri worker'
 - [x] Sahipliği bitmek üzere olan mesaj gönderilirken süre yenilenir, istek yoldayken öbür worker onu alamaz
 - [x] Karar 6'daki her HTTP kodu doğru sonucu verir, 3xx izlenmez (birim testi)
 - [ ] Sırasının üstünden 25 ms'den fazla geçen mesaj o sırayla gönderilmez, yenisini alır
-- [ ] Kısa duraklama uzunu kısaltmaz; sahipliğini kaybetmiş worker'a geç gelen `account` 429'u da kanalı durdurur
-- [ ] Bütün mesajlar bitince kampanya `completed` olur; iki worker son iki mesajı aynı anda bitirse de (50 kampanya, birer SMS ve email)
+- [x] Kısa duraklama uzunu kısaltmaz; sahipliğini kaybetmiş worker'a geç gelen `account` 429'u da kanalı durdurur
+- [x] Bütün mesajlar bitince kampanya `completed` olur; iki worker son iki mesajı aynı anda bitirse de (50 kampanya, birer SMS ve email)
 
 ### 7. LLM
 Mock LLM, Haiku 5.5, içerik kontrolü, akış.

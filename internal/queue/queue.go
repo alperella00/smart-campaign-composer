@@ -11,9 +11,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// lease, alınan mesajın sahiplik süresidir. Worker çökerse mesaj bu süre sonunda
-// başkasına açılır.
-const lease = 30 * time.Second
+const (
+	// lease, alınan mesajın sahiplik süresidir. Worker çökerse mesaj bu süre sonunda
+	// başkasına açılır.
+	lease = 30 * time.Second
+	// maxAge, ilk alıştan sonra mesajın en fazla ne kadar deneneceğidir (Karar 6).
+	maxAge = 15 * time.Minute
+)
 
 // Message, alınmış bir mesajdır. ID provider'a giden anahtardır ve hiç değişmez.
 // ClaimNo her alışta artar; eski sahibi yenisinden ayırır.
@@ -24,6 +28,7 @@ type Message struct {
 	Recipient string
 	Subject   string
 	Body      string
+	Expired   bool // 15 dakikası dolmuş: istek atılmaz, End ile bitirilir
 }
 
 // Claim, kanalın sıradaki mesajını alır; alınacak mesaj yoksa ya da kanal duruyorsa false
@@ -48,7 +53,8 @@ func Claim(ctx context.Context, db *pgxpool.Pool, channel string) (Message, bool
 			claimable_at = now() + $2::interval,
 			first_claimed_at = coalesce(m.first_claimed_at, now())
 		FROM next WHERE m.id = next.id
-		RETURNING m.id, m.claim_no, m.channel, m.recipient, m.subject, m.body`, channel, lease)
+		RETURNING m.id, m.claim_no, m.channel, m.recipient, m.subject, m.body,
+			m.first_claimed_at <= now() - $3::interval`, channel, lease, maxAge)
 	if err != nil {
 		return Message{}, false, err
 	}

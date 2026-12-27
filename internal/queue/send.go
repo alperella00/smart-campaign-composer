@@ -48,12 +48,13 @@ const (
 	Send      Verdict = "send"       // deneme satırı açıldı, istek atılabilir
 	Lost      Verdict = "lost"       // mesaj artık bizim değil
 	NoConsent Verdict = "no_consent" // kişi bu kanalın iznini çekmiş
+	TooOld    Verdict = "too_old"    // 15 dakikası dolmuş
 	Paused    Verdict = "paused"     // kanal duruyor
 	Late      Verdict = "late"       // sıranın üstünden çok geçmiş, yenisi alınmalı
 )
 
-// Start, sahipliği, izni, kanalın durup durmadığını ve sıranın geçip geçmediğini birlikte
-// kontrol eder. Hepsi tutuyorsa aynı sorguda deneme satırını açar ve sahipliği yeniler.
+// Start, sahipliği, izni, 15 dakikayı, kanalın durup durmadığını ve sıranın geçip geçmediğini
+// birlikte kontrol eder. Hepsi tutuyorsa aynı sorguda deneme satırını açar ve sahipliği yeniler.
 // Send dışındaki sonuçlarda hiçbir şey yazılmaz ve istek atılmamalıdır.
 func Start(ctx context.Context, db *pgxpool.Pool, m Message, slot Slot, worker string) (Verdict, error) {
 	var v Verdict
@@ -61,6 +62,7 @@ func Start(ctx context.Context, db *pgxpool.Pool, m Message, slot Slot, worker s
 		WITH checked AS (
 			SELECT m.id, m.claim_no, CASE
 				WHEN NOT CASE m.channel WHEN 'sms' THEN u.sms_consent ELSE u.email_consent END THEN 'no_consent'
+				WHEN m.first_claimed_at <= clock_timestamp() - $7::interval THEN 'too_old'
 				WHEN c.paused_until > clock_timestamp() THEN 'paused'
 				WHEN clock_timestamp() - $3::timestamptz > $4::interval THEN 'late'
 				ELSE 'send' END AS verdict
@@ -75,7 +77,7 @@ func Start(ctx context.Context, db *pgxpool.Pool, m Message, slot Slot, worker s
 			SELECT id, claim_no, $6 FROM checked WHERE verdict = 'send'
 		)
 		SELECT verdict FROM checked`,
-		m.ID, m.ClaimNo, slot.At, maxLate, lease, worker).Scan(&v)
+		m.ID, m.ClaimNo, slot.At, maxLate, lease, worker, maxAge).Scan(&v)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Lost, nil
 	}

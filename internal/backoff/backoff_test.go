@@ -19,6 +19,21 @@ func TestDelayDoublesThenStaysAtMax(t *testing.T) {
 	}
 }
 
+func TestJitterAddsAtMostHalf(t *testing.T) {
+	p := Policy{Base: time.Second, Max: 30 * time.Second}
+	seen := map[time.Duration]bool{}
+	for range 200 {
+		d := p.WithJitter(1)
+		if d < 2*time.Second || d > 3*time.Second {
+			t.Fatalf("2 saniyelik bekleme %s oldu", d)
+		}
+		seen[d] = true
+	}
+	if len(seen) < 100 {
+		t.Fatalf("200 beklemede yalnızca %d farklı değer çıktı", len(seen))
+	}
+}
+
 func TestSleepStopsWhenCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

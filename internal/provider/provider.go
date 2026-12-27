@@ -140,7 +140,7 @@ func interpret(res *http.Response, content []byte, readErr error) Result {
 		return Result{Outcome: Accepted, Next: Done, Status: code}
 	}
 
-	r := Result{Status: code, RetryAfter: res.Header.Get("Retry-After"), Error: http.StatusText(code)}
+	r := Result{Status: code, RetryAfter: shorten(res.Header.Get("Retry-After")), Error: http.StatusText(code)}
 	if parseErr == nil && answer.Error != "" {
 		r.Error = shorten(answer.Error)
 	}
@@ -190,7 +190,10 @@ func retryAfter(value, date string, now time.Time) time.Duration {
 	return max(0, until.Sub(now)) // Sub taşmaz, sınırda kalır
 }
 
+// shorten, provider'dan gelen metni veritabanına yazılabilir hale getirir. Postgres bozuk
+// UTF-8'i ve sıfır karakterini kabul etmez; sonuç o yüzden hiç yazılamazdı.
 func shorten(s string) string {
+	s = strings.ReplaceAll(strings.ToValidUTF8(s, "?"), "\x00", "?")
 	if r := []rune(s); len(r) > maxError {
 		return fmt.Sprintf("%s…", string(r[:maxError]))
 	}
