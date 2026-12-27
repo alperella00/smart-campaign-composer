@@ -12,6 +12,8 @@ import (
 const (
 	maxSMS     = 160
 	maxSubject = 80
+	maxBrief   = 2000
+	maxRequest = 500
 	nameless   = "değerli müşterimiz"
 )
 
@@ -20,6 +22,22 @@ var (
 	discount    = regexp.MustCompile(`(?i)(?:%\s*|yüzde\s+)(\d{1,3})|(\d{1,3})%`)
 	link        = regexp.MustCompile(`(?i)(?:https?://|www\.)\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|tr|io|co|app|shop)\b\S*`)
 )
+
+// CheckBrief, Claude'a gidemeyecek brief'i reddeder. Kilit alınmadan önce çağrılır.
+func CheckBrief(brief string) error { return checkInput("Brief", brief, maxBrief) }
+
+// CheckRequest aynısını "Ne değişsin?" isteği için yapar.
+func CheckRequest(request string) error { return checkInput("İstek", request, maxRequest) }
+
+func checkInput(field, text string, limit int) error {
+	if strings.TrimSpace(text) == "" {
+		return &Rejection{Code: BadInput, Message: field + " boş"}
+	}
+	if n := utf8.RuneCountInString(text); n > limit {
+		return &Rejection{Code: BadInput, Message: fmt.Sprintf("%s en fazla %d karakter olabilir, şu an %d", field, limit, n)}
+	}
+	return nil
+}
 
 // problems, onayı durduran hataları döner: bunlarla giden mesaj bozuk olurdu.
 // Yalnızca seçilen kanalların metnine bakılır.

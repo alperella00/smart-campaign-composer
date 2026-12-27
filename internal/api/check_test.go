@@ -61,3 +61,31 @@ func TestGeneratedTextIsChecked(t *testing.T) {
 	_, err := f.start(f.draft(""), 1).Check(t.Context(), now, smsText("Metin"))
 	expectCode(t, err, campaign.NotReady)
 }
+
+func TestInputLimitsCountCharacters(t *testing.T) {
+	for name, c := range map[string]struct {
+		check func(string) error
+		text  string
+		want  string // boşsa geçer
+	}{
+		"2.000 karakterlik brief": {campaign.CheckBrief, strings.Repeat("ş", 2000), ""},
+		"2.001 karakterlik brief": {campaign.CheckBrief, strings.Repeat("ş", 2001), "Brief en fazla 2000 karakter olabilir, şu an 2001"},
+		"boş brief":               {campaign.CheckBrief, " \n", "Brief boş"},
+		"500 karakterlik istek":   {campaign.CheckRequest, strings.Repeat("ş", 500), ""},
+		"501 karakterlik istek":   {campaign.CheckRequest, strings.Repeat("ş", 501), "İstek en fazla 500 karakter olabilir, şu an 501"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := c.check(c.text)
+			if c.want == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			expectCode(t, err, campaign.BadInput)
+			if err.Error() != c.want {
+				t.Fatalf("mesaj %q, beklenen %q", err, c.want)
+			}
+		})
+	}
+}

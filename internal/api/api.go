@@ -96,7 +96,7 @@ func fail(w http.ResponseWriter, err error) {
 	switch rejection.Code {
 	case campaign.NotFound:
 		status = http.StatusNotFound
-	case campaign.NotReady:
+	case campaign.NotReady, campaign.BadInput:
 		status = http.StatusUnprocessableEntity
 	}
 	write(w, status, rejection)

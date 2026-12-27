@@ -131,8 +131,8 @@ Yaş ve cinsiyet koşulları:
 - Brief'te "veya / ya da" geçiyor ama kuralda birden çok şehirli koşul yoksa ekranda uyarı çıkar.
 
 **Sözlük (`sozluk.md`):** Claude'a kitle çıkarırken giden talimatın okunabilir parçasıdır. Go kodunun içine gömülü metin değil, repoda ayrı bir dosyadır; tanım tek yerden değişir. İçindekiler:
-- **Tanımlar:** "gençler" 18-25 yaştır. Brief yaş veriyorsa brief geçerlidir. Seçilen aralık kural satırında göründüğü için gizli tahmin olmaz.
-- **Sorulacaklar:** "sık alışveriş yapanlar", "son zamanlarda" gibi sayı vermeyen kitle ifadeleri. Sözlükte olmayan her belirsiz kitle ifadesi de sorulur.
+- **Tanımlar:** "gençler" 18-25 yaştır. Brief yaş veriyorsa brief geçerlidir. Seçilen aralık kural satırında göründüğü için gizli tahmin olmaz. 1 hafta 7, 1 ay 30, 1 yıl 365 gündür. "Alışveriş yapanlar" ve "sepete ekleyenler" sayı yazmıyorsa en az 1 demektir. "Sepetini bırakanlar", aynı sürede sepete ekleyip alışveriş yapmayanlardır.
+- **Sorulacaklar:** "sık alışveriş yapanlar", "son zamanlarda", "sadık müşteriler", "VIP" gibi ne kadar olduğu belli olmayan ifadeler ve süresi yazmayan alışveriş ve sepet ifadeleri. "Sepetini bırakanlar" süre vermiyorsa sorulur; sözlükte bu açıkça yazar, yoksa Claude talimattaki örneğin 30 gününü kopyalar ve pazarlamacının seçmediği bir süre kitleyi belirlerdi. Sözlükte olmayan her belirsiz kitle ifadesi de sorulur.
 - **Karıştırılmayacaklar:** "Ankara hariç" ve "Ankara dışında" `not_in` olur, `in` olursa kitle tersine döner. "Son 7 günde alışveriş yapanlar hariç" en fazla 0 alışveriş diye yazılır. "Kadınlar hariç" sorulur, çünkü cinsiyeti boş olan kişinin kitleye girip girmeyeceği belli değildir.
 - **Tahmin edilmeyecekler:** Üründen cinsiyet çıkarmak gibi.
 

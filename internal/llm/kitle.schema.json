@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "question", "audience", "conditions"],
+  "properties": {
+    "status": { "type": "string", "enum": ["ok", "needs_clarification", "unsupported"] },
+    "question": { "type": ["string", "null"] },
+    "audience": { "anyOf": [{ "type": "string", "enum": ["all", "filtered"] }, { "type": "null" }] },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "op", "values"],
+            "properties": {
+              "type": { "type": "string", "enum": ["city"] },
+              "op": { "type": "string", "enum": ["in", "not_in"] },
+              "values": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "event", "op", "count", "within_days"],
+            "properties": {
+              "type": { "type": "string", "enum": ["event"] },
+              "event": { "type": "string", "enum": ["cart_add", "purchase"] },
+              "op": { "type": "string", "enum": ["at_least", "at_most"] },
+              "count": { "type": "integer" },
+              "within_days": { "type": "integer" }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "min", "max"],
+            "properties": {
+              "type": { "type": "string", "enum": ["age"] },
+              "min": { "type": ["integer", "null"] },
+              "max": { "type": ["integer", "null"] }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "value"],
+            "properties": {
+              "type": { "type": "string", "enum": ["gender"] },
+              "value": { "type": "string", "enum": ["female", "male"] }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

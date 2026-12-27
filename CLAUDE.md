@@ -39,6 +39,7 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `internal/api`: tarayıcının konuştuğu HTTP adresleri
 - `internal/audience`: kitle kuralını doğrular, SQL'e çevirir, kanal başına kişi sayar
 - `internal/campaign`: taslağı düzenler, üretim kilidini alıp bırakır, metni kontrol edip doldurur, onayda mesajları yazar
+- `internal/llm`: Claude'a giden isteği kurar; talimat (`kitle.md`), sözlük (`sozluk.md`) ve cevap şeması ayrı dosyalardadır
 - `internal/queue`: mesajı kuyruktan alır, hız sınırından yer ayırır, göndermeden önceki son kontrolü yapar, sonucu yazar, gönderilmeyeni geri bırakır
 - `internal/worker`: kuyruğu provider'a bağlayan döngü, düzgün kapanış
 - `internal/provider`: provider'a HTTP isteği atar, cevabı ve `Retry-After`'ı yorumlar

@@ -42,6 +42,7 @@ const (
 	NeedsConfirmAll Code = "needs_confirm_all"
 	NotReady        Code = "not_ready"
 	Busy            Code = "generating"
+	BadInput        Code = "bad_input"
 )
 
 // Rejection, kullanıcıya gösterilecek ret nedenidir. Beklenmeyen hatalar bu tipte değildir.
