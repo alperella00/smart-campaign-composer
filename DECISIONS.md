@@ -434,6 +434,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 **Neden:** Case hem JSON çıktı hem akan metin istiyor. Claude dokümanına göre yeni modeller JSON içindeki uzun metni ilk 200 byte'tan sonra kelime kelime yolluyor; kısa SMS tek seferde gelebilir. 5.5 ve öncesi modeller daha küçük parçalar yolluyor. Gerçek Haiku 5.5 ile denendi: SMS parça parça geldi ama parçaların hepsi genelde 0,1-0,4 saniye içinde aktı (`docs/gercek-claude.md`). Arayüz metni yumuşatarak gösterebilir; bu yalnızca görseldir.
 
 **Kurallar:**
+- Ağ, akan metni harfin ortasından bölebilir. Ekran parçaları birleştirerek okur, yarım harf göstermez.
 - Akan metin önizlemedir. Tamamlanıp backend kontrolünden geçmeden kaydedilmez ve onaylanamaz.
 - Adres `POST /api/campaigns/{id}/generate`, gövdesi sürüm, kanal ve varsa "Ne değişsin?" isteğidir. Üretim başlamadan gelen ret (eski sürüm, seçilmemiş kanal, boş metinde istek) normal bir JSON cevabıdır. Başladıktan sonra dört olay vardır: `text` (önizlemeye eklenecek parça), `restart` (önizlemeyi sil, metin baştan yazılıyor), `done` (kaydedildi, yeni sürüm içinde) ve `error` (hiçbir şey kaydedilmedi). Kilit, `done` ve `error` gitmeden önce açılır.
 - Kayıt isteği veritabanına ulaşıp yalnızca cevabı koparsa metin kaydedilmiş olabilir, ekran yine hata gösterir. Sonraki istek "sürüm eski" cevabını alır ve "Yenile" doğru metni getirir.
@@ -447,6 +448,8 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 **Karar:** Tarayıcı durumu saniyede bir sorar (polling).
 
 **Neden:** Bağlantı kopsa da bir sonraki istek doğru sayıyı getirir. Yaklaşık 1 saniyelik gecikme yeterli.
+
+Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 göstermek "hiçbir şey gitmedi" gibi okunurdu.
 
 **Elenen alternatifler:**
 - **SMS'i düz metin istemek:** Akar, ama JSON çıktı şartından sapar.
@@ -660,6 +663,10 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - **Onay durur:** boş metin, bilinmeyen değişken, değişkene getirilen ek, sınırı aşan SMS veya email konusu. Bunlar bozuk mesaj demektir.
 - Hatalı taslak kaydedilebilir, hataları cevapta döner. Kapı onaydır; yarım kalan iş kaybolmaz.
 
+**Kaydedilmemiş değişiklik varken onay kapalıdır**, yanında "Önce kaydet" yazar. Metin için de kanal seçimi için de geçerlidir. Kanal kutusunun kaydı başarısız olursa kutu kayıtlı haline döner. Onay ekrandakini değil kayıtlı metni gönderir.
+
+**Onayın neden önce kaydetmediği:** Onaya bastığım anda yeni bir uyarı çıksa, onu görmeden mesajların direkt olarak gitmesini istemem.
+
 **Neden:** Son söz insandadır. Kutuların metinden önce çıkması boşa üretimi önler.
 
 **Elenen alternatifler:**
@@ -669,6 +676,7 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - **Kanallarda oran farklıysa onayı durdurmak:** "SMS'e özel %40" gibi bilerek yapılan kampanya ve "%30, üyelere ek %10" yazan email takılırdı.
 - **Bir kanaldaki oranı diğerine de yazmak:** Pazarlamacının dokunmadığı metin değişirdi.
 - **Farklı indirimi insana da yasaklamak:** Pazarlamacı kendi kampanyasının oranını değiştiremezdi.
+- **Onaya basınca önce kaydedip sonra onaylamak:** Bir tık azaltırdı, ama kayıtta çıkan uyarı görülmeden gönderim başlardı.
 
 ## 17. `/metrics`: Prometheus biçimi, kütüphanesiz
 

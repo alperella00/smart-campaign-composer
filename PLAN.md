@@ -153,7 +153,7 @@ Brief ve kitle, içerik ve onay, dashboard.
 - Claude istekleri: başarılı, düzelttirilen, geçersiz, hata; ortalama süre
 
 - [x] `/metrics`'teki durum sayıları veritabanıyla aynı, gönderim sürerken de toplamları sabittir
-- [ ] Dashboard'daki durum sayılarının toplamı kampanyanın mesaj sayısına eşit
+- [ ] Dashboard'daki durum sayılarının toplamı kampanyanın mesaj sayısına eşit. Durum ve sayılar aynı anda okunur: "Tamamlandı" yazarken bekleyen veya gönderilen mesaj görünmez. "Sonucu bilinmiyor" ile "başarısız" ayrı yazar
 - [x] Bilinen sayıda 429 ve tekrar deneme üreten testte sayaçlar tam o sayıyı gösterir
 - [x] Gönderim sürerken ölçülen hız kanal başına 100'ü aşmaz. Gerçek imajda 7.250 mesajla ölçüldü: en yüksek SMS 94,8, email 95; `/metrics` saniyede bir okunurken `account` 429'u 0
 - [x] İki worker çalışırken sayılar ikisinin toplamıdır
@@ -174,11 +174,14 @@ Brief ve kitle, içerik ve onay, dashboard.
 - [ ] Email üretilirken SMS kutusuna yazılan metin email gelince kaybolmaz, üretim bitince yeni sürümle kaydedilir
 - [ ] SMS'ten sonra sayfa kapanıp açılırsa SMS durur, üretim kendiliğinden başlamaz, boş kanal için "Email'i üret" çıkar
 - [ ] Brief kutusunda kaydedilmemiş değişiklik varken üretim butonları kapalıdır
+- [ ] Kaydedilmemiş metin veya kaydedilmemiş kanal seçimi varken onay verilemez. Kanal kutusunun kaydı başarısız olursa kutu kayıtlı haline döner
+- [ ] "Ankara hariç" ekranda "hariç" diye yazar
+- [ ] Brief değişince "herkese gönder" onayı sıfırlanır
 - [ ] İlk brief'te buton ilk tıklamada kapanır, çift tıklamada tek istek gider
 - [ ] Sürüm eski diye reddedilince "Yenile" düğmesi çıkar, güncel metni getirir; "Ne değişsin?" kutusundaki istek ve yazılan brief silinmez. Kutuda kaydedilmemiş brief varken yenilemeden sonra da "kaydedilmedi" yazar ve onay kapalıdır; kayıtlı brief'e dönülünce onay açılır
 - [ ] Brief değişince metinlerin silineceği önceden uyarılır. Kural çıkmazsa yeni brief kutuda "kaydedilmedi" yazısıyla durur ve onay butonu kapalıdır
 - [ ] Metni ve kitleyi Claude'un mu mock'un mu ürettiği ekranda yazar
-- [ ] Key olmadan brief'ten `completed`'a kadar akış tarayıcıda elle denendi
+- [ ] Key olmadan brief'ten `completed`'a kadar akış tarayıcıda elle denendi. Gönderim sırasında `api` durdurulup açıldı: son sayılar ekranda kaldı, "bağlantı koptu" yazdı, `api` dönünce sayılar kendiliğinden güncellendi
 
 ### 9. Eval
 - [ ] Yaklaşık 12 brief Haiku ile çalıştırıldı, sonuç ve SMS akışının görünümü kaydedildi
