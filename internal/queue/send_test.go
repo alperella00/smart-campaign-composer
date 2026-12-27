@@ -16,7 +16,7 @@ func inTime() queue.Slot { return queue.Slot{At: time.Now().Add(time.Hour)} }
 
 func start(t *testing.T, db *pgxpool.Pool, m queue.Message, slot queue.Slot) queue.Verdict {
 	t.Helper()
-	v, err := queue.Start(t.Context(), db, m, slot, "worker-1")
+	v, _, err := queue.Start(t.Context(), db, m, slot, "worker-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,12 +56,12 @@ func TestSlotsStartAfterTheLockAndNeverOverlap(t *testing.T) {
 		}
 		wg.Go(func() {
 			var err error
-			if slots[i], err = queue.Reserve(t.Context(), db, "sms"); err != nil {
+			if slots[i], err = queue.Reserve(t.Context(), db, "sms", 0); err != nil {
 				t.Error(err)
 			}
 		})
 	}
-	email, err := queue.Reserve(t.Context(), b, "email") // diğer kanal bu kilidi beklemez
+	email, err := queue.Reserve(t.Context(), b, "email", 0) // diğer kanal bu kilidi beklemez
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestStartOpensAttemptAndRenewsLease(t *testing.T) {
 		t.Fatalf("deneme satırı: %s", got)
 	}
 	// Aynı alışla ikinci istek atılamaz.
-	if v, err := queue.Start(t.Context(), a, m, inTime(), "worker-1"); err == nil {
+	if v, _, err := queue.Start(t.Context(), a, m, inTime(), "worker-1"); err == nil {
 		t.Fatalf("aynı alış ikinci kez başladı: %s", v)
 	}
 }

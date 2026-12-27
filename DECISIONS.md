@@ -186,11 +186,15 @@ Yaş ve cinsiyet koşulları:
 
 **Neden:** Toplam hız worker sayısından bağımsız kalır. Eşit aralık, saniye sınırında iki katına çıkan patlamayı önler. 5'lik pay, gecikmedeki oynamalar içindir.
 
-**Geçmiş sıra:** Sırasının üstünden 25 ms'den fazla geçen mesaj o sırayı kullanmaz, yenisini alır. Yoksa takılıp açılan bir worker birikmiş sıraları birden gönderir. 95/sn hızda 101. istek ilkinden yaklaşık 1053 ms sonra çıkar, yani toplam pay 53 ms'dir: 25 ms bizim gecikmemize, 28 ms ağa kalır. Değer ölçülüp gerekirse değiştirilecek. Bedeli: veritabanı sürekli yavaşsa mesajlar tekrar tekrar sıra alır ve gönderim yavaşlar; bu loga yazılır.
+**Geçmiş sıra:** Sırasının üstünden 25 ms'den fazla geçen mesaj o sırayı kullanmaz, yenisini alır. Yoksa takılıp açılan bir worker birikmiş sıraları birden gönderir. 95/sn hızda 101. istek ilkinden yaklaşık 1053 ms sonra çıkar, yani toplam pay 53 ms'dir: 25 ms bizim gecikmemize, 28 ms ağa kalır. Değer ölçülüp gerekirse değiştirilecek.
+
+**Yavaş veritabanı:** Son kontrol 25 ms'den uzun sürüyorsa yeni sıra almak tek başına yetmez: mesaj her seferinde aynı kadar geç kalır ve 15 dakika sonra hiç denenmeden `failed` olurdu. Bu yüzden her geç kalışta sıra daha ileriden alınır (50, 100, 200 ms diye artar, en fazla 1 saniye) ve son kontrol o kadar erken başlar. İstek yine sırasını bekler, erken gitmez. Kuyruk zaten daha ilerideyse pay eklenmez.
+- **Bedeli:** Veritabanı yavaşken son izin kontrolü istekten en fazla 1 saniye önce yapılmış olabilir. Pay her mesajda sıfırdan başladığı için her mesaj en az bir sırayı boşa harcar ve gönderim yavaşlar; bu loga yazılır. Sorgular 1 saniyeden de uzun sürerse mesaj yine gönderilemez.
 
 **Elenen alternatifler:**
 - **Worker başına sabit pay:** Worker sayısı değişince toplam yanlış olur.
 - **Kanal başına tek gönderici:** Worker eklemek hızlandırmaz, çökünce devir mantığı gerekir.
+- **Sırayı yalnızca ileriden almak:** Kontrol yine sıra gelince başlarsa aynı kadar geç kalır. 30 ms gecikmeyle denendi, mesaj gönderilemedi.
 - **Geçmiş sıra için 50 ms:** 53 ms'lik payın neredeyse hepsini bizim gecikmemize verir, ağa 3 ms bırakır.
 
 **Sınır:** Garanti yer ayırma anı içindir. Ağ gecikmesi istekleri provider'a varışta sıkıştırabilir; pay bu riski azaltır, sıfırlamaz.

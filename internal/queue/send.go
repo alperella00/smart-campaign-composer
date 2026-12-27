@@ -26,18 +26,19 @@ type Slot struct {
 // için toplam hız worker sayısına bağlı değildir. Bekleme burada yapılmaz: çağıran, Wait
 // kadar beklerken veritabanı bağlantısını tutmaz.
 //
-// Satır önce kilitlenir, saat sonra okunur. Saat kilitten önce okunsaydı, kilitte bekleyen
+// Sıra en erken ahead kadar sonradır; yavaş veritabanında son kontrole zaman kalsın diye
+// (Begin). Satır önce kilitlenir, saat sonra okunur. Saat kilitten önce okunsaydı, kilitte bekleyen
 // istek geçmişte kalmış bir an ayırabilirdi.
-func Reserve(ctx context.Context, db *pgxpool.Pool, channel string) (Slot, error) {
+func Reserve(ctx context.Context, db *pgxpool.Pool, channel string, ahead time.Duration) (Slot, error) {
 	var s Slot
 	err := db.QueryRow(ctx, `
 		WITH locked AS MATERIALIZED (
 			SELECT name, next_slot_at FROM channels WHERE name = $1 FOR UPDATE
 		)
-		UPDATE channels c SET next_slot_at = greatest(locked.next_slot_at, clock_timestamp()) + $2::interval
+		UPDATE channels c SET next_slot_at = greatest(locked.next_slot_at, clock_timestamp() + $3::interval) + $2::interval
 		FROM locked WHERE c.name = locked.name
 		RETURNING c.next_slot_at - $2::interval, c.next_slot_at - $2::interval - clock_timestamp()`,
-		channel, slotGap).Scan(&s.At, &s.Wait)
+		channel, slotGap, ahead).Scan(&s.At, &s.Wait)
 	return s, err
 }
 
@@ -55,10 +56,10 @@ const (
 
 // Start, sahipliği, izni, 15 dakikayı, kanalın durup durmadığını ve sıranın geçip geçmediğini
 // birlikte kontrol eder. Hepsi tutuyorsa aynı sorguda deneme satırını açar ve sahipliği yeniler.
-// Send dışındaki sonuçlarda hiçbir şey yazılmaz ve istek atılmamalıdır.
-func Start(ctx context.Context, db *pgxpool.Pool, m Message, slot Slot, worker string) (Verdict, error) {
-	var v Verdict
-	err := db.QueryRow(ctx, `
+// Send dışındaki sonuçlarda hiçbir şey yazılmaz ve istek atılmamalıdır. early, sıraya kalan
+// süredir: istek o kadar beklemeden atılmaz.
+func Start(ctx context.Context, db *pgxpool.Pool, m Message, slot Slot, worker string) (v Verdict, early time.Duration, err error) {
+	err = db.QueryRow(ctx, `
 		WITH checked AS (
 			SELECT m.id, m.claim_no, CASE
 				WHEN NOT CASE m.channel WHEN 'sms' THEN u.sms_consent ELSE u.email_consent END THEN 'no_consent'
@@ -76,12 +77,12 @@ func Start(ctx context.Context, db *pgxpool.Pool, m Message, slot Slot, worker s
 			INSERT INTO message_attempts (message_id, claim_no, worker)
 			SELECT id, claim_no, $6 FROM checked WHERE verdict = 'send'
 		)
-		SELECT verdict FROM checked`,
-		m.ID, m.ClaimNo, slot.At, maxLate, lease, worker, maxAge).Scan(&v)
+		SELECT verdict, greatest($3::timestamptz - clock_timestamp(), '0') FROM checked`,
+		m.ID, m.ClaimNo, slot.At, maxLate, lease, worker, maxAge).Scan(&v, &early)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Lost, nil
+		return Lost, 0, nil
 	}
-	return v, err
+	return v, early, err
 }
 
 // Release, isteği atılmamış mesajı kuyruğa geri bırakır (kanal durdu ya da worker kapanıyor).

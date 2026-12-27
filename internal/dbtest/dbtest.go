@@ -72,8 +72,10 @@ func Pool(t *testing.T, target *url.URL) *pgxpool.Pool {
 	return pool
 }
 
-// Proxy, Postgres'in önünde durur; kapatıp açarak kesintiyi taklit ederiz.
+// Proxy, Postgres'in önünde durur; kapatıp açarak kesintiyi, Delay ile yavaş veritabanını
+// taklit ederiz.
 type Proxy struct {
+	Delay        func() time.Duration // her cevap bu kadar geç ulaşır; Start'tan önce verilir
 	Addr, target string
 	mu           sync.Mutex
 	listener     net.Listener
@@ -117,9 +119,21 @@ func (p *Proxy) Start(t *testing.T) {
 			p.conns = append(p.conns, client, server)
 			p.mu.Unlock()
 			go func() { _, _ = io.Copy(server, client); _ = server.Close() }()
-			go func() { _, _ = io.Copy(client, server); _ = client.Close() }()
+			go func() { _, _ = io.Copy(delayed{client, p.Delay}, server); _ = client.Close() }()
 		}
 	}()
+}
+
+type delayed struct {
+	io.Writer
+	delay func() time.Duration
+}
+
+func (d delayed) Write(b []byte) (int, error) {
+	if d.delay != nil {
+		time.Sleep(d.delay())
+	}
+	return d.Writer.Write(b)
 }
 
 func (p *Proxy) Stop() {

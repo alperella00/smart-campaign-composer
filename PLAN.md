@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları (Karar 3, 6, 7) ve test listesi onaylandı. Biten parçalar (`internal/queue`): gönderim tabloları, mesajı kuyruktan alma, hız sınırı sırası, göndermeden önceki son kontrol, kuyruğa geri bırakma, sonucu yazma (durum, tekrar zamanı, kanalı durdurma, kampanyanın bitişi). HTTP isteği ve cevabın yorumlanması `internal/provider`'da. Sırada: bunları birleştiren worker döngüsü (goroutine'ler, bağlantı havuzu, düzgün kapanış; kapanış sinyali `Send`'in ctx'ini iptal etmemeli). Adım 6'da açık kalan kutular worker uçtan uca çalışınca işaretlenecek.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları (Karar 3, 6, 7) ve test listesi onaylandı. Biten parçalar (`internal/queue`): gönderim tabloları, mesajı kuyruktan alma, hız sınırı sırası, göndermeden önceki son kontrol, kuyruğa geri bırakma, sonucu yazma (durum, tekrar zamanı, kanalı durdurma, kampanyanın bitişi). HTTP isteği ve cevabın yorumlanması `internal/provider`'da. `Begin` sıra alma, bekleme ve son kontrolü birleştirir. Sırada: worker döngüsü (goroutine'ler, bağlantı havuzu, düzgün kapanış; kapanış sinyali `Send`'in ctx'ini iptal etmemeli). Adım 6'da açık kalan kutular worker uçtan uca çalışınca işaretlenecek.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -78,7 +78,8 @@ Sahiplik, hız sınırı, retry, izin (Karar 3, 6, 7). Bekleme süreleri worker'
 - [ ] 401, 403, 404, 405 ve 3xx'te kanal 60 saniye durur, diğer kanal devam eder, süre dolunca kendiliğinden sürer; neden kayıtlıdır
 - [x] Sahipliği bitmek üzere olan mesaj gönderilirken süre yenilenir, istek yoldayken öbür worker onu alamaz
 - [x] Karar 6'daki her HTTP kodu doğru sonucu verir, 3xx izlenmez (birim testi)
-- [ ] Sırasının üstünden 25 ms'den fazla geçen mesaj o sırayla gönderilmez, yenisini alır
+- [x] Sırasının üstünden 25 ms'den fazla geçen mesaj o sırayla gönderilmez, yenisini alır
+- [x] Veritabanı 30 ms ve 150 ms gecikmeliyken tek kalan mesaj gönderilebilir, istek sırasından önce çıkmaz
 - [x] Kısa duraklama uzunu kısaltmaz; sahipliğini kaybetmiş worker'a geç gelen `account` 429'u da kanalı durdurur
 - [x] Bütün mesajlar bitince kampanya `completed` olur; iki worker son iki mesajı aynı anda bitirse de (50 kampanya, birer SMS ve email)
 
