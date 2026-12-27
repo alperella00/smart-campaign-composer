@@ -118,7 +118,7 @@ Yaş ve cinsiyet koşulları:
 - Cinsiyet koşulu yalnızca brief'te açıkça yazıyorsa kurulur, üründen tahmin edilmez.
 - Desteklenmeyen veya belirsiz istekte durulup pazarlamacıya sorulur, koşul sessizce atılmaz.
 - Geçersiz kural, hatası gösterilerek Claude'a bir kez düzelttirilir. Yine geçmezse pazarlamacıdan brief'i netleştirmesi istenir.
-- API hataları (zaman aşımı, 429, 5xx) ayrı ele alınır ve ayrı sayılır: beklenip aynı istek tekrar denenir. Bu aşamada ekrana metin akmadığı için tekrar güvenlidir; içerik aşamasının kuralı Karar 5'te. 400 ve 401 tekrar denenmez.
+- API hataları (zaman aşımı, 429, 5xx) ayrı ele alınır ve düzeltmeden ayrı sayılır: beklenip aynı istek en fazla 2 kez tekrar denenir. Bu aşamada ekrana metin akmadığı için tekrar güvenlidir; süreler ve içerik aşamasının kuralı Karar 5'te. 400 ve 401 tekrar denenmez.
 - Token sınırında kesilen cevap düzelttirilmez, pazarlamacıya hata gösterilir.
 - Kişi sayısı kanal izinleri düşülerek, kanal başına gösterilir. Sayım ve mesaj oluşturma aynı filtre kodunu kullanır. Ulaşılabilen kimse yoksa onay kapalıdır.
 - Brief'te "veya / ya da" geçiyor ama kuralda çok değerli `in` yoksa ekranda uyarı çıkar.
@@ -155,8 +155,17 @@ Yaş ve cinsiyet koşulları:
 
 **İçerikte hata olursa:**
 - **Cevap tamamlandı ama kurala uymuyor** (bozuk JSON, uzun SMS, yanlış indirim gibi): Hata Claude'a gösterilip bir kez düzelttirilir. Yine geçmezse pazarlamacıya hatasıyla gösterilir, kaydedilmez.
-- **Cevap yarıda kaldı** (bağlantı koptu, zaman aşımı doldu, token sınırında kesildi): Düzelttirilmez, otomatik tekrar denenmez, kaydedilmez. Önceki metin korunur, "yeniden üret" sunulur.
-- **Akış hiç başlamadan API hatası geldi** (429, 5xx): Ekranda henüz metin olmadığı için beklenip tekrar denenir.
+- **Cevap yarıda kaldı** (metin akmaya başladıktan sonra bağlantı koptu, zaman aşımı doldu veya cevap token sınırında kesildi): Düzelttirilmez, otomatik tekrar denenmez, kaydedilmez. Önceki metin korunur, "yeniden üret" sunulur.
+- **Metin akmaya başlamadan hata geldi** (429, 5xx, bağlantı hatası, zaman aşımı): Ekranda henüz metin olmadığı için beklenip en fazla 2 kez tekrar denenir. Claude'un düşünmesi metin sayılmaz. 400 ve 401 tekrar denenmez.
+
+**Süreler ve tekrar** (iki aşamada da aynı):
+- Tek istek en fazla 45 saniye, üretimin tamamı en fazla 90 saniyedir. Toplama tekrarlar, aradaki beklemeler ve bir düzeltme dahildir. Toplam süre dolunca yeni istek atılmaz.
+- Üretim kilidi 2 dakikadır, yani en uzun üretimden uzundur. Kısa olsaydı sağlıklı bir üretim kilidini kaybederdi.
+- Tekrarlar arasında 1 ve 2 saniye beklenir, üstüne rastgele pay eklenir. Claude `Retry-After` yollarsa ondan önce denenmez; kalan süreye sığmıyorsa hata hemen gösterilir.
+- Go kütüphanesinin kendi tekrarı kapatılır (`WithMaxRetries(0)`), yoksa bu sayılar aşılırdı.
+- `internal/api`'deki ortak 30 saniyelik süre üretim adreslerinde kullanılmaz, üretimi yarıda keserdi.
+- `api` kapanırken süren üretim iptal edilir ve kilidi açılır.
+- Süreler tahmindir, gerçek key ile ölçülüp gerekirse değiştirilecek.
 
 **Mock LLM:**
 - API key yoksa mock çalışır, arayüz bunu açıkça yazar. Key varken Claude hata verirse sessizce mock'a geçilmez.
@@ -176,6 +185,8 @@ Yaş ve cinsiyet koşulları:
 - **Tek çağrıda kural ve içerik:** Daha az istek, ama kural geçersizse metin boşa gider ve içeriği yenilemek kitleyi de değiştirebilir.
 - **Kitlede `medium`, metinde `low` düşünme:** Metin daha erken akabilir, ama iki ayrı ayar olur ve `low` seviyesinde metne düşünceye benzeyen cümleler karışabilir.
 - **Düşünmeyi kapatmak:** En hızlısı, ama birkaç adımlı işte kalite düşer ve hep düşünen modellerde istek hata verir.
+- **Yalnızca istek başına süre:** Tekrarlar üst üste binince toplam uzar ve kilit süresini geçebilir.
+- **Yalnızca sessizlik süresi** (bir süre veri gelmezse kesmek): Çalışan üretimi kesmez, ama toplamın sınırı olmadığı için kilit süresi seçilemez.
 - **Yalnızca hazır örnekleri tanıyan mock:** Key olmadan kendi brief'ini yazan kişi ilk adımda takılır.
 
 **Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez.
@@ -332,7 +343,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - Akan metin önizlemedir. Tamamlanıp backend kontrolünden geçmeden kaydedilmez ve onaylanamaz.
 - Üretim sürerken gelen yeni üretim, düzenleme ve onay istekleri backend'de reddedilir. Butonların kapanması yalnızca kolaylıktır.
 - Üretim kilidi veritabanındadır ve süresi vardır; API üretim ortasında çökerse kampanya kilitli kalmaz. Geç kalan eski üretim yenisinin üzerine yazamaz.
-- Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir. Claude isteğinin zaman aşımı vardır.
+- Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir. Süreler ve tekrar kuralı Karar 5'tedir.
 - Yarıda kalan üretim kaydedilmez, önceki metin korunur. Otomatik yeniden üretim yapılmaz, "yeniden üret" sunulur.
 
 ### Dashboard
@@ -395,7 +406,8 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 
 **LLM çıktısı:**
 - Tamamlanmış ama kurala uymayan cevap: bozuk JSON, boş kural, 161 karakterlik SMS, bilinmeyen değişken, değişkene getirilen ek, brief'te olmayan link, brief'tekinden farklı indirim oranı. Bir kez düzelttirilir, yine geçmezse kaydedilmez.
-- Yarıda kalan içerik: bağlantı kopması, Claude zaman aşımı, token sınırı. Claude'a ikinci istek gitmez, önceki metin korunur, üretim kilidi açılır.
+- Metin akmaya başladıktan sonra yarıda kalan içerik: bağlantı kopması, zaman aşımı, token sınırı. Claude'a ikinci istek gitmez, önceki metin korunur, üretim kilidi açılır.
+- Metin akmaya başlamadan gelen hata en fazla 2 kez tekrar denenir; 400 ve 401 denenmez.
 - Aynı kampanyada aynı anda gelen iki üretimden yalnızca biri çalışır.
 
 **Elle denenip README'ye yazılacaklar:** tarayıcıda uçtan uca akış, worker'ı `SIGKILL` ile öldürme, provider ve veritabanını yeniden başlatma, temiz klonda `.env` olmadan kurulum.

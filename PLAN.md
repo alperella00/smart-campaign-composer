@@ -92,7 +92,9 @@ Mock LLM, Haiku 5.5, içerik kontrolü, akış.
 - [ ] Mock LLM şehri kelimenin içinden yakalamaz: "avantajlı", "unutulmuş", "çağrı" Van, Muş ve Ağrı sayılmaz; "Van'daki" doğru bulunur
 - [ ] Brief'te olmayan link reddedilir
 - [ ] Brief %30 derken metinde başka bir indirim oranı reddedilir
-- [ ] İçerik üretiminde Claude zaman aşımında, yarıda kopmada ve token sınırında ikinci istek gitmez; önceki metin korunur, kilit açılır
+- [ ] İçerik üretiminde metin akmaya başladıktan sonra zaman aşımında, kopmada ve token sınırında ikinci istek gitmez; önceki metin korunur, kilit açılır
+- [ ] Metin akmaya başlamadan gelen 429, 5xx, kopma ve zaman aşımı en fazla 2 kez tekrar denenir (toplam 3 istek); 400 ve 401'de tek istek gider. Kütüphane gizli tekrar yapmaz, `Retry-After`'dan önce istek gitmez
+- [ ] Toplam süre dolunca üretim biter ve kilit açılır; 30 saniyeden uzun süren sağlıklı üretim kesilmez (süreler testte kısaltılır). `api` kapanırken süren üretimin kilidi açılır
 - [ ] `.env`'deki key ile gerçek Claude, key yokken mock çalışır; ekranda hangisi olduğu yazar. Key yanlışsa (401) hata görünür, tek istek gider, mock metni gelmez
 - [ ] Aynı anda gelen iki üretimden biri çalışır; üretim sürerken gelen onay ve düzenleme reddedilir
 - [ ] Onaydan sonra yeniden üretme reddedilir
@@ -137,15 +139,11 @@ Zamanlanmış gönderim, A/B, dile göre içerik, CI, onaydan sonra "Durdur" but
 ## Konuşulacak fikirler
 Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 
-- **Adım 7:** Claude isteğinin zaman aşımı kaç saniye olacak?
 - **Adım 7, resmi dokümandan bulgular** (27 Aralık 2026'da okundu; karar değil, konuşulacak):
   - Claude isteği reddedebilir (`stop_reason: refusal`), akışın ortasında da olabilir. [Aynı isteği tekrar atmak genelde yine ret getirir](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5#safeguard-refusals). Karar 4 ve 5'te bu durum yok.
-  - [Go SDK'sı](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/go) zaman aşımı dahil hataları kendiliğinden iki kez tekrar dener. "İkinci istek gitmez" kuralı için `WithMaxRetries(0)` gerekir. Akışın toplam süre sınırı yoktur, sessizlik sınırı 5 dakikadır; süreyi biz vermeliyiz.
   - Şema [uzunluk ve sayı aralığını zorlamaz](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules), Haiku 5.5'te [seçenek değerlerinin büyük/küçük harfi](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models) farklı gelebilir. 160 karakter, yaş ve gün sınırları bizim kontrolümüzde kalır.
   - Brief'i prompt'a [JSON metni olarak koymak](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks), tırnak veya etiket kapatıp talimat gibi görünmesini zorlaştırır.
 - **Adım 7, test ajanının açık soruları** (karar değil, konuşulacak):
-  - Üretim kilidi, en uzun üretimden (tekrarlar ve bir düzeltme dahil) uzun olmalı. `internal/api`'deki ortak 30 saniyelik süre üretim adresini kesmemeli.
-  - Kitle aşamasında API hatası kaç kez ve toplam ne kadar denenecek? Yukarıdaki "ikinci istek gitmez" testi yalnızca içerik üretimi içindir.
   - Mock, brief'in yalnızca bir kısmını anlarsa ne yapacak? "Ankara dışındaki herkes" için Ankara'yı seçerse kitle tam tersi olur.
   - Üretim isteği de görülen sürümü taşısın mı? Yoksa eski bir sekme, diğerinde elle yapılan düzenlemeyi silebilir.
 - **Adım 7:** Brief "gençler" deyip yaş vermezse Claude bir aralık mı önersin, pazarlamacıya mı sorulsun?
