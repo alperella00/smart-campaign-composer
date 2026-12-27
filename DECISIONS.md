@@ -173,13 +173,14 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - Claude'a brief, kural, kayıtlı metin ve istek gider; metnin tamamını yeniden döner. Üretimin adresi, kilidi, süreleri, içerik kontrolü, yarıda kalma ve ret kuralları aynen geçerlidir.
 - Talimatta "istenen yer dışındaki metni aynen koru" yazar, ama bu garanti değildir. Bu yüzden eski metin yeni metnin altında gösterilir. "Eskiye dön" eski metni normal bir düzenleme olarak kaydeder, ayrı adres gerekmez.
 - İstek de brief gibi güvenilmeyen veridir. Kitleyi ve brief'i değiştirmez, saklanmaz.
+- **İndirim oranı ve link:** Bu kutuda brief'te, istekte veya kayıtlı metinde geçen oran ve link kabul edilir; Claude'un kendi eklediği yine hatadır. Yalnızca brief'e bakılsaydı "%40 yap" isteği ve elle %40 yazılmış metni kısaltmak reddedilirdi. Brief'ten farklı oran Karar 16'daki uyarıyı verir. Baştan üretimde yalnızca brief geçerlidir, bu yüzden "yeniden üret" brief'teki orana döner.
 - Mock isteği anlayamaz. Metni değiştirmiş gibi yapmaz; metnin elle düzenlenebileceğini veya API key eklenebileceğini söyler. Burada key önerilir, çünkü gerçek Claude bunu yapabilir.
 
 **Brief ve kural birlikte kaydedilir:** Yeni brief, ondan çıkan kural ve metinlerin silinmesi tek transaction'da yazılır. Kural çıkmazsa (ret, zaman aşımı, geçersiz kural, belirsiz veya desteklenmeyen istek) kayıtlı brief, kural, metinler ve sürüm olduğu gibi kalır. Yazılan yeni brief kutuda durur, yanında "kaydedilmedi" yazar ve o haldeyken onay butonu kapalıdır.
 
 **Neden birlikte:** Ayrı kaydedilseydi ekranda "son 7 gün" diyen brief'in altında hâlâ 30 günlük kural durabilirdi. Pazarlamacı 7 günlük kitleyi onayladığını sanır, mesaj 30 günlük kitleye giderdi ve gönderilen mesaj geri alınamaz. Metin de brief'e bağlıdır: indirim %20'den %30'a çıkınca kitle aynı kalır, ama eski metin yanlış oranı söyler.
 
-**İçerik kontrolü (backend):** Karakter sınırları, bilinmeyen `{{değişken}}`, brief'te olmayan link ve brief'tekiyle uyuşmayan indirim oranı. Claude'un metninde hepsi hatadır. İnsanın düzenlediği metinde son ikisi yalnızca uyarıdır (Karar 16).
+**İçerik kontrolü (backend):** Karakter sınırları, bilinmeyen `{{değişken}}`, brief'te olmayan link ve brief'tekiyle uyuşmayan indirim oranı. Claude'un metninde hepsi hatadır ("Ne değişsin?" kutusunda oran ve link için istek ve kayıtlı metin de geçerlidir). İnsanın düzenlediği metinde son ikisi yalnızca uyarıdır (Karar 16).
 
 **Önce bitiş nedeni, sonra JSON** (iki aşamada da aynı): Claude her cevapta neden durduğunu yazar (`stop_reason`). JSON yalnızca normal biten cevapta (`end_turn`) okunur. Ret cevabı şemaya uymayabilir; önce JSON'a bakılsaydı ret "bozuk JSON" sanılıp boşuna düzelttirilirdi. Tanınmayan her bitiş nedeni hatadır, ikinci istek gitmez. Tek istisna `schema_enforcement_failed`: cevap atılır, aynı istek bir kez yeniden gönderilir. Düzeltilecek tam bir metin olmayabileceği için hata Claude'a gösterilmez. Bu, tek düzeltme hakkından sayılır.
 
@@ -223,6 +224,7 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - **Yalnızca istek başına süre:** Tekrarlar üst üste binince toplam uzar ve kilit süresini geçebilir.
 - **Yalnızca sessizlik süresi** (bir süre veri gelmezse kesmek): Çalışan üretimi kesmez, ama toplamın sınırı olmadığı için kilit süresi seçilemez.
 - **"Ne değişsin?" yerine yalnızca elle düzenleme:** Case'e yeter, ama "daha samimi olsun" diyen pazarlamacı metni kendi yazar veya baştan ürettirip beğendiği cümleleri kaybeder.
+- **Kutudaki oranı brief'e de yazmak:** Brief pazarlamacı fark etmeden değişir, kitle yeniden çıkarılır ve diğer kanalın metni silinir.
 - **Metinden parça seçtirip yalnızca orayı değiştirmek:** Gerisinin değişmediği kesin olur, ama seçim ekranı daha çok iş ister ve yeni parça cümleye uymayabilir.
 - **Reddedilen isteği başka modele sormak:** Başka model genelde cevap verir, ama ikinci modelin fiyatı ve testi eklenir. Metin elle yazılabildiği için gerek görülmedi.
 - **Mock'un tanımadığı her kelimede durması:** Hiçbir koşul kaçmaz, ama "samimi" ve "hatırlatması" gibi zararsız kelimelere de takılır, kendi brief'ini yazan ilk adımda kalır.
@@ -598,7 +600,8 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - Seçilen kanallarda ulaşılabilen kimse yoksa onay reddedilir.
 
 **İnsan düzenlemesi:**
-- **Uyarı, onay durmaz:** brief'tekinden farklı indirim oranı, brief'te olmayan link. Pazarlamacı bunu bilerek yapmış olabilir.
+- **Uyarı, onay durmaz:** brief'tekinden farklı indirim oranı, brief'te olmayan link, iki kanalda farklı indirim oranı. Pazarlamacı bunu bilerek yapmış olabilir.
+- **İki kanalda farklı oran:** İkisine de izin veren kişi SMS'te %40, email'de %30 görebilir. Uyarı yalnızca iki kanal da seçiliyse ve iki metinde de oran yazıyorsa çıkar.
 - **Onay durur:** boş metin, bilinmeyen değişken, değişkene getirilen ek, sınırı aşan SMS veya email konusu. Bunlar bozuk mesaj demektir.
 - Hatalı taslak kaydedilebilir, hataları cevapta döner. Kapı onaydır; yarım kalan iş kaybolmaz.
 
@@ -608,4 +611,6 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - **Her zaman iki kanal:** "Yalnızca SMS" isteyen pazarlamacı istemediği bir gönderim yapar, gönderilen mesaj geri alınamaz.
 - **Kanalı yalnızca onay ekranında seçmek:** İstenmeyen kanalın metni boşa üretilir.
 - **Kanalı Claude'un brief'ten çıkarması:** Yanlış anlarsa bir kanal sessizce kaybolur.
+- **Kanallarda oran farklıysa onayı durdurmak:** "SMS'e özel %40" gibi bilerek yapılan kampanya ve "%30, üyelere ek %10" yazan email takılırdı.
+- **Bir kanaldaki oranı diğerine de yazmak:** Pazarlamacının dokunmadığı metin değişirdi.
 - **Farklı indirimi insana da yasaklamak:** Pazarlamacı kendi kampanyasının oranını değiştiremezdi.

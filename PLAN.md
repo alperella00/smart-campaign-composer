@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır), "Ne değişsin?" kutusu (Karar 5). Sırada, tek tek: (1) o kutuya yazılan yeni indirim oranı; (2) üretim isteğinin sürüm taşıması; (3) ilk brief'te çift tıklama. Ayrıntıları "Konuşulacak fikirler"de.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır), "Ne değişsin?" kutusu ve oraya yazılan indirim oranı (Karar 5), kanallarda farklı oran uyarısı (Karar 16). Sırada, tek tek: (1) üretim isteğinin sürüm taşıması; (2) ilk brief'te çift tıklama. Ayrıntıları "Konuşulacak fikirler"de.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -61,6 +61,7 @@ Kampanya ve mesaj tabloları, düzenleme ve onay adresleri (Karar 7, 8, 16). Bri
 - [x] 2018 saatiyle verilen onay beklenen kişi ve kanal listesini oluşturur; sayılar ekrandaki sayımla, `approved_at` verilen saatle aynıdır, onaydan sonraki olay sayılmaz. Kapatılan kanala mesaj oluşmaz
 - [x] Reddedilen onayda mesaj oluşmaz ve kampanya taslak kalır: eski sürüm, `confirm_all` eksik, ulaşılabilen kimse yok, kural yok, kanal seçilmemiş, seçili kanalın metni bozuk
 - [x] Onaydan sonra ve eski sürümle düzenleme reddedilir; insanın değiştirdiği indirim ve link yalnızca uyarı verir
+- [ ] SMS ve email'de farklı indirim oranı uyarı verir, onayı durdurmaz; aynı oranın farklı yazımı, oranı olmayan kanal ve kapalı kanal uyarı vermez
 - [x] SMS tek kişide 161 karaktere çıkarsa onay durur, 160'ta geçer; izni olmayan kişi durdurmaz. SMS telefona, email email adresine, doğru isimle yazılır
 - [x] Onay yarıda ölürse ne mesaj ne onay kalır; tekrar onaylanınca hepsi oluşur
 
@@ -116,6 +117,7 @@ Mock LLM, Haiku 5.5, içerik kontrolü, akış.
 - [ ] Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir, üretim kilidi hemen açılır, önceki metin durur
 - [ ] SMS'i yeniden üretmek email'i ve kitleyi değiştirmez
 - [ ] "Ne değişsin?" isteğinde Claude'a kayıtlı metin ve istek ayrı ayrı gider; yalnızca o kanalın metni değişir, brief ve kural aynı kalır. Metni boş kanalda istek reddedilir
+- [ ] "Ne değişsin?"de istekteki veya kayıtlı metindeki %40 kabul edilir ve uyarı verir, Claude'un eklediği %50 reddedilir; aynı %40 baştan üretimde reddedilir. Link için de aynıdır
 - [ ] Key yokken "Ne değişsin?" metni ve sürümü değiştirmez, mock'un bunu yapamadığını söyler
 - [ ] Kilidinin süresi dolan üretim geç bitince hiçbir şey yazmaz: ne yeni üretimin metnini ve kilidini, ne de arada düzenlenip onaylanan metni değiştirir
 - [ ] Koşul listesi dolu olsa da `status` `ok` değilse kural kaydedilmez. `unsupported` ve `needs_clarification` pazarlamacıya soru olarak döner; `status` yoksa veya tanınmıyorsa bir kez düzelttirilir
@@ -164,5 +166,4 @@ Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 - **Adım 7, test ajanının açık soruları** (karar değil, konuşulacak):
   - Üretim isteği de görülen sürümü taşısın mı? Yoksa eski bir sekme, diğerinde elle yapılan düzenlemeyi silebilir. Kutuda kaydedilmemiş elle düzenleme varken "Ne değişsin?" istenirse ne olacak?
 - **Adım 9:** Eval'e sözlüğü ölçen brief'ler: "gençler", yaşı yazılmış gençler, "yalnızca Ankara" ve "Ankara hariç" çifti, "kadınlar hariç" (sorulmalı), "sık alışveriş yapanlar", ruj kampanyası (cinsiyet eklenmemeli).
-- **Adım 7:** "Ne değişsin?" kutusuna yazılan yeni indirim oranı veya link ("%40 yap") içerik kontrolünden nasıl geçecek? Kayıtlı metinde elle yazılmış farklı oran varsa ne olacak?
 - **Adım 8:** `/metrics` JSON mu, Prometheus biçimi mi?
