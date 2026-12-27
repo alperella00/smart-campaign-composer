@@ -44,6 +44,8 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - Provider hesabın tamamı için uzun bir `Retry-After` verirse kanal o süre boyunca durur.
 - Son izin kontrolüyle isteğin çıkışı arasındaki çok kısa sürede çekilen izin o mesajı durduramaz.
 - Farklı alanlar arasında VEYA kuran brief'ler desteklenmez ("İstanbul'da olan veya son 7 günde alışveriş yapan").
+- Kitle; şehir, yaş, cinsiyet, sepete ekleme ve alışveriş sayısına göre seçilir. Harcama tutarına göre seçilemez.
+- İzinlerin yalnızca güncel hali tutulur, ne zaman verildiği veya çekildiği saklanmaz.
 - 160 sınırı karakter sayısıdır. Gerçek operatörde Türkçe karakterler SMS'i birden çok parçaya bölebilir.
 - İçerik yalnızca Türkçedir.
 - `compose.yml`'deki veritabanı şifreleri yerel kurulum içindir ve açıktadır. Postgres portu dışarı açılmaz.

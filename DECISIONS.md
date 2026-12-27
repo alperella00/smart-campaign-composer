@@ -64,9 +64,9 @@
 
 ## 4. Segment kuralı: VE ile bağlanan koşul listesi
 
-**Tarih:** 25 Aralık 2026
+**Tarih:** 25 Aralık 2026. Yaş ve cinsiyet 27 Aralık 2026'da eklendi.
 
-**Karar:** Claude SQL değil, küçük koşullardan oluşan bir JSON listesi üretecek. Koşulların hepsi VE ile bağlanacak. İki koşul tipi var:
+**Karar:** Claude SQL değil, küçük koşullardan oluşan bir JSON listesi üretecek. Koşulların hepsi VE ile bağlanacak. Dört koşul tipi var: `city`, `event`, `age` ve `gender`. Case'in örnek brief'i şöyle yazılır:
 
 ```json
 {"status": "ok", "audience": "filtered", "conditions": [
@@ -76,6 +76,17 @@
 ]}
 ```
 
+Yaş ve cinsiyet koşulları:
+
+```json
+{"type": "age", "min": 18, "max": 25}
+{"type": "gender", "value": "female"}
+```
+
+**Kullanıcı bilgileri:** isim, email, telefon, şehir, doğum tarihi, cinsiyet, SMS izni, email izni. Sepete ekleme (`cart_add`) ve alışveriş (`purchase`) olayları tarihleriyle ayrı satırlarda durur.
+
+**Neden yaş ve cinsiyet:** Gençlere özel kart veya 50 yaş üstüne özel tarife gibi kampanyalar gerçekçi. Kitleyi daraltmak hem maliyeti düşürür hem mesajı doğru kişiye götürür.
+
 **Neden:** Yeni koşul eklemek kolay, kural ekranda satır satır okunabiliyor, doğrulaması ve testi basit. Olay ve sayı biçimi, hiç alışveriş yapmamış kişiyi `NULL` karşılaştırmasında kaybetme riskini kaldırıyor (sayı 0 olur).
 
 **Doğrulama sırası (backend):**
@@ -83,12 +94,15 @@
 2. JSON okunuyor mu, bilinmeyen anahtar var mı?
 3. `status`: `ok`, `needs_clarification` veya `unsupported`.
 4. Koşul sayısı 1-10 arasında mı? `audience: all` ise liste boş olmalı.
-5. Her koşulda: tip izinli mi, operatör uygun mu, değerin tipi ve aralığı doğru mu (gün 1-365)?
+5. Her koşulda: tip izinli mi, operatör uygun mu, değerin tipi ve aralığı doğru mu (gün 1-365, yaş 18-100, en az bir yaş sınırı, `min` ≤ `max`)?
 6. SQL'i kendi kodumuz kurar, değerler parametre olarak gider, kişi sayılır.
 
 **Kurallar:**
 - `filtered` ile gelen boş liste reddedilir. "Herkes" ancak `audience: all` ile seçilir ve onay isteğinde `confirm_all: true` ister; bunu backend de kontrol eder.
 - Şehir adı büyük/küçük harf ve Türkçe karakter farkı giderilerek bilinen listeyle eşlenir. Eşleşmezse tahmin edilmez, kural geçersiz sayılır.
+- Yaş değil doğum tarihi saklanır, yaş kitle her seçildiğinde (sayımda ve onayda) hesaplanır. Yaş sınırları dahildir.
+- Doğum tarihi veya cinsiyeti boş olan kişi, o bilgiye bakan koşula uymaz.
+- Cinsiyet koşulu yalnızca brief'te açıkça yazıyorsa kurulur, üründen tahmin edilmez.
 - Desteklenmeyen veya belirsiz istekte durulup pazarlamacıya sorulur, koşul sessizce atılmaz.
 - Geçersiz kural, hatası gösterilerek Claude'a bir kez düzelttirilir. Yine geçmezse pazarlamacıdan brief'i netleştirmesi istenir.
 - API hataları (zaman aşımı, 429, 5xx) ayrı ele alınır ve ayrı sayılır: beklenip aynı istek tekrar denenir. Bu aşamada ekrana metin akmadığı için tekrar güvenlidir; içerik aşamasının kuralı Karar 5'te. 400 ve 401 tekrar denenmez.
@@ -101,9 +115,13 @@
 - **İç içe VE/VEYA ağacı veya koşul grupları:** Daha çok isteği karşılar, ama arayüz, test ve eval yükünü büyütür.
 - **"Son tarih" alanları (`last_purchase_at` gibi):** `NULL` tuzağı var ve "90 günde en az 3 alışveriş" gibi istekleri anlatamaz.
 - **Ayrı `abandoned_cart` tipi:** Aynı brief iki farklı kuralla yazılabilir hale gelir.
+- **Yalnızca şehir ve olay:** Daha az iş, ama yaşa veya cinsiyete göre kampanya yapılamaz.
+- **Alışveriş tutarı:** Kuralda kullanmadan saklamak boşta duran bir alan olur. Kullanmak toplama yapan yeni bir koşul ister; iade ve para birimi gibi sorular açar. Sık alışveriş yapan, alışveriş sayısıyla bulunur.
+- **İzinleri geçmişiyle ayrı tabloda tutmak:** Case izin geçmişi istemiyor, her sorguya bir tablo daha ekler.
 
 **Sınırlar:**
-- Farklı alanlar arası VEYA yok. Aynı alandaki VEYA `in` ile karşılanır.
+- Farklı alanlar arası VEYA yok. Şehirler arasındaki VEYA `in` ile karşılanır.
+- Harcama tutarına göre kitle seçilemez. İznin ne zaman verildiği veya çekildiği saklanmaz.
 - "Alışveriş yapmayan" düz okunur: 30 gün içinde alışverişi olan kişi, sonradan sepetini bırakmış olsa da kitleye girmez. Diğer okunuş (sepetten sonra almamış olmak), son 30 günde 9 sipariş verip 4 gün önce sepetine ürün ekleyen kişiye de indirim gönderirdi; zaten alışveriş yapan birine bu indirime gerek yok. Kural ekranda açıkça yazılır.
 - Doğrulama kuralın geçerli olduğunu gösterir, brief'i doğru anladığını göstermez. Bunun için insan onayı ve eval seti var.
 
@@ -300,7 +318,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - Tüm mesajlar sonuçlanınca kampanya `completed` olur.
 
 **Kitle ve onay:**
-- Küçük ve sabit bir kullanıcı tablosunda her kural beklenen kişileri seçer. Hiç alışveriş yapmayan, sepetten önce alışveriş yapan ve tam sınır günündeki kişiler dahildir.
+- Küçük ve sabit bir kullanıcı tablosunda her kural beklenen kişileri seçer. Hiç alışveriş yapmayan, sepetten önce alışveriş yapan ve tam sınır günündeki kişiler dahildir. Yaş sınırının iki ucu, doğum tarihi boş ve cinsiyeti belirtilmemiş kişiler de sınanır.
 - Ekrandaki kanal sayıları, veri değişmediyse oluşan mesaj sayısına eşittir.
 - Eski sürümün onayı ve `confirm_all` olmadan "herkes" onayı reddedilir.
 - Onaydan sonra düzenleme ve yeniden üretme reddedilir, kayıtlı metin değişmez.

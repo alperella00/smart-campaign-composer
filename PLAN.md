@@ -14,12 +14,14 @@ Postgres, hazırlık adımı, `api`, iki `worker`, mock provider ve `make test`.
 - [x] `make test` yalnızca Docker ile çalışır
 
 ### 2. Tablolar ve sahte kullanıcılar
-Birkaç bin kişi, sepet ve alışveriş olayları, farklı kanal izinleri.
+Birkaç bin kişi (alanlar Karar 4'te), sepet ve alışveriş olayları, farklı kanal izinleri.
 - [ ] İkinci açılışta veri çoğalmaz
 
 ### 3. Kitle kuralı
 Doğrulama, SQL kurma, kanal başına sayı.
 - [ ] Küçük kullanıcı tablosunda doğru kişiler seçilir (hiç alışveriş yapmayan, sepetten önce alışveriş yapan, sık alışveriş yapan, tam sınır günündeki)
+- [ ] Yaş sınırının iki ucundaki kişi seçilir; doğum tarihi boş olan yaş koşuluna, cinsiyeti belirtilmemiş olan cinsiyet koşuluna girmez
+- [ ] 18'den küçük, ters (`min` > `max`) ve sınırsız yaş koşulu ile bilinmeyen cinsiyet değeri reddedilir
 - [ ] Boş kural, bilinmeyen alan ve SQL denemesi reddedilir
 
 ### 4. Mock provider
@@ -88,7 +90,8 @@ Zamanlanmış gönderim, A/B, dile göre içerik, CI, onaydan sonra "Durdur" but
 ## Konuşulacak fikirler
 Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 
-- **Adım 2:** Kullanıcı alanları, kullanıcı sayısı, izinlerin ve olayların dağılımı. İsmi boş, izni olmayan ve sınır günündeki kişiler de olmalı.
+- **Adım 2:** Kullanıcı sayısı, izinlerin ve olayların dağılımı. İsmi, doğum tarihi veya cinsiyeti boş, izni olmayan ve sınır günündeki kişiler de olmalı.
 - **Adım 6:** 401/403 yüzünden duran kanal nasıl yeniden açılacak? Karar 6 durdurmayı söylüyor, açmayı söylemiyor. O sırada kampanya `sending` durumunda kalır.
 - **Adım 7:** Claude isteğinin zaman aşımı kaç saniye olacak?
+- **Adım 7:** Brief "gençler" deyip yaş vermezse Claude bir aralık mı önersin, pazarlamacıya mı sorulsun?
 - **Adım 8:** `/metrics` JSON mu, Prometheus biçimi mi?
