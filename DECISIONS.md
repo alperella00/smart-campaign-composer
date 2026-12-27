@@ -171,7 +171,7 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 
 **"Ne değişsin?" kutusu:** Pazarlamacı metni baştan ürettirmeden "daha samimi olsun" veya "son cümleyi kısalt" diyebilir. Kutu her kanal için ayrıdır, metin yokken kapalıdır.
 - Claude'a brief, kural, kayıtlı metin ve istek gider; metnin tamamını yeniden döner. Üretimin adresi, kilidi, süreleri, içerik kontrolü, yarıda kalma ve ret kuralları aynen geçerlidir.
-- Talimatta "istenen yer dışındaki metni aynen koru" yazar, ama bu garanti değildir. Bu yüzden eski metin yeni metnin altında gösterilir. "Eskiye dön" eski metni normal bir düzenleme olarak kaydeder, ayrı adres gerekmez.
+- Talimatta "istenen yer dışındaki metni aynen koru" yazar, ama bu garanti değildir. Bu yüzden eski metin yeni metnin altında gösterilir (aşağıda "Alttaki metin").
 - İstek de brief gibi güvenilmeyen veridir. Kitleyi ve brief'i değiştirmez, saklanmaz.
 - **İndirim oranı ve link:** Bu kutuda brief'te, istekte veya kayıtlı metinde geçen oran ve link kabul edilir; Claude'un kendi eklediği yine hatadır. Yalnızca brief'e bakılsaydı "%40 yap" isteği ve elle %40 yazılmış metni kısaltmak reddedilirdi. Brief'ten farklı oran Karar 16'daki uyarıyı verir. Baştan üretimde yalnızca brief geçerlidir, bu yüzden "yeniden üret" brief'teki orana döner.
 - Mock isteği anlayamaz. Metni değiştirmiş gibi yapmaz; metnin elle düzenlenebileceğini veya API key eklenebileceğini söyler. Burada key önerilir, çünkü gerçek Claude bunu yapabilir.
@@ -187,6 +187,18 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - "Bitti" olayı ve başarılı brief değiştirmenin cevabı yeni sürümü taşır, aynı sekme sayfayı yenilemeden devam eder.
 - Sürüm eskiyse ekranda "Kampanya siz bakarken değişti, güncel halini görün" yazar ve "Yenile" düğmesi çıkar. "Başka sekmede değişti" denmez: "bitti" olayı bağlantı koptuğu için ulaşmadıysa değiştiren aynı sekmedir. Düğme sayfayı değil yalnızca kampanyayı yeniden yükler; "Ne değişsin?" kutusundaki istek ve yazılan brief silinmez. Kutudaki brief kayıtlı olandan farklıysa "kaydedilmedi" yazısı ve kapalı onay butonu yenilemeden sonra da sürer; sürüm artık güncel olduğu için backend bunu yakalayamaz.
 - Bedeli: Sürüm bütün kampanyanındır. Diğer sekmede yalnızca email değişse de SMS üretimi reddedilir, bir kez yenilemek gerekir.
+
+**Kaydedilmemiş elle düzenleme:** "Yeniden üret" veya "Ne değişsin?" istenince ekran önce iki kanalın kaydedilmemiş metnini tek düzenleme isteğiyle kaydeder, sonra dönen yeni sürümle üretimi başlatır. Yoksa Claude eski metni görür, pazarlamacının yazdığı da ezilirdi.
+- Kaydedilmemiş değişiklik yoksa kayıt isteği gitmez. Kayıt reddedilirse Claude'a istek gitmez, yazılan metin kutuda kalır.
+- Kayıt geçer, üretim başarısız olursa düzenleme kayıtlı kalır ve ekran kayıttan dönen sürümle devam eder.
+- Kaydedilen yalnızca taslaktır, onay yerine geçmez. Hatalı taslak da kaydedilebilir (Karar 16).
+- Brief kutusunda kaydedilmemiş değişiklik varken üretim butonları da onay gibi kapalıdır. Yoksa metin, ekranda yazandan başka bir brief'e göre üretilirdi.
+
+**Alttaki metin:** Her kanal kutusunun altında, kutudan en son çıkan metin tek bir düğmeyle durur. İki durumda da aynı ekran parçası kullanılır ve metni normal bir düzenleme olarak kaydeder, ayrı adres gerekmez.
+- **Üretimden sonra** (hem "yeniden üret" hem "Ne değişsin?"): önceki metin durur, düğme "Eskiye dön" yazar.
+- **"Yenile"den sonra:** Kutuya güncel metin gelir, kaydedilmemiş metin altta durur, düğme "Benimkini kullan" yazar. Pazarlamacı iki metni de görerek seçer; hiçbiri sessizce ezilmez.
+
+**İlk brief'te çift tıklama:** Kural çıkana kadar kampanya satırı olmadığı için üretim kilidi burada işlemez. Buton ilk tıklamada kapanır, backend'de ek koruma yoktur. İki sekmeden veya tekrarlanan istekten iki taslak açılabilir; zararı fazladan bir Claude isteği ve boş duran bir taslaktır, onaylanmadan mesaj gitmez.
 
 **İçerik kontrolü (backend):** Karakter sınırları, bilinmeyen `{{değişken}}`, brief'te olmayan link ve brief'tekiyle uyuşmayan indirim oranı. Claude'un metninde hepsi hatadır ("Ne değişsin?" kutusunda oran ve link için istek ve kayıtlı metin de geçerlidir). İnsanın düzenlediği metinde son ikisi yalnızca uyarıdır (Karar 16).
 
@@ -234,6 +246,10 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - **"Ne değişsin?" yerine yalnızca elle düzenleme:** Case'e yeter, ama "daha samimi olsun" diyen pazarlamacı metni kendi yazar veya baştan ürettirip beğendiği cümleleri kaybeder.
 - **Üretim isteğinin sürüm taşımaması:** Kilit yalnızca aynı anda çalışan üretimleri ayırır; eski sekme elle yazılan metni sessizce silebilirdi.
 - **Kanal başına ayrı sürüm:** Gereksiz ret olmaz, ama yeni sütunlar ve ikinci bir sürüm kuralı ister. Kazancı bir yenilemedir.
+- **Kaydedilene kadar "Ne değişsin?"i kapatmak:** En basiti, ama fazladan tık ister.
+- **Kaydedilmemiş metni istekle göndermek:** Claude'un gördüğü metin hiçbir yerde kayıtlı olmaz, oran ve link kontrolü "kayıtlı metin"e bakamaz.
+- **"Yenile"de kaydedilmemiş metni silmek veya kutuda bırakmak:** Silmek emeği kaybettirir. Bırakmak, diğer sekmenin metnini görmeden ezdirebilir.
+- **İlk brief'te isteğe tek seferlik anahtar vermek:** Çift taslağı kesin önler, ama ek sütun ve kural ister; önlediği şey zararsızdır.
 - **Kutudaki oranı brief'e de yazmak:** Brief pazarlamacı fark etmeden değişir, kitle yeniden çıkarılır ve diğer kanalın metni silinir.
 - **Metinden parça seçtirip yalnızca orayı değiştirmek:** Gerisinin değişmediği kesin olur, ama seçim ekranı daha çok iş ister ve yeni parça cümleye uymayabilir.
 - **Reddedilen isteği başka modele sormak:** Başka model genelde cevap verir, ama ikinci modelin fiyatı ve testi eklenir. Metin elle yazılabildiği için gerek görülmedi.
@@ -241,7 +257,7 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - **Mock'un yalnızca uyarıp hep devam etmesi:** "Kadınlar hariç" gibi bilinen tuzaklarda kitle tam tersi çıkabilir.
 - **Yalnızca hazır örnekleri tanıyan mock:** Key olmadan kendi brief'ini yazan kişi ilk adımda takılır.
 
-**Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez. Mock'un listesinde olmayan bir koşul ("öğrenciler" gibi) kurala girmez; bunu ancak ekrandaki uyarı ve insan onayı yakalar. "Eskiye dön" için eski metin yalnızca tarayıcıda durur, sayfa yenilenince kaybolur.
+**Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez. Mock'un listesinde olmayan bir koşul ("öğrenciler" gibi) kurala girmez; bunu ancak ekrandaki uyarı ve insan onayı yakalar. Kutunun altındaki metin yalnızca tarayıcıda durur, sayfa yenilenince kaybolur.
 
 **SMS akışı:** SMS dahil bütün çıktı JSON'dur. Gerekçesi Karar 9'da.
 
@@ -393,7 +409,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 
 **Kurallar:**
 - Akan metin önizlemedir. Tamamlanıp backend kontrolünden geçmeden kaydedilmez ve onaylanamaz.
-- Üretim sürerken gelen yeni üretim, düzenleme ve onay istekleri backend'de reddedilir. Butonların kapanması yalnızca kolaylıktır.
+- Üretim sürerken gelen yeni üretim, düzenleme ve onay istekleri backend'de reddedilir. Butonların kapanması yalnızca kolaylıktır; tek istisna, henüz kampanya satırı olmayan ilk brief'tir (Karar 5).
 - Üretim kilidi veritabanındadır ve süresi vardır; API üretim ortasında çökerse kampanya kilitli kalmaz. Geç kalan eski üretim yenisinin üzerine yazamaz.
 - Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir. Süreler ve tekrar kuralı Karar 5'tedir.
 - Yarıda kalan veya reddedilen üretim kaydedilmez; yarım metin ekrandan silinir, önceki metin korunur. Otomatik yeniden üretim yapılmaz, "yeniden üret" sunulur.

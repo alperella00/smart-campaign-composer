@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır), "Ne değişsin?" kutusu ve oraya yazılan indirim oranı (Karar 5), kanallarda farklı oran uyarısı (Karar 16, kodu ve testi hazır), üretim ve brief değiştirme isteğinin sürüm taşıması (Karar 5). Sırada, tek tek: (1) kutuda kaydedilmemiş elle düzenleme varken "Ne değişsin?"; (2) ilk brief'te çift tıklama. Ayrıntıları "Konuşulacak fikirler"de.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Koda başlanıyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır), "Ne değişsin?" kutusu ve oraya yazılan indirim oranı (Karar 5), kanallarda farklı oran uyarısı (Karar 16, kodu ve testi hazır), üretim ve brief değiştirme isteğinin sürüm taşıması (Karar 5). Kaydedilmemiş elle düzenleme, "Yenile" ve ilk brief'te çift tıklama da kararlaştı (Karar 5). İlk parça: üretim kilidinin veritabanı kısmı.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -142,7 +142,12 @@ Brief ve kitle, içerik ve onay, dashboard.
 - [ ] İki worker çalışırken sayılar ikisinin toplamıdır
 - [ ] Karakter sayacı emojiyi bir sayar
 - [ ] Üretim yarıda kalınca veya reddedilince yarım metin ekrandan silinir, önceki metin geri gelir, kaydedilmediği yazar; metin kutuları elle yazmaya açıktır
-- [ ] "Ne değişsin?"den sonra eski metin yeninin altında görünür; "Eskiye dön" onu geri getirir ve kaydeder
+- [ ] "Ne değişsin?"den ve "yeniden üret"ten sonra eski metin yeninin altında görünür; "Eskiye dön" onu geri getirir ve kaydeder
+- [ ] İki kanalda kaydedilmemiş metin varken üretim istenince ikisi tek istekle kaydedilir, üretim dönen sürümle başlar. Kayıt reddedilirse üretim isteği gitmez, metinler kutuda kalır
+- [ ] Kayıt geçip üretim başarısız olunca düzenleme kayıtlı kalır; ekran kayıttan dönen sürümle onaylayabilir ve yeniden üretebilir
+- [ ] "Yenile"de kutuya güncel metin gelir, kaydedilmemiş metin altta durur; "Benimkini kullan" onu geri getirir ve kaydeder
+- [ ] Brief kutusunda kaydedilmemiş değişiklik varken üretim butonları kapalıdır
+- [ ] İlk brief'te buton ilk tıklamada kapanır, çift tıklamada tek istek gider
 - [ ] Sürüm eski diye reddedilince "Yenile" düğmesi çıkar, güncel metni getirir; "Ne değişsin?" kutusundaki istek ve yazılan brief silinmez. Kutuda kaydedilmemiş brief varken yenilemeden sonra da "kaydedilmedi" yazar ve onay kapalıdır; kayıtlı brief'e dönülünce onay açılır
 - [ ] Brief değişince metinlerin silineceği önceden uyarılır. Kural çıkmazsa yeni brief kutuda "kaydedilmedi" yazısıyla durur ve onay butonu kapalıdır
 - [ ] Key olmadan brief'ten `completed`'a kadar akış tarayıcıda elle denendi
@@ -166,9 +171,6 @@ Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 - **Adım 7, resmi dokümandan bulgular** (27 Aralık 2026'da okundu; karar değil, konuşulacak):
   - Şema [uzunluk ve sayı aralığını zorlamaz](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules), Haiku 5.5'te [seçenek değerlerinin büyük/küçük harfi](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models) farklı gelebilir. 160 karakter, yaş ve gün sınırları bizim kontrolümüzde kalır.
   - Brief'i prompt'a [JSON metni olarak koymak](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks), tırnak veya etiket kapatıp talimat gibi görünmesini zorlaştırır.
-- **Adım 7:** Brief ve kural birlikte kaydedildiği için ilk brief'te, kural çıkana kadar kampanya satırı yoktur. Üretim kilidi o satırda durduğundan çift tıklama iki taslak açabilir. Bu nasıl önlenecek?
-- **Adım 7, test ajanının açık soruları** (karar değil, konuşulacak):
-  - Kutuda kaydedilmemiş elle düzenleme varken "Ne değişsin?" istenirse ne olacak? "Yenile"ye basılırsa o düzenleme silinir mi? Korunursa sonraki kayıt diğer sekmenin metnini ezebilir.
 - **Adım 9:** Eval'e sözlüğü ölçen brief'ler: "gençler", yaşı yazılmış gençler, "yalnızca Ankara" ve "Ankara hariç" çifti, "kadınlar hariç" (sorulmalı), "sık alışveriş yapanlar", ruj kampanyası (cinsiyet eklenmemeli).
 - **Adım 8:** `/metrics` JSON mu, Prometheus biçimi mi?
 - **Adım 8:** Ekran testleri otomatik mi olacak, elle mi denenecek?

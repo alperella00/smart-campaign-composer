@@ -51,6 +51,7 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - Son izin kontrolüyle isteğin çıkışı arasındaki çok kısa sürede çekilen izin o mesajı durduramaz.
 - Farklı alanlar arasında VEYA kuran brief'ler desteklenmez ("İstanbul'da olan veya son 7 günde alışveriş yapan").
 - Kitle kuralı ekranda elle düzenlenemez, brief değiştirilip yeniden çıkarılır. Claude reddeder veya çalışmazsa yeni kampanya kitle aşamasında ilerleyemez; metin aşamasında ise metin elle yazılabilir.
+- Yeni kampanyada çift tıklamayı yalnızca buton önler. Aynı brief iki sekmeden gönderilirse iki taslak açılır; onaylanmayan taslak mesaj göndermez.
 - Key olmadan çalışan mock LLM yalnızca bildiği kelimeleri arar. Tanımadığı bir koşul ("öğrenciler" gibi) kurala girmez, ekran bunun için uyarır.
 - "Hariç" yalnızca şehirde desteklenir ("Ankara hariç"). "Kadınlar hariç" gibi istekler sorulur.
 - Kitle; şehir, yaş, cinsiyet, sepete ekleme ve alışveriş sayısına göre seçilir. Harcama tutarına göre seçilemez.
