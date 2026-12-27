@@ -173,6 +173,13 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 
 **Yeniden üretme:** "SMS'i yeniden üret" yalnızca SMS metnini değiştirir; email ve segment kuralı aynı kalır. Email için de aynısı geçerli. Brief değişip yeni kural başarıyla çıkarsa (örneğin "son 30 gün" yerine "son 7 gün"), kural aynı kalsa bile yazılmış metinler silinir ve yeniden üretilir veya elle yazılır; eski metinle onay verilemez. Elle yapılan düzenlemeler de gideceği için ekran önce uyarır.
 
+**Kanal başına ayrı istek, sırayla:** İki kanal da seçiliyse ekran önce SMS'i üretir, "bitti" olayıyla dönen sürümle email'i başlatır. Her üretim tek kanalın metnini yazar; ilk üretim, "yeniden üret" ve "Ne değişsin?" aynı yoldan geçer.
+- **Neden:** Bir kanalın hatası diğerinin metnini bozmaz ve her metnin kendi düzeltme hakkı olur. Kampanya kilidi ve tek sürüm bu haliyle yeter. Bedeli, email'in SMS'i beklemesidir.
+- **SMS üretilemezse email yine denenir.** Yalnızca key hatasında (`llm_unauthorized`) veya Claude'a ulaşılamıyorsa (`llm_unavailable`) durulur, çünkü email de aynı hatayı alırdı. Hata ve "yeniden üret" yalnızca başarısız kanalın yanında çıkar. Kampanyanın kendisi reddedildiyse (sürüm eski, onaylanmış, üretim sürüyor) email isteği de aynı cevabı alacağı için gönderilmez.
+- **Email üretilirken SMS kutusuna yazılan kaybolmaz.** Email gelince yalnızca email kutusu güncellenir. SMS düzenlemesi üretim bitince, o anda geçerli olan sürümle kaydedilir; üretim sürerken backend düzenlemeyi reddeder.
+- **İki istek arasında sayfa kapanırsa** SMS kayıtlı kalır. Sayfa açılınca üretim kendiliğinden başlamaz, seçili ama boş kanal için "Email'i üret" butonu çıkar.
+- Email isteğine yazılmış SMS eklenmez. Gerçek Claude denemesinde iki metnin üslubu belirgin farklı çıkarsa yeniden bakılır.
+
 **"Ne değişsin?" kutusu:** Pazarlamacı metni baştan ürettirmeden "daha samimi olsun" veya "son cümleyi kısalt" diyebilir. Kutu her kanal için ayrıdır, metin yokken kapalıdır.
 - Claude'a brief, kural, kayıtlı metin ve istek gider; metnin tamamını yeniden döner. Üretimin adresi, kilidi, süreleri, içerik kontrolü, yarıda kalma ve ret kuralları aynen geçerlidir.
 - Talimatta "istenen yer dışındaki metni aynen koru" yazar, ama bu garanti değildir. Bu yüzden eski metin yeni metnin altında gösterilir (aşağıda "Alttaki metin").
@@ -254,6 +261,8 @@ Bunlar garanti değildir. Asıl koruma yetki sınırıdır: Claude SQL çalışt
 
 **Elenen alternatifler:**
 - **Tek çağrıda kural ve içerik:** Daha az istek, ama kural geçersizse metin boşa gider ve içeriği yenilemek kitleyi de değiştirebilir.
+- **SMS ve email'i ilk üretimde tek istekle yazdırmak:** Metinler daha uyumlu olabilir ve tek istek gider. Ama SMS 161 karakter çıkarsa doğru yazılmış email de yeniden yazılır, bağlantı koparsa ikisi de gider. Tek kanallık üretim yine gerektiği için iki ayrı yol yazılırdı.
+- **İki kanalı aynı anda üretmek:** Daha hızlı olabilir, ama kampanya kilidi ve tek sürüm ikinci isteği reddeder; kanal başına kilit ve sürüm ister.
 - **Kitlede `medium`, metinde `low` düşünme:** Metin daha erken akabilir, ama iki ayrı ayar olur ve `low` seviyesinde metne düşünceye benzeyen cümleler karışabilir.
 - **Düşünmeyi kapatmak:** En hızlısı, ama birkaç adımlı işte kalite düşer ve hep düşünen modellerde istek hata verir.
 - **Yalnızca istek başına süre:** Tekrarlar üst üste binince toplam uzar ve kilit süresini geçebilir.

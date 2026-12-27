@@ -158,6 +158,9 @@ Brief ve kitle, içerik ve onay, dashboard.
 - [ ] İki kanalda kaydedilmemiş metin varken üretim istenince ikisi tek istekle kaydedilir, üretim dönen sürümle başlar. Kayıt reddedilirse üretim isteği gitmez, metinler kutuda kalır
 - [ ] Kayıt geçip üretim başarısız olunca düzenleme kayıtlı kalır; ekran kayıttan dönen sürümle onaylayabilir ve yeniden üretebilir
 - [ ] "Yenile"de kutuya güncel metin gelir, kaydedilmemiş metin altta durur; "Benimkini kullan" onu geri getirir ve kaydeder
+- [ ] İki kanal seçiliyken SMS "bitti" olayından sonra email onun sürümüyle başlar. SMS reddedilirse veya kontrolden geçmezse email yine denenir; key hatasında ve Claude'a ulaşılamayınca denenmez. Hata ve "yeniden üret" yalnızca o kanalın yanında çıkar
+- [ ] Email üretilirken SMS kutusuna yazılan metin email gelince kaybolmaz, üretim bitince yeni sürümle kaydedilir
+- [ ] SMS'ten sonra sayfa kapanıp açılırsa SMS durur, üretim kendiliğinden başlamaz, boş kanal için "Email'i üret" çıkar
 - [ ] Brief kutusunda kaydedilmemiş değişiklik varken üretim butonları kapalıdır
 - [ ] İlk brief'te buton ilk tıklamada kapanır, çift tıklamada tek istek gider
 - [ ] Sürüm eski diye reddedilince "Yenile" düğmesi çıkar, güncel metni getirir; "Ne değişsin?" kutusundaki istek ve yazılan brief silinmez. Kutuda kaydedilmemiş brief varken yenilemeden sonra da "kaydedilmedi" yazar ve onay kapalıdır; kayıtlı brief'e dönülünce onay açılır
