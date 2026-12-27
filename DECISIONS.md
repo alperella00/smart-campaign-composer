@@ -431,7 +431,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 
 **Karar:** Metin tarayıcıya SSE biçiminde, açık tutulan tek HTTP cevabı üzerinden akar. Claude'un çıktısı SMS dahil her zaman JSON'dur. İçerik için varsayılan model Haiku 5.5'tir.
 
-**Neden:** Case hem JSON çıktı hem akan metin istiyor. Claude dokümanına göre yeni modeller JSON içindeki uzun metni ilk 200 byte'tan sonra kelime kelime yolluyor; kısa SMS tek seferde gelebilir. 5.5 ve öncesi modeller daha küçük parçalar yolluyor. Bu, gerçek modelle henüz denenmedi. SMS yine tek parça gelirse arayüz metni yumuşatarak gösterebilir; bu yalnızca görseldir.
+**Neden:** Case hem JSON çıktı hem akan metin istiyor. Claude dokümanına göre yeni modeller JSON içindeki uzun metni ilk 200 byte'tan sonra kelime kelime yolluyor; kısa SMS tek seferde gelebilir. 5.5 ve öncesi modeller daha küçük parçalar yolluyor. Gerçek Haiku 5.5 ile denendi: SMS parça parça geldi ama parçaların hepsi genelde 0,1-0,4 saniye içinde aktı (`docs/gercek-claude.md`). Arayüz metni yumuşatarak gösterebilir; bu yalnızca görseldir.
 
 **Kurallar:**
 - Akan metin önizlemedir. Tamamlanıp backend kontrolünden geçmeden kaydedilmez ve onaylanamaz.

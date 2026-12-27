@@ -49,7 +49,7 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `internal/dbtest`: testlerin ortak veritabanı yardımcıları (boş şema, kesinti taklidi)
 - `docker/postgres/init.sh`: iki veritabanı ve birbirine bağlanamayan iki kullanıcı
 - `.env.example`: isteğe bağlı ayarlar
-- `docs/`: case metni
+- `docs/`: case metni, gerçek Claude denemesinin çıktısı
 - `.claude/agents/test-fikirleri.md`: konuşulan konu için test fikri üreten, yalnızca okuyan alt ajan
 
 Yeni klasörler oluştukça buraya eklenir.

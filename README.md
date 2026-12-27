@@ -35,6 +35,10 @@ flowchart LR
 
 Kararlar ve elenen alternatifler: [DECISIONS.md](DECISIONS.md)
 
+## Gerçek Claude ile deneme
+
+Uygulamayı gerçek Claude API'siyle (`claude-haiku-5-5`) denedik. Case'in örnek brief'i her seferinde doğru kitleyi çıkardı (200 kişi, 135 SMS, 153 email); kitle ve metin çoğunlukla 1-2,5 saniyede geldi. Çıktılar ve gördüğümüz sorunlar: [docs/gercek-claude.md](docs/gercek-claude.md)
+
 ## Mock provider'ın hataları
 
 Hatalar bilerek sabittir, rastgele değildir: kimin hangi hatayı alacağı kanal ve alıcıdan hesaplanır. Böylece bir hata tekrar üretilebilir ve ekrandaki sayılar beklenenle karşılaştırılabilir. Mesajların yaklaşık %8'i ilk denemede 429, %5'i 500 alır, %5'i yavaş cevap alır, %2'sinde bağlantı kabulden sonra kopar, %1'i kalıcı olarak reddedilir. Case'in örnek brief'inde bu, 288 mesajda 16 tane 429, 17 tane 500, 10 yavaş cevap, 9 kopma ve 3 kalıcı ret demektir. Ayrıntısı Karar 15'te.
