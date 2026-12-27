@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5). Sırada, tek tek: (1) "hariç" desteği; (2) "şu kısmı değiştir" ve üretim isteğinin sürüm taşıması. Ayrıntıları "Konuşulacak fikirler"de.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4). Sırada, tek tek: (1) "şu kısmı değiştir"; (2) üretim isteğinin sürüm taşıması; (3) ilk brief'te çift tıklama. Ayrıntıları "Konuşulacak fikirler"de.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -44,6 +44,7 @@ Doğrulama, SQL kurma, kanal başına sayı.
 - [x] Bozuk kural reddedilir: boş kural, bilinmeyen alan, SQL denemesi, eksik alan, aralık dışı değer, `at_least 0`, ikinci şehir, yaş veya cinsiyet koşulu
 - [x] Sahte veride örnek brief 135 SMS ve 153 email verir; "en fazla 100 alışveriş" herkesi seçtiği için ek onay gerektirir
 - [x] Şehir adı büyük/küçük harf ve Türkçe karakter farkıyla da bulunur; içinde tanınmayan şehir olan kural tümden reddedilir
+- [ ] "Ankara hariç" Ankara dışındaki herkesi seçer, "yalnızca Ankara" ile toplamı her kanalda bütün kullanıcılardır; tanınmayan şehrin hariç tutulması reddedilir
 - [x] Bir kez ölçülür, kalıcı test değildir: 7 ve 31 gün sonraki saatte kişi sayısı. README'deki eskime sınırlaması buna göre yazılır
 
 ### 4. Mock provider
@@ -91,7 +92,8 @@ Mock LLM, Haiku 5.5, içerik kontrolü, akış.
 - [ ] Bozuk JSON, 161 karakterlik SMS, bilinmeyen değişken ve `{{first_name}}'e` bir kez düzelttirilir, yine geçmezse kaydedilmez
 - [ ] Mock LLM şehri kelimenin içinden yakalamaz: "avantajlı", "unutulmuş", "çağrı" Van, Muş ve Ağrı sayılmaz; "Van'daki" doğru bulunur
 - [ ] Mock'ta "gençler" 18-25 olur ve bu aralık `sozluk.md`'dekiyle aynıdır; brief yaş veriyorsa brief'teki yaş kullanılır
-- [ ] Mock'ta "Ankara hariç" Ankara'yı seçmez: kural kaydedilmez, pazarlamacıya sorulur. "VIP", "harcama" ve "sık" da böyledir; ekli halleri ("dışındaki", "VIP'lere") de durdurur, başka kelimenin içinde geçince ("sıkıcı olmasın") durdurmaz
+- [ ] Mock'ta "Ankara hariç", "Ankara dışındaki" ve "İstanbul ve Ankara hariç" `not_in` olur
+- [ ] Mock "kadınlar hariç", "VIP", "harcama" ve "sık" gelince durur: kural kaydedilmez, pazarlamacıya sorulur; ekli halleri ("VIP'lere") de durdurur, başka kelimenin içinde geçince ("sıkıcı olmasın") durdurmaz
 - [ ] Mock durunca cevapta takıldığı kelime ve ne yapılabileceği yazar
 - [ ] Mock'ta "İstanbul veya Ankara" iki şehri seçer, "İstanbul'da olan veya alışveriş yapmayan" sorulur
 - [ ] Mock tanımadığı ama riskli listede olmayan kelimede ("İstanbul'daki öğrenciler") devam eder ve cevap mock uyarısını taşır; case'in örnek brief'i sorusuz geçer
@@ -158,7 +160,6 @@ Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 - **Adım 7:** Brief ve kural birlikte kaydedildiği için ilk brief'te, kural çıkana kadar kampanya satırı yoktur. Üretim kilidi o satırda durduğundan çift tıklama iki taslak açabilir. Bu nasıl önlenecek?
 - **Adım 7, test ajanının açık soruları** (karar değil, konuşulacak):
   - Üretim isteği de görülen sürümü taşısın mı? Yoksa eski bir sekme, diğerinde elle yapılan düzenlemeyi silebilir.
-- **Adım 7:** "Ankara hariç" şimdilik desteklenmiyor. Şehir koşuluna `not_in` eklensin mi?
-- **Adım 9:** Eval'e sözlüğü ölçen brief'ler: "gençler", yaşı yazılmış gençler, "Ankara hariç", "sık alışveriş yapanlar", ruj kampanyası (cinsiyet eklenmemeli).
+- **Adım 9:** Eval'e sözlüğü ölçen brief'ler: "gençler", yaşı yazılmış gençler, "yalnızca Ankara" ve "Ankara hariç" çifti, "kadınlar hariç" (sorulmalı), "sık alışveriş yapanlar", ruj kampanyası (cinsiyet eklenmemeli).
 - **Adım 7:** Pazarlamacı metni baştan ürettirmek yerine "şu kısmı değiştir" diyebilsin (Alper'in fikri). Claude'a mevcut metin ve istek gider. Konuşulacak: Claude başka yeri de değiştirirse bunu nasıl göstereceğiz, istekte yazan yeni indirim oranı kontrolden nasıl geçecek?
 - **Adım 8:** `/metrics` JSON mu, Prometheus biçimi mi?

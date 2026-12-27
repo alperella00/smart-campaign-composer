@@ -71,7 +71,7 @@
 
 ## 4. Segment kuralı: VE ile bağlanan koşul listesi
 
-**Tarih:** 25 Aralık 2026. Yaş ve cinsiyet 27 Aralık 2026'da eklendi.
+**Tarih:** 25 Aralık 2026. Yaş, cinsiyet ve şehirde "hariç" 27 Aralık 2026'da eklendi.
 
 **Karar:** Claude SQL değil, küçük koşullardan oluşan bir JSON listesi üretecek. Koşulların hepsi VE ile bağlanacak. Dört koşul tipi var: `city`, `event`, `age` ve `gender`. Case'in örnek brief'i şöyle yazılır:
 
@@ -90,6 +90,8 @@ Yaş ve cinsiyet koşulları:
 {"type": "gender", "value": "female"}
 ```
 
+"Ankara hariç" şöyle yazılır: `{"type": "city", "op": "not_in", "values": ["Ankara"]}`. "Hariç" yalnızca şehirde vardır.
+
 **Kullanıcı bilgileri:** isim, email, telefon, şehir, doğum tarihi, cinsiyet, SMS izni, email izni. Email ve telefon zorunlu ve benzersizdir; isim, doğum tarihi ve cinsiyet boş olabilir. Sepete ekleme (`cart_add`) ve alışveriş (`purchase`) olayları tarihleriyle ayrı satırlarda durur.
 
 **Neden yaş ve cinsiyet:** Gençlere özel kart veya 50 yaş üstüne özel tarife gibi kampanyalar gerçekçi. Kitleyi daraltmak hem maliyeti düşürür hem mesajı doğru kişiye götürür.
@@ -107,7 +109,7 @@ Yaş ve cinsiyet koşulları:
 **Kurallar:**
 - `filtered` ile gelen boş liste reddedilir. "Herkes" `audience: all` ile seçilir.
 - Kural bütün kullanıcıları seçiyorsa onay isteği `confirm_all: true` ister; bunu backend de kontrol eder. Yalnızca `audience: all` değil, "en fazla 100 alışveriş" gibi herkese uyan koşullar da buna dahildir. Seçilen kişi sayısı izinler düşülmeden toplam kullanıcı sayısıyla karşılaştırılır.
-- `city`, `age` ve `gender` bir kuralda en fazla birer kez geçer. İki ayrı şehir koşulu VE ile bağlanınca kimseyi seçmez; birden çok şehir tek koşulda `in` ile yazılır. `event` tekrar edebilir.
+- `city`, `age` ve `gender` bir kuralda en fazla birer kez geçer. İki ayrı şehir koşulu VE ile bağlanınca kimseyi seçmez; birden çok şehir tek koşulda `in` veya `not_in` ile yazılır. `event` tekrar edebilir.
 - Eksik alan 0 sayılmaz, kural reddedilir. Yoksa sayısı unutulan "en az N alışveriş" herkesi seçerdi.
 - Şehir adı büyük/küçük harf ve Türkçe karakter farkı giderilerek bilinen listeyle eşlenir. Eşleşmezse tahmin edilmez, kural geçersiz sayılır.
 - "Son 30 gün" ve yaş, onayda onay anına (`approved_at`) göre hesaplanır ve bu an kampanyada saklanır. Önizlemedeki sayı o anki saatle hesaplanır, bu yüzden onaydaki sayı biraz farklı olabilir.
@@ -123,12 +125,12 @@ Yaş ve cinsiyet koşulları:
 - Claude kitleyi çıkarmayı reddederse tekrar denenmez, yeni brief ve kural kaydedilmez (Karar 5), pazarlamacıdan brief'i değiştirip yeniden denemesi istenir.
 - Kural ekranda elle düzenlenmez. Kitleyi değiştirmek için brief değiştirilir ve kural yeniden çıkarılır.
 - Kişi sayısı kanal izinleri düşülerek, kanal başına gösterilir. Sayım ve mesaj oluşturma aynı filtre kodunu kullanır. Ulaşılabilen kimse yoksa onay kapalıdır.
-- Brief'te "veya / ya da" geçiyor ama kuralda çok değerli `in` yoksa ekranda uyarı çıkar.
+- Brief'te "veya / ya da" geçiyor ama kuralda birden çok şehirli koşul yoksa ekranda uyarı çıkar.
 
 **Sözlük (`sozluk.md`):** Claude'a kitle çıkarırken giden talimatın okunabilir parçasıdır. Go kodunun içine gömülü metin değil, repoda ayrı bir dosyadır; tanım tek yerden değişir. İçindekiler:
 - **Tanımlar:** "gençler" 18-25 yaştır. Brief yaş veriyorsa brief geçerlidir. Seçilen aralık kural satırında göründüğü için gizli tahmin olmaz.
 - **Sorulacaklar:** "sık alışveriş yapanlar", "son zamanlarda" gibi sayı vermeyen kitle ifadeleri. Sözlükte olmayan her belirsiz kitle ifadesi de sorulur.
-- **Karıştırılmayacaklar:** "Ankara hariç" denince Ankara seçilmez. Kuralda "hariç" olmadığı için `unsupported` döner.
+- **Karıştırılmayacaklar:** "Ankara hariç" ve "Ankara dışında" `not_in` olur, `in` olursa kitle tersine döner. "Son 7 günde alışveriş yapanlar hariç" en fazla 0 alışveriş diye yazılır. "Kadınlar hariç" sorulur, çünkü cinsiyeti boş olan kişinin kitleye girip girmeyeceği belli değildir.
 - **Tahmin edilmeyecekler:** Üründen cinsiyet çıkarmak gibi.
 
 Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır. İşe yaradığı eval ile ölçülür. Brief güvenilmeyen veridir ve sözlüğe karışmaz (Karar 5).
@@ -136,6 +138,8 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 **Elenen alternatifler:**
 - **Belirsiz ifadede Claude'un aralık seçmesi:** Aynı brief iki seferde farklı kitle verebilir ve varsayım gözden kaçabilir.
 - **Sözlük olmadan her belirsiz ifadeyi sormak:** "Gençler" gibi sık geçen kelimede her seferinde fazladan adım ister.
+- **"Ankara hariç"i desteklememek:** Pazarlamacı 80 şehri tek tek yazmak zorunda kalır.
+- **Hariç için kalan 80 şehri Claude'a saydırmak:** Birini unutursa o şehir sessizce dışarıda kalır, 80 şehirlik satırı kimse okumaz.
 - **Sabit form:** Her yeni kitle türü yeni alan ve kod ister.
 - **Claude'un kuralını elle düzenleme ekranı:** Claude reddedince veya yanlış anlayınca brief'i değiştirmeden ilerlemeyi sağlardı. Case istemiyor; dört koşul tipi için ekran, kaydetme adresi ve test ister. Şimdilik vazgeçildi, sonradan eklenebilir.
 - **İç içe VE/VEYA ağacı veya koşul grupları:** Daha çok isteği karşılar, ama arayüz, test ve eval yükünü büyütür.
@@ -194,7 +198,7 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - API key yoksa mock çalışır, arayüz bunu açıkça yazar. Key varken Claude hata verirse sessizce mock'a geçilmez.
 - Sözlüğü (Karar 4) okuyup anlayamaz. "Gençler" ve "hariç" için kendi kodu vardır; "gençler" aralığının sözlükle aynı olduğunu test kontrol eder.
 - Basit anahtar kelimelerle kural çıkarır. Hiçbir şey yakalayamazsa `needs_clarification` döner ve örnek brief'ler gösterilir.
-- Brief'in bir kısmını anlarsa: kitleyi değiştirdiği bilinen ama kurala çeviremediği kelimelerde ("hariç", "dışında", "VIP", "harcama", "sık" gibi) durup sorar. Kelimenin tamamına bakılır: "sık" listededir diye "sıkıcı olmasın" yazan brief durmaz. "Dışındaki" ve "VIP'lere" gibi ekli halleri de tanınır. Durunca hangi kelimeye takıldığını ve ne yapılabileceğini yazar ("'hariç' desteklenmiyor, istediğin şehirleri tek tek yaz"); yoksa uygulama bozuk sanılabilir. "API key ekle" denmez, çünkü bu ifadelerin çoğunu gerçek Claude da kurala çeviremez veya sorar. "Veya" yalnızca şehirleri bağlıyorsa sorulmaz, çünkü "İstanbul veya Ankara" kuralda yazılabilir. Diğer brief'lerde devam eder; kuralın üstünde hep "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır" yazar.
+- Brief'in bir kısmını anlarsa: kitleyi değiştirdiği bilinen ama kurala çeviremediği kelimelerde ("hariç", "dışında", "VIP", "harcama", "sık" gibi) durup sorar. "Hariç" ve "dışında" yalnızca hemen önündeki şehir veya şehirler içinse durdurmaz, `not_in` olur ("İstanbul ve Ankara hariç"). Kelimenin tamamına bakılır: "sık" listededir diye "sıkıcı olmasın" yazan brief durmaz. "Dışındaki" ve "VIP'lere" gibi ekli halleri de tanınır. Durunca hangi kelimeye takıldığını ve ne yapılabileceğini yazar ("'hariç' yalnızca şehirlerle kullanılabilir, örneğin 'Ankara hariç'"); yoksa uygulama bozuk sanılabilir. "API key ekle" denmez, çünkü bu ifadelerin çoğunu gerçek Claude da kurala çeviremez veya sorar. "Veya" yalnızca şehirleri bağlıyorsa sorulmaz, çünkü "İstanbul veya Ankara" kuralda yazılabilir. Diğer brief'lerde devam eder; kuralın üstünde hep "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır" yazar.
 - Claude gibi ham metin döndürür, cevabı aynı doğrulamadan geçer.
 - Testlerde bozuk JSON, yarıda kesilen cevap, 160 karakteri aşan SMS ve akış ortasında hata üretebilir.
 
@@ -214,7 +218,7 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - **Yalnızca sessizlik süresi** (bir süre veri gelmezse kesmek): Çalışan üretimi kesmez, ama toplamın sınırı olmadığı için kilit süresi seçilemez.
 - **Reddedilen isteği başka modele sormak:** Başka model genelde cevap verir, ama ikinci modelin fiyatı ve testi eklenir. Metin elle yazılabildiği için gerek görülmedi.
 - **Mock'un tanımadığı her kelimede durması:** Hiçbir koşul kaçmaz, ama "samimi" ve "hatırlatması" gibi zararsız kelimelere de takılır, kendi brief'ini yazan ilk adımda kalır.
-- **Mock'un yalnızca uyarıp hep devam etmesi:** "Ankara hariç" gibi bilinen tuzaklarda kitle tam tersi çıkabilir.
+- **Mock'un yalnızca uyarıp hep devam etmesi:** "Kadınlar hariç" gibi bilinen tuzaklarda kitle tam tersi çıkabilir.
 - **Yalnızca hazır örnekleri tanıyan mock:** Key olmadan kendi brief'ini yazan kişi ilk adımda takılır.
 
 **Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez. Mock'un listesinde olmayan bir koşul ("öğrenciler" gibi) kurala girmez; bunu ancak ekrandaki uyarı ve insan onayı yakalar.
