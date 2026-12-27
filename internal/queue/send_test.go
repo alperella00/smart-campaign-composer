@@ -16,7 +16,7 @@ func inTime() queue.Slot { return queue.Slot{At: time.Now().Add(time.Hour)} }
 
 func start(t *testing.T, db *pgxpool.Pool, m queue.Message, slot queue.Slot) queue.Verdict {
 	t.Helper()
-	v, _, err := queue.Start(t.Context(), db, m, slot, "worker-1")
+	v, err := queue.Start(t.Context(), db, m, slot, "worker-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestStartOpensAttemptAndRenewsLease(t *testing.T) {
 		t.Fatalf("deneme satırı: %s", got)
 	}
 	// Aynı alışla ikinci istek atılamaz.
-	if v, _, err := queue.Start(t.Context(), a, m, inTime(), "worker-1"); err == nil {
+	if v, err := queue.Start(t.Context(), a, m, inTime(), "worker-1"); err == nil {
 		t.Fatalf("aynı alış ikinci kez başladı: %s", v)
 	}
 }

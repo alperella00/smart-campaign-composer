@@ -33,16 +33,24 @@ func Begin(ctx context.Context, db *pgxpool.Pool, m Message, worker string) (Ver
 		if err != nil {
 			return "", err
 		}
-		if err := backoff.Sleep(ctx, slot.Wait-ahead); err != nil {
+		// Sıranın kendi saatimizdeki karşılığı. Cevap yolda geciktiyse gerçeğinden o kadar
+		// sonradır, hiç önce değildir: istek erken çıkmaz.
+		at := time.Now().Add(slot.Wait)
+		if err := backoff.Sleep(ctx, time.Until(at)-ahead); err != nil {
 			return "", err
 		}
-		v, early, err := startOnce(ctx, db, m, slot, worker)
+		v, err := startOnce(ctx, db, m, slot, worker)
 		switch {
 		case err != nil:
 			return "", err
+		case v == Send && time.Since(at) > maxLate:
+			// Kontrol geçti ama cevabı geç geldi. Bu sırayla çıkmak hız sınırını bozardı.
+			if err := cancelAttempt(ctx, db, m); err != nil {
+				return "", err
+			}
 		case v == Send:
-			// Deneme satırı açıldı: kapanış sinyali gelse de artık istek atılacak.
-			return Send, backoff.Sleep(context.WithoutCancel(ctx), early)
+			// Deneme satırı açık: kapanış sinyali gelse de artık istek atılacak.
+			return Send, backoff.Sleep(context.WithoutCancel(ctx), time.Until(at))
 		case v != Late:
 			return v, nil
 		}
@@ -58,11 +66,21 @@ func reserveOnce(ctx context.Context, db *pgxpool.Pool, channel string, ahead ti
 
 // startOnce, kapanış sinyaliyle yarıda kesilmez. Kesilseydi deneme satırının açılıp açılmadığı
 // bilinmezdi ve hiç gitmemiş mesaj "belirsiz" görünürdü.
-func startOnce(ctx context.Context, db *pgxpool.Pool, m Message, slot Slot, worker string) (Verdict, time.Duration, error) {
+func startOnce(ctx context.Context, db *pgxpool.Pool, m Message, slot Slot, worker string) (Verdict, error) {
 	if ctx.Err() != nil {
-		return "", 0, ctx.Err()
+		return "", ctx.Err()
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), queryTimeout)
 	defer cancel()
 	return Start(ctx, db, m, slot, worker)
+}
+
+// cancelAttempt, isteği hiç atılmamış denemenin satırını siler. Kapanış sinyaliyle kesilmez;
+// satır kalsaydı hiç gitmemiş mesaj "belirsiz" görünürdü.
+func cancelAttempt(ctx context.Context, db *pgxpool.Pool, m Message) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), queryTimeout)
+	defer cancel()
+	_, err := db.Exec(ctx, "DELETE FROM message_attempts WHERE message_id = $1 AND claim_no = $2 AND outcome IS NULL",
+		m.ID, m.ClaimNo)
+	return err
 }

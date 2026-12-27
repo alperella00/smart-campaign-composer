@@ -188,6 +188,8 @@ Yaş ve cinsiyet koşulları:
 
 **Geçmiş sıra:** Sırasının üstünden 25 ms'den fazla geçen mesaj o sırayı kullanmaz, yenisini alır. Yoksa takılıp açılan bir worker birikmiş sıraları birden gönderir. 95/sn hızda 101. istek ilkinden yaklaşık 1053 ms sonra çıkar, yani toplam pay 53 ms'dir: 25 ms bizim gecikmemize, 28 ms ağa kalır. Değer ölçülüp gerekirse değiştirilecek.
 
+**Geç gelen kontrol cevabı:** Son kontrol sırasında geçer ama cevabı gecikirse istek yine geç çıkar. Gerçek diskte ölçtük: cevaplar bir ara 155 ms'ye kadar gecikti, 24 istek birlikte çıktı, en yoğun saniyede 101 istek oldu ve 5.000 mesajda 5 ve 2 `account` 429'u geldi. Bu yüzden sıranın yerel saati, sıra alma cevabı gelince bir kez hesaplanır; hem bekleme hem 25 ms sınırı buna göredir. Cevap geç geldiyse istek atılmaz, deneme satırı silinir ve yeni sıra alınır. Silme kapanış sinyaliyle kesilmez, yoksa hiç gitmemiş mesaj "belirsiz" görünürdü. Sonuç: 15.000 mesajda 429 sayısı 0, en yoğun saniye 98, hız yine 190/sn.
+
 **Yavaş veritabanı:** Son kontrol 25 ms'den uzun sürüyorsa yeni sıra almak tek başına yetmez: mesaj her seferinde aynı kadar geç kalır ve 15 dakika sonra hiç denenmeden `failed` olurdu. Bu yüzden her geç kalışta sıra daha ileriden alınır (50, 100, 200 ms diye artar, en fazla 1 saniye) ve son kontrol o kadar erken başlar. İstek yine sırasını bekler, erken gitmez. Kuyruk zaten daha ilerideyse pay eklenmez.
 - **Bedeli:** Veritabanı yavaşken son izin kontrolü istekten en fazla 1 saniye önce yapılmış olabilir. Pay her mesajda sıfırdan başladığı için her mesaj en az bir sırayı boşa harcar ve gönderim yavaşlar; bu loga yazılır. Sorgular 1 saniyeden de uzun sürerse mesaj yine gönderilemez.
 
@@ -195,9 +197,12 @@ Yaş ve cinsiyet koşulları:
 - **Worker başına sabit pay:** Worker sayısı değişince toplam yanlış olur.
 - **Kanal başına tek gönderici:** Worker eklemek hızlandırmaz, çökünce devir mantığı gerekir.
 - **Sırayı yalnızca ileriden almak:** Kontrol yine sıra gelince başlarsa aynı kadar geç kalır. 30 ms gecikmeyle denendi, mesaj gönderilemedi.
+- **Hızı 95'ten 85'e indirmek:** Gönderimi hep %10 yavaşlatır ve sorunu gizler; daha uzun takılmada sınır yine aşılır.
+- **429'ları olduğu gibi bırakmak:** Mesaj kaybolmaz, ama saniyede en fazla 100 kuralı bozulur ve her seferinde kanal durur.
+- **Kontrol cevabından sonra sıraya kalan süre kadar beklemek:** Cevabın gecikmesi süreye eklenir, istek o kadar geç çıkar.
 - **Geçmiş sıra için 50 ms:** 53 ms'lik payın neredeyse hepsini bizim gecikmemize verir, ağa 3 ms bırakır.
 
-**Sınır:** Garanti yer ayırma anı içindir. Ağ gecikmesi istekleri provider'a varışta sıkıştırabilir; pay bu riski azaltır, sıfırlamaz.
+**Sınır:** Garanti yer ayırma anı içindir. Ağ gecikmesi istekleri provider'a varışta sıkıştırabilir; pay bu riski azaltır, sıfırlamaz. Sıra alma cevabı da gecikirse yerel saat o kadar geride kalır; ilk turda iki gecikme üst üste gelirse istek sırasından en fazla 50 ms sonra çıkabilir.
 
 ### Retry: süre sınırıyla artan aralık
 

@@ -56,10 +56,10 @@ const (
 
 // Start, sahipliği, izni, 15 dakikayı, kanalın durup durmadığını ve sıranın geçip geçmediğini
 // birlikte kontrol eder. Hepsi tutuyorsa aynı sorguda deneme satırını açar ve sahipliği yeniler.
-// Send dışındaki sonuçlarda hiçbir şey yazılmaz ve istek atılmamalıdır. early, sıraya kalan
-// süredir: istek o kadar beklemeden atılmaz.
-func Start(ctx context.Context, db *pgxpool.Pool, m Message, slot Slot, worker string) (v Verdict, early time.Duration, err error) {
-	err = db.QueryRow(ctx, `
+// Send dışındaki sonuçlarda hiçbir şey yazılmaz ve istek atılmamalıdır.
+func Start(ctx context.Context, db *pgxpool.Pool, m Message, slot Slot, worker string) (Verdict, error) {
+	var v Verdict
+	err := db.QueryRow(ctx, `
 		WITH checked AS (
 			SELECT m.id, m.claim_no, CASE
 				WHEN NOT CASE m.channel WHEN 'sms' THEN u.sms_consent ELSE u.email_consent END THEN 'no_consent'
@@ -77,12 +77,12 @@ func Start(ctx context.Context, db *pgxpool.Pool, m Message, slot Slot, worker s
 			INSERT INTO message_attempts (message_id, claim_no, worker)
 			SELECT id, claim_no, $6 FROM checked WHERE verdict = 'send'
 		)
-		SELECT verdict, greatest($3::timestamptz - clock_timestamp(), '0') FROM checked`,
-		m.ID, m.ClaimNo, slot.At, maxLate, lease, worker, maxAge).Scan(&v, &early)
+		SELECT verdict FROM checked`,
+		m.ID, m.ClaimNo, slot.At, maxLate, lease, worker, maxAge).Scan(&v)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Lost, 0, nil
+		return Lost, nil
 	}
-	return v, early, err
+	return v, err
 }
 
 // Release, isteği atılmamış mesajı kuyruğa geri bırakır (kanal durdu ya da worker kapanıyor).

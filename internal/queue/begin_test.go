@@ -109,3 +109,72 @@ func TestBeginStopsWhileWaiting(t *testing.T) {
 		t.Errorf("%d deneme satırı açıldı", got)
 	}
 }
+
+// afterCheck, son kontrol deneme satırını açınca çağrılır; cevap dönen süre kadar gecikir.
+func afterCheck(db *pgxpool.Pool, delay func() time.Duration) func() time.Duration {
+	return func() time.Duration {
+		var open bool
+		err := db.QueryRow(context.Background(), "SELECT EXISTS (SELECT FROM message_attempts WHERE outcome IS NULL)").Scan(&open)
+		if err != nil || !open {
+			return 0
+		}
+		return delay()
+	}
+}
+
+// Son kontrol geçer ama cevabı takılır. İstek geçmiş sırayla çıkarsa, aynı anda takılanlar
+// birlikte çıkar ve hız sınırı aşılır.
+func TestLateCheckAnswerDoesNotDelayTheRequest(t *testing.T) {
+	var once atomic.Bool
+	for name, delay := range map[string]func() time.Duration{
+		"bir kez 200 ms": func() time.Duration {
+			if once.CompareAndSwap(false, true) {
+				return 200 * time.Millisecond
+			}
+			return 0
+		},
+		// Sıra ileriden alındıkça cevap yetişir; istek yine tam sırasında çıkmalı.
+		"her seferinde 100 ms": func() time.Duration { return 100 * time.Millisecond },
+	} {
+		t.Run(name, func(t *testing.T) {
+			db, _ := setup(t, 1)
+			slow := slowly(t, db, afterCheck(db, delay))
+			m := claim(t, slow, "sms")
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			if v, err := queue.Begin(ctx, slow, m, "worker-1"); err != nil || v != queue.Send {
+				t.Fatalf("sonuç %q, hata %v", v, err)
+			}
+			late := scan[time.Duration](t, db, `SELECT clock_timestamp() - (next_slot_at - interval '1 second' / 95)
+				FROM channels WHERE name = 'sms'`)
+			if late < 0 || late > 25*time.Millisecond {
+				t.Errorf("istek sırasından %s sonra çıkacaktı", late)
+			}
+			if got := attempts(t, db); got != 1 {
+				t.Errorf("%d deneme satırı", got)
+			}
+			t.Logf("sırasından %s sonra", late)
+		})
+	}
+}
+
+// Kapanış sinyali, geç kalan denemenin satırı silinirken gelir. Satır kalsaydı hiç gitmemiş
+// mesaj "belirsiz" görünürdü.
+func TestShutdownRemovesUnsentAttempt(t *testing.T) {
+	db, _ := setup(t, 1)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	slow := slowly(t, db, afterCheck(db, func() time.Duration {
+		cancel()
+		return 200 * time.Millisecond
+	}))
+	m := claim(t, slow, "sms")
+	if v, err := queue.Begin(ctx, slow, m, "worker-1"); !errors.Is(err, context.Canceled) || v == queue.Send {
+		t.Fatalf("sonuç %q, hata %v", v, err)
+	}
+	if got := attempts(t, db); got != 0 {
+		t.Errorf("%d deneme satırı kaldı", got)
+	}
+	release(t, db, m)
+	expectMessage(t, db, m.ID, "queued -")
+}

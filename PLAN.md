@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları (Karar 3, 6, 7) ve test listesi onaylandı. Biten parçalar (`internal/queue`): gönderim tabloları, mesajı kuyruktan alma, hız sınırı sırası, göndermeden önceki son kontrol, kuyruğa geri bırakma, sonucu yazma (durum, tekrar zamanı, kanalı durdurma, kampanyanın bitişi). HTTP isteği ve cevabın yorumlanması `internal/provider`'da. `Begin` sıra alma, bekleme ve son kontrolü birleştirir. Hepsini birleştiren worker döngüsü `internal/worker`'da, gerçek imajla çalışıyor. Açık sorun: gerçek diskte normal hızda birkaç `account` 429'u çıkıyor; son kontrolün cevabı geç gelince istek sırasını geçmiş oluyor. Çözümü konuşuluyor. Sonra: Adım 6'da açık kalan uçtan uca testler.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları (Karar 3, 6, 7) ve test listesi onaylandı. Biten parçalar (`internal/queue`): gönderim tabloları, mesajı kuyruktan alma, hız sınırı sırası, göndermeden önceki son kontrol, kuyruğa geri bırakma, sonucu yazma (durum, tekrar zamanı, kanalı durdurma, kampanyanın bitişi). HTTP isteği ve cevabın yorumlanması `internal/provider`'da. `Begin` sıra alma, bekleme ve son kontrolü birleştirir. Hepsini birleştiren worker döngüsü `internal/worker`'da, gerçek imajla çalışıyor. Sırada: Adım 6'da açık kalan uçtan uca testler.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -65,7 +65,7 @@ Kampanya ve mesaj tabloları, düzenleme ve onay adresleri (Karar 7, 8, 16). Bri
 
 ### 6. Worker
 Sahiplik, hız sınırı, retry, izin (Karar 3, 6, 7). Bekleme süreleri worker'a parametre verilir. Testler gerçek dakikaları beklemez: başlangıç zamanı ve sahiplik süresi veritabanında geriye yazılır.
-- [ ] İki worker'da çift gönderim yok, herhangi bir 1 saniyede kanal başına en fazla 100 istek (mock'ta `account` 429'u 0). Her isteğin `content_hash`'i kendi `messages` satırıyla eşleşir: doğru kişiye doğru metin gider, email konusu dahil
+- [x] İki worker'da çift gönderim yok, herhangi bir 1 saniyede kanal başına en fazla 100 istek (mock'ta `account` 429'u 0). Her isteğin `content_hash`'i kendi `messages` satırıyla eşleşir: doğru kişiye doğru metin gider, email konusu dahil
 - [x] Hız sınırında saat kilitten sonra okunur: kanal satırı 300 ms kilitlenir, bekleyen 20 isteğin sırası kilit açılmadan önceye düşmez ve üst üste binmez
 - [ ] Kabul edip kopan mesaj tek kabulle `sent` olur. Kopma daha önce kullanılmış bir bağlantıda olur ve mock'taki istek sayısı deneme satırı sayısına eşittir (Go'nun gizli tekrarını yakalar)
 - [ ] Göndermeden önce veya gönderip yazamadan duran worker'ın işi devralınır, tek kabul olur. Eski worker uyanınca istek atmaz, mesajın durumunu değiştirmez, geç cevabı kendi deneme satırına yazılır. Mesajı aynı worker ikinci kez alsa da böyledir (geç cevap yenisinden farklı olmalı, yoksa hata görünmez)
@@ -80,6 +80,8 @@ Sahiplik, hız sınırı, retry, izin (Karar 3, 6, 7). Bekleme süreleri worker'
 - [x] Tek mesajdaki panic yalnızca o mesajı etkiler; istek yoldayken veritabanı koparsa sonuç yine yazılır, mesaj ikinci kez gönderilmez
 - [x] Karar 6'daki her HTTP kodu doğru sonucu verir, 3xx izlenmez (birim testi)
 - [x] Sırasının üstünden 25 ms'den fazla geçen mesaj o sırayla gönderilmez, yenisini alır
+- [x] Son kontrolün cevabı bir kez 200 ms veya her seferinde 100 ms gecikse de istek sırasından en fazla 25 ms sonra çıkar. O sırada kapanış gelirse deneme satırı silinir, mesaj kuyruğa döner
+- [x] Gerçek imaj ve diskte 15.000 mesaj: `account` 429'u 0, hız 190/sn, istek sayısı deneme satırı sayısına eşit
 - [x] Veritabanı 30 ms ve 150 ms gecikmeliyken tek kalan mesaj gönderilebilir, istek sırasından önce çıkmaz
 - [x] Kısa duraklama uzunu kısaltmaz; sahipliğini kaybetmiş worker'a geç gelen `account` 429'u da kanalı durdurur
 - [x] Bütün mesajlar bitince kampanya `completed` olur; iki worker son iki mesajı aynı anda bitirse de (50 kampanya, birer SMS ve email)
