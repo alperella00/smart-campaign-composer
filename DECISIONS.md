@@ -669,3 +669,25 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - **Kanallarda oran farklıysa onayı durdurmak:** "SMS'e özel %40" gibi bilerek yapılan kampanya ve "%30, üyelere ek %10" yazan email takılırdı.
 - **Bir kanaldaki oranı diğerine de yazmak:** Pazarlamacının dokunmadığı metin değişirdi.
 - **Farklı indirimi insana da yasaklamak:** Pazarlamacı kendi kampanyasının oranını değiştiremezdi.
+
+## 17. `/metrics`: Prometheus biçimi, kütüphanesiz
+
+**Tarih:** 28 Aralık 2026
+
+**Karar:** `api`, `/metrics` adresinde sistemin sayılarını Prometheus'un metin biçiminde verir. Biçim elle yazılır. Prometheus kurulmaz.
+
+**Neden:** Bu adı gören geliştirici ve izleme aracı bu biçimi bekler. Sayıların çoğu veritabanından geldiği için iki worker'ın toplamı kendiliğinden doğrudur. Pazarlamacının ekranı bunu kullanmaz, tek kampanyayı kendi JSON adresinden okur.
+
+**Kurallar:**
+- `_total` sayaçları hiç azalmaz, çünkü Prometheus azalan sayacı yeniden başlamış sanır. Açık deneme satırı silinebildiği için (Karar 3) yalnızca sonucu yazılmış denemeler sayılır. Çöken worker'ın sonucu hiç yazılmayan denemesi bu sayaçlara girmez.
+- Tekrar deneme, bir mesajın ilk biten denemesinden sonrakilerdir. `claim_no`'ya bakılmaz: kanal durduğu için bırakılıp yeniden alınan mesajın ilk isteği tekrar değildir.
+- Hız, son 10 saniyede başlayan bütün isteklerden hesaplanır; 429 alan ve cevabı beklenen istekler de girer, çünkü provider'ın sınırı hepsini sayar.
+- Bütün sayılar veritabanının aynı anından okunur. Veritabanı okunamazsa 503 döner, 0 veya yarım sayfa yazılmaz.
+- Hiç mesajı olmayan kanal ve durum 0 olarak yazılır. Etiketler yalnızca `channel`, `status` ve `code`'dur; cevap gelmeyen denemenin kodu `none`'dır.
+- En eski mesajın yaşı `queued` ve `retry_wait` mesajlarda `created_at`'ten sayılır.
+- Claude sayacının birimi bir iştir: bir kitle veya bir kanal metni, tekrarları ve düzeltmesiyle birlikte. `ok` ilk cevap, `corrected` ikinci istekle düzeldi, `invalid` düzelmedi, `error` ret, yarıda kalma veya ulaşılamama. Tarayıcının vazgeçmesi ve mock sayılmaz. Bu sayaç `api`'nin hafızasındadır, yeniden başlayınca sıfırlanır.
+
+**Elenen alternatifler:**
+- **JSON:** Okuması ve testi kolay, ama izleme araçları doğrudan okuyamaz.
+- **İkisi birden:** Aynı sayılar için iki çıktı ve iki test.
+- **Prometheus kütüphanesi:** Process'in kendi saydığı sayılar için uygundur. Bizimkiler sorgudan geliyor, bağımlılık kazancından büyük.
