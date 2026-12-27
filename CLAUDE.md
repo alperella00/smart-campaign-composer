@@ -39,7 +39,7 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `internal/api`: tarayıcının konuştuğu HTTP adresleri
 - `internal/audience`: kitle kuralını doğrular, SQL'e çevirir, kanal başına kişi sayar
 - `internal/campaign`: taslağı düzenler, metni kontrol edip doldurur, onayda mesajları yazar
-- `internal/queue`: gönderilecek mesajı kuyruktan alır, sahipliğini başlatır
+- `internal/queue`: mesajı kuyruktan alır, hız sınırından yer ayırır, göndermeden önceki son kontrolü yapar, gönderilmeyeni geri bırakır
 - `internal/city`: 81 il, nüfusları ve yazım farkını gideren arama
 - `internal/seed`: 5.000 sahte kullanıcı ve alışveriş geçmişi
 - `internal/dbtest`: testlerin ortak veritabanı yardımcıları (boş şema, kesinti taklidi)
