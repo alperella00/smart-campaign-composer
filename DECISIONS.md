@@ -180,6 +180,14 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 
 **Neden birlikte:** Ayrı kaydedilseydi ekranda "son 7 gün" diyen brief'in altında hâlâ 30 günlük kural durabilirdi. Pazarlamacı 7 günlük kitleyi onayladığını sanır, mesaj 30 günlük kitleye giderdi ve gönderilen mesaj geri alınamaz. Metin de brief'e bağlıdır: indirim %20'den %30'a çıkınca kitle aynı kalır, ama eski metin yanlış oranı söyler.
 
+**Üretim isteği sürüm taşır:** "Yeniden üret", "Ne değişsin?" ve brief değiştirme istekleri, onay ve düzenleme gibi (Karar 7) pazarlamacının gördüğü sürümü taşır. Yoksa eski kalmış bir sekme, diğerinde elle düzeltilen metni görmeden silebilirdi.
+- **Başlarken:** Sürüm, taslak durumu ve kilidin boş olması tek sorguda kontrol edilir ve kilit o sorguda alınır. Biri tutmuyorsa Claude'a istek gitmez. Neden ayrı ayrı söylenir: üretim sürerken gelen istek "sürüm eski" değil, "Metin üretiliyor, bitmesini bekleyin" cevabını alır. Yoksa pazarlamacı boşuna yenilerdi. Düzenleme ve onay için de aynıdır.
+- **Kaydederken:** Kilidin hâlâ bu üretimde olmasına, sürümün başlangıçtakiyle aynı olmasına ve kampanyanın taslak olmasına birlikte bakılır. Kilidin süresi dolduysa her biri ayrı durumu yakalar: kilit yeni başlayan üretimi, sürüm arada yapılan düzenlemeyi, durum arada verilen onayı. Süre dolmuş ama arada kimse bir şey yapmamışsa metin kaydedilir, çünkü ezilecek bir şey yoktur.
+- Kilidi almak sürümü artırmaz, yalnızca kaydedilen değişiklik artırır. Yoksa başarısız üretimden sonra ekrandaki sürüm boşuna eskirdi.
+- "Bitti" olayı ve başarılı brief değiştirmenin cevabı yeni sürümü taşır, aynı sekme sayfayı yenilemeden devam eder.
+- Sürüm eskiyse ekranda "Kampanya siz bakarken değişti, güncel halini görün" yazar ve "Yenile" düğmesi çıkar. "Başka sekmede değişti" denmez: "bitti" olayı bağlantı koptuğu için ulaşmadıysa değiştiren aynı sekmedir. Düğme sayfayı değil yalnızca kampanyayı yeniden yükler; "Ne değişsin?" kutusundaki istek ve yazılan brief silinmez. Kutudaki brief kayıtlı olandan farklıysa "kaydedilmedi" yazısı ve kapalı onay butonu yenilemeden sonra da sürer; sürüm artık güncel olduğu için backend bunu yakalayamaz.
+- Bedeli: Sürüm bütün kampanyanındır. Diğer sekmede yalnızca email değişse de SMS üretimi reddedilir, bir kez yenilemek gerekir.
+
 **İçerik kontrolü (backend):** Karakter sınırları, bilinmeyen `{{değişken}}`, brief'te olmayan link ve brief'tekiyle uyuşmayan indirim oranı. Claude'un metninde hepsi hatadır ("Ne değişsin?" kutusunda oran ve link için istek ve kayıtlı metin de geçerlidir). İnsanın düzenlediği metinde son ikisi yalnızca uyarıdır (Karar 16).
 
 **Önce bitiş nedeni, sonra JSON** (iki aşamada da aynı): Claude her cevapta neden durduğunu yazar (`stop_reason`). JSON yalnızca normal biten cevapta (`end_turn`) okunur. Ret cevabı şemaya uymayabilir; önce JSON'a bakılsaydı ret "bozuk JSON" sanılıp boşuna düzelttirilirdi. Tanınmayan her bitiş nedeni hatadır, ikinci istek gitmez. Tek istisna `schema_enforcement_failed`: cevap atılır, aynı istek bir kez yeniden gönderilir. Düzeltilecek tam bir metin olmayabileceği için hata Claude'a gösterilmez. Bu, tek düzeltme hakkından sayılır.
@@ -224,6 +232,8 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - **Yalnızca istek başına süre:** Tekrarlar üst üste binince toplam uzar ve kilit süresini geçebilir.
 - **Yalnızca sessizlik süresi** (bir süre veri gelmezse kesmek): Çalışan üretimi kesmez, ama toplamın sınırı olmadığı için kilit süresi seçilemez.
 - **"Ne değişsin?" yerine yalnızca elle düzenleme:** Case'e yeter, ama "daha samimi olsun" diyen pazarlamacı metni kendi yazar veya baştan ürettirip beğendiği cümleleri kaybeder.
+- **Üretim isteğinin sürüm taşımaması:** Kilit yalnızca aynı anda çalışan üretimleri ayırır; eski sekme elle yazılan metni sessizce silebilirdi.
+- **Kanal başına ayrı sürüm:** Gereksiz ret olmaz, ama yeni sütunlar ve ikinci bir sürüm kuralı ister. Kazancı bir yenilemedir.
 - **Kutudaki oranı brief'e de yazmak:** Brief pazarlamacı fark etmeden değişir, kitle yeniden çıkarılır ve diğer kanalın metni silinir.
 - **Metinden parça seçtirip yalnızca orayı değiştirmek:** Gerisinin değişmediği kesin olur, ama seçim ekranı daha çok iş ister ve yeni parça cümleye uymayabilir.
 - **Reddedilen isteği başka modele sormak:** Başka model genelde cevap verir, ama ikinci modelin fiyatı ve testi eklenir. Metin elle yazılabildiği için gerek görülmedi.
@@ -331,7 +341,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - Kampanya: `draft` → `sending` → `completed`
 - Mesaj: `queued` → `sending` → `sent`, `failed`, `unknown` veya `skipped`; tekrar deneme beklerken `retry_wait`
 
-**Onay:** Her değişiklik kampanyanın sürüm numarasını artırır. Onay isteği pazarlamacının gördüğü sürümü taşır, güncel sürüm farklıysa reddedilir. Böylece başka sekmede değişen metin görülmeden onaylanamaz. Onaydan sonra kural, metin, kanal seçimi ve alıcı listesi kilitlenir. Düzenleme isteği de görülen sürümü taşır; yoksa bir sekme diğerinin değişikliğini silebilir veya görmediği metni onaylayabilirdi. Zaten onaylanmış sürüme gelen ikinci onay yeni mesaj oluşturmaz, ilk onayın sonucunu alır. Kampanyanın oluşturulma, onay (`approved_at`) ve bitiş zamanı saklanır.
+**Onay:** Her değişiklik kampanyanın sürüm numarasını artırır. Onay isteği pazarlamacının gördüğü sürümü taşır, güncel sürüm farklıysa reddedilir. Böylece başka sekmede değişen metin görülmeden onaylanamaz. Onaydan sonra kural, metin, kanal seçimi ve alıcı listesi kilitlenir. Düzenleme isteği de görülen sürümü taşır; yoksa bir sekme diğerinin değişikliğini silebilir veya görmediği metni onaylayabilirdi. Üretim ve brief değiştirme istekleri de aynı kurala uyar (Karar 5). Zaten onaylanmış sürüme gelen ikinci onay yeni mesaj oluşturmaz, ilk onayın sonucunu alır. Kampanyanın oluşturulma, onay (`approved_at`) ve bitiş zamanı saklanır.
 
 **Bitiş:** Mesajı bitiren worker aynı transaction'da kampanya satırını kilitler, sonra bitmemiş mesaj kaldı mı diye bakar. Kilit olmasaydı son iki mesajı aynı anda bitiren iki worker birbirini göremez, kampanya sonsuza kadar `sending` kalırdı. Bedeli: aynı kampanyanın sonuçları sırayla yazılır.
 
@@ -452,6 +462,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - Normal bitmeyen cevap: ret (baştan ve akarken) ve tanınmayan bitiş nedeni. İçindeki JSON geçerli görünse de kullanılmaz, ikinci istek gitmez.
 - Metin akmaya başlamadan gelen hata en fazla 2 kez tekrar denenir; 400 ve 401 denenmez.
 - Aynı kampanyada aynı anda gelen iki üretimden yalnızca biri çalışır.
+- Eski sürümle gelen üretim ve brief değiştirme reddedilir, Claude'a istek gitmez.
 
 **Elle denenip README'ye yazılacaklar:** tarayıcıda uçtan uca akış, worker'ı `SIGKILL` ile öldürme, provider ve veritabanını yeniden başlatma, temiz klonda `.env` olmadan kurulum.
 
