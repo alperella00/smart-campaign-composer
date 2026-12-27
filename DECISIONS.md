@@ -169,6 +169,12 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 
 **Yeniden üretme:** "SMS'i yeniden üret" yalnızca SMS metnini değiştirir; email ve segment kuralı aynı kalır. Email için de aynısı geçerli. Brief değişip yeni kural başarıyla çıkarsa (örneğin "son 30 gün" yerine "son 7 gün"), kural aynı kalsa bile yazılmış metinler silinir ve yeniden üretilir veya elle yazılır; eski metinle onay verilemez. Elle yapılan düzenlemeler de gideceği için ekran önce uyarır.
 
+**"Ne değişsin?" kutusu:** Pazarlamacı metni baştan ürettirmeden "daha samimi olsun" veya "son cümleyi kısalt" diyebilir. Kutu her kanal için ayrıdır, metin yokken kapalıdır.
+- Claude'a brief, kural, kayıtlı metin ve istek gider; metnin tamamını yeniden döner. Üretimin adresi, kilidi, süreleri, içerik kontrolü, yarıda kalma ve ret kuralları aynen geçerlidir.
+- Talimatta "istenen yer dışındaki metni aynen koru" yazar, ama bu garanti değildir. Bu yüzden eski metin yeni metnin altında gösterilir. "Eskiye dön" eski metni normal bir düzenleme olarak kaydeder, ayrı adres gerekmez.
+- İstek de brief gibi güvenilmeyen veridir. Kitleyi ve brief'i değiştirmez, saklanmaz.
+- Mock isteği anlayamaz. Metni değiştirmiş gibi yapmaz; metnin elle düzenlenebileceğini veya API key eklenebileceğini söyler. Burada key önerilir, çünkü gerçek Claude bunu yapabilir.
+
 **Brief ve kural birlikte kaydedilir:** Yeni brief, ondan çıkan kural ve metinlerin silinmesi tek transaction'da yazılır. Kural çıkmazsa (ret, zaman aşımı, geçersiz kural, belirsiz veya desteklenmeyen istek) kayıtlı brief, kural, metinler ve sürüm olduğu gibi kalır. Yazılan yeni brief kutuda durur, yanında "kaydedilmedi" yazar ve o haldeyken onay butonu kapalıdır.
 
 **Neden birlikte:** Ayrı kaydedilseydi ekranda "son 7 gün" diyen brief'in altında hâlâ 30 günlük kural durabilirdi. Pazarlamacı 7 günlük kitleyi onayladığını sanır, mesaj 30 günlük kitleye giderdi ve gönderilen mesaj geri alınamaz. Metin de brief'e bağlıdır: indirim %20'den %30'a çıkınca kitle aynı kalır, ama eski metin yanlış oranı söyler.
@@ -216,12 +222,14 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - **Düşünmeyi kapatmak:** En hızlısı, ama birkaç adımlı işte kalite düşer ve hep düşünen modellerde istek hata verir.
 - **Yalnızca istek başına süre:** Tekrarlar üst üste binince toplam uzar ve kilit süresini geçebilir.
 - **Yalnızca sessizlik süresi** (bir süre veri gelmezse kesmek): Çalışan üretimi kesmez, ama toplamın sınırı olmadığı için kilit süresi seçilemez.
+- **"Ne değişsin?" yerine yalnızca elle düzenleme:** Case'e yeter, ama "daha samimi olsun" diyen pazarlamacı metni kendi yazar veya baştan ürettirip beğendiği cümleleri kaybeder.
+- **Metinden parça seçtirip yalnızca orayı değiştirmek:** Gerisinin değişmediği kesin olur, ama seçim ekranı daha çok iş ister ve yeni parça cümleye uymayabilir.
 - **Reddedilen isteği başka modele sormak:** Başka model genelde cevap verir, ama ikinci modelin fiyatı ve testi eklenir. Metin elle yazılabildiği için gerek görülmedi.
 - **Mock'un tanımadığı her kelimede durması:** Hiçbir koşul kaçmaz, ama "samimi" ve "hatırlatması" gibi zararsız kelimelere de takılır, kendi brief'ini yazan ilk adımda kalır.
 - **Mock'un yalnızca uyarıp hep devam etmesi:** "Kadınlar hariç" gibi bilinen tuzaklarda kitle tam tersi çıkabilir.
 - **Yalnızca hazır örnekleri tanıyan mock:** Key olmadan kendi brief'ini yazan kişi ilk adımda takılır.
 
-**Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez. Mock'un listesinde olmayan bir koşul ("öğrenciler" gibi) kurala girmez; bunu ancak ekrandaki uyarı ve insan onayı yakalar.
+**Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez. Mock'un listesinde olmayan bir koşul ("öğrenciler" gibi) kurala girmez; bunu ancak ekrandaki uyarı ve insan onayı yakalar. "Eskiye dön" için eski metin yalnızca tarayıcıda durur, sayfa yenilenince kaybolur.
 
 **SMS akışı:** SMS dahil bütün çıktı JSON'dur. Gerekçesi Karar 9'da.
 

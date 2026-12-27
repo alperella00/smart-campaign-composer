@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır). Sırada, tek tek: (1) "şu kısmı değiştir"; (2) üretim isteğinin sürüm taşıması; (3) ilk brief'te çift tıklama. Ayrıntıları "Konuşulacak fikirler"de.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır), "Ne değişsin?" kutusu (Karar 5). Sırada, tek tek: (1) o kutuya yazılan yeni indirim oranı; (2) üretim isteğinin sürüm taşıması; (3) ilk brief'te çift tıklama. Ayrıntıları "Konuşulacak fikirler"de.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -115,6 +115,8 @@ Mock LLM, Haiku 5.5, içerik kontrolü, akış.
 - [ ] Yalnızca seçilen kanalın metni üretilir
 - [ ] Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir, üretim kilidi hemen açılır, önceki metin durur
 - [ ] SMS'i yeniden üretmek email'i ve kitleyi değiştirmez
+- [ ] "Ne değişsin?" isteğinde Claude'a kayıtlı metin ve istek ayrı ayrı gider; yalnızca o kanalın metni değişir, brief ve kural aynı kalır. Metni boş kanalda istek reddedilir
+- [ ] Key yokken "Ne değişsin?" metni ve sürümü değiştirmez, mock'un bunu yapamadığını söyler
 - [ ] Kilidinin süresi dolan üretim geç bitince hiçbir şey yazmaz: ne yeni üretimin metnini ve kilidini, ne de arada düzenlenip onaylanan metni değiştirir
 - [ ] Koşul listesi dolu olsa da `status` `ok` değilse kural kaydedilmez. `unsupported` ve `needs_clarification` pazarlamacıya soru olarak döner; `status` yoksa veya tanınmıyorsa bir kez düzelttirilir
 - [ ] "Bitti" olayı yalnızca metin kaydedildikten sonra ve yeni sürümle gelir. Metin kontrolden geçmezse veya kayıt sırasında veritabanı koparsa hata olayı gelir, eski metin ve sürüm durur
@@ -135,6 +137,7 @@ Brief ve kitle, içerik ve onay, dashboard.
 - [ ] İki worker çalışırken sayılar ikisinin toplamıdır
 - [ ] Karakter sayacı emojiyi bir sayar
 - [ ] Üretim yarıda kalınca veya reddedilince yarım metin ekrandan silinir, önceki metin geri gelir, kaydedilmediği yazar; metin kutuları elle yazmaya açıktır
+- [ ] "Ne değişsin?"den sonra eski metin yeninin altında görünür; "Eskiye dön" onu geri getirir ve kaydeder
 - [ ] Brief değişince metinlerin silineceği önceden uyarılır. Kural çıkmazsa yeni brief kutuda "kaydedilmedi" yazısıyla durur ve onay butonu kapalıdır
 - [ ] Key olmadan brief'ten `completed`'a kadar akış tarayıcıda elle denendi
 
@@ -159,7 +162,7 @@ Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
   - Brief'i prompt'a [JSON metni olarak koymak](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks), tırnak veya etiket kapatıp talimat gibi görünmesini zorlaştırır.
 - **Adım 7:** Brief ve kural birlikte kaydedildiği için ilk brief'te, kural çıkana kadar kampanya satırı yoktur. Üretim kilidi o satırda durduğundan çift tıklama iki taslak açabilir. Bu nasıl önlenecek?
 - **Adım 7, test ajanının açık soruları** (karar değil, konuşulacak):
-  - Üretim isteği de görülen sürümü taşısın mı? Yoksa eski bir sekme, diğerinde elle yapılan düzenlemeyi silebilir.
+  - Üretim isteği de görülen sürümü taşısın mı? Yoksa eski bir sekme, diğerinde elle yapılan düzenlemeyi silebilir. Kutuda kaydedilmemiş elle düzenleme varken "Ne değişsin?" istenirse ne olacak?
 - **Adım 9:** Eval'e sözlüğü ölçen brief'ler: "gençler", yaşı yazılmış gençler, "yalnızca Ankara" ve "Ankara hariç" çifti, "kadınlar hariç" (sorulmalı), "sık alışveriş yapanlar", ruj kampanyası (cinsiyet eklenmemeli).
-- **Adım 7:** Pazarlamacı metni baştan ürettirmek yerine "şu kısmı değiştir" diyebilsin (Alper'in fikri). Claude'a mevcut metin ve istek gider. Konuşulacak: Claude başka yeri de değiştirirse bunu nasıl göstereceğiz, istekte yazan yeni indirim oranı kontrolden nasıl geçecek?
+- **Adım 7:** "Ne değişsin?" kutusuna yazılan yeni indirim oranı veya link ("%40 yap") içerik kontrolünden nasıl geçecek? Kayıtlı metinde elle yazılmış farklı oran varsa ne olacak?
 - **Adım 8:** `/metrics` JSON mu, Prometheus biçimi mi?
