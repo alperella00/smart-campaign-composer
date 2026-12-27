@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1, iskelet, bitti ve commit'lendi. Sıradaki iş: Adım 2, tablolar ve sahte kullanıcılar. Kullanıcı alanları belli (Karar 4). Koda başlamadan önce aşağıdaki "Konuşulacak fikirler"de Adım 2'ye bak.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1, iskelet, bitti ve commit'lendi. Sıradaki iş: Adım 2, tablolar ve sahte kullanıcılar. Alanlar Karar 4'te, sahte veri Karar 13'te. Kod henüz yazılmadı.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -24,12 +24,18 @@ Postgres, hazırlık adımı, `api`, iki `worker`, mock provider ve `make test`.
 - [ ] Aynı sabit saatle boş iki veritabanına kurulunca bütün kullanıcı ve olay satırları aynıdır
 - [ ] 81 ilin hepsinde kullanıcı vardır, sayılar Karar 13'teki oranlarla uyuşur
 - [ ] 2018 ve 2040 saatleriyle kurulunca olayların kurulum anına uzaklığı aynıdır ve kimse 18'den küçük değildir (içeride okunan gizli saati yakalar)
+- [ ] 29 Şubat'ta ve Türkiye saatiyle 00:30'da kurulunca kimse 18'den küçük değildir, yaş gruplarının sayıları değişmez
+- [ ] Sepetini bırakanların şehir ve izin oranları genel oranlara yakındır (en fazla 5 puan fark)
+- [ ] Sepetini bırakanların yarısının hiç alışverişi yoktur, yarısının 30 günden eski alışverişi vardır
+- [ ] Email ve telefon boş veya tekrar eden kayıt reddedilir; bütün emailler `@example.com`, bütün telefonlar `+90 000` ile üretilir
 - [ ] Hazırlık kullanıcıları yazıp olayları yazamadan ölürse, tekrar çalışınca sayılar temiz kurulumla aynı olur
 
 ### 3. Kitle kuralı
 Doğrulama, SQL kurma, kanal başına sayı.
-- [ ] Küçük kullanıcı tablosunda doğru kişiler seçilir (hiç alışveriş yapmayan, sepetten önce alışveriş yapan, sık alışveriş yapan, tam sınır günündeki); tablonun saati sabittir
+- [ ] Küçük kullanıcı tablosunda doğru kişiler seçilir (hiç alışveriş yapmayan, sepetten önce alışveriş yapan, sık alışveriş yapan, tam sınır anındaki); tablonun saati sabittir. Tam 30 × 24 saat önceki olay sayılır, 1 saniye eskisi sayılmaz
 - [ ] Yaş sınırının iki ucundaki kişi seçilir; doğum tarihi boş olan yaş koşuluna, cinsiyeti belirtilmemiş olan cinsiyet koşuluna girmez
+- [ ] Doğum günü gelen kişi Türkiye saatiyle 23:59:59'da eski, 00:30'da yeni yaşındadır; bağlantının saat dilimi değişse de sonuç aynıdır
+- [ ] 29 Şubat doğumlu 28 Şubat'ta 25, 1 Mart'ta 26 yaşındadır ve hiçbir gün iki yaş grubuna birden girmez
 - [ ] 18'den küçük, ters (`min` > `max`) ve sınırsız yaş koşulu ile bilinmeyen cinsiyet değeri reddedilir
 - [ ] 3 sepet ve 2 alışverişi olan kişi "en az 4 sepet ve en az 1 alışveriş" kuralına girmez, "en az 3 ve en az 2" kuralında bir kez sayılır
 - [ ] Sahte veride örnek brief beş büyük şehrin her birinde, "50 yaş üstü ve sık alışveriş yapan" kitlesi de ülke genelinde boş çıkmaz
@@ -47,7 +53,7 @@ Hata, gecikme, 429, kabul edip bağlantıyı koparma.
 
 ### 5. Onay ve kuyruk
 - [ ] Aynı anda gelen 10 onay kişi ve kanal başına tek mesaj oluşturur
-- [ ] Ekrandaki kanal sayıları, veri değişmediyse oluşan mesaj sayısına eşittir
+- [ ] Ekrandaki kanal sayıları oluşan mesaj sayısına eşittir (veri değişmeden, sayım ve onay aynı hesap anıyla)
 - [ ] "Son 30 gün" onay anından geriye sayılır, onaydan sonraki olay sayılmaz, `approved_at` kampanyada görünür
 - [ ] Onay 2018 ve 2040 saatleriyle verilince `approved_at` ve seçilen kitle verilen saate uyar
 - [ ] Eski sürümün onayı ve `confirm_all` olmadan "herkes" onayı reddedilir
@@ -111,8 +117,6 @@ Zamanlanmış gönderim, A/B, dile göre içerik, CI, onaydan sonra "Durdur" but
 ## Konuşulacak fikirler
 Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 
-- **Adım 2:** Telefon ve email boş olabilir mi, iki kişide aynı olabilir mi? Gerçek birine ait olabilecek numara üretilmemeli.
-- **Adım 2:** Yaş hesabında "bugün" hangi saat dilimine göre? Türkiye'de gece yarısından sonraki 3 saatte UTC önceki gündür. Sahte doğum tarihleri de buna bağlı. 29 Şubat doğumlular da düşünülmeli.
 - **Adım 6:** 15 dakikalık süre ilk denemede başlıyor (Karar 6). Worker deneme satırını açamadan hep çökerse süre başlamaz ve mesaj sonsuza kadar döner; Karar 11 bunun olmayacağını söylüyor. Çelişki giderilmeli.
 - **Adım 6:** Sahipliğini kaybeden worker'a geç gelen cevap deneme satırına yazılsın mı?
 - **Adım 6:** Postgres'te `now()` transaction başındaki anı verir. Kanal kilidini bekleyen worker'ın saati eskir ve sınırı aşabilir. Hız sınırında `clock_timestamp()` kullanılsın mı? Testi: kanal satırı 2 saniye kilitlenir, bekleyen 20 isteğin aralıklarına bakılır.

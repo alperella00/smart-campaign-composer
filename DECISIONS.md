@@ -89,7 +89,7 @@ Yaş ve cinsiyet koşulları:
 {"type": "gender", "value": "female"}
 ```
 
-**Kullanıcı bilgileri:** isim, email, telefon, şehir, doğum tarihi, cinsiyet, SMS izni, email izni. Sepete ekleme (`cart_add`) ve alışveriş (`purchase`) olayları tarihleriyle ayrı satırlarda durur.
+**Kullanıcı bilgileri:** isim, email, telefon, şehir, doğum tarihi, cinsiyet, SMS izni, email izni. Email ve telefon zorunlu ve benzersizdir; isim, doğum tarihi ve cinsiyet boş olabilir. Sepete ekleme (`cart_add`) ve alışveriş (`purchase`) olayları tarihleriyle ayrı satırlarda durur.
 
 **Neden yaş ve cinsiyet:** Gençlere özel kart veya 50 yaş üstüne özel tarife gibi kampanyalar gerçekçi. Kitleyi daraltmak hem maliyeti düşürür hem mesajı doğru kişiye götürür.
 
@@ -107,7 +107,9 @@ Yaş ve cinsiyet koşulları:
 - `filtered` ile gelen boş liste reddedilir. "Herkes" ancak `audience: all` ile seçilir ve onay isteğinde `confirm_all: true` ister; bunu backend de kontrol eder.
 - Şehir adı büyük/küçük harf ve Türkçe karakter farkı giderilerek bilinen listeyle eşlenir. Eşleşmezse tahmin edilmez, kural geçersiz sayılır.
 - "Son 30 gün" ve yaş, onayda onay anına (`approved_at`) göre hesaplanır ve bu an kampanyada saklanır. Önizlemedeki sayı o anki saatle hesaplanır, bu yüzden onaydaki sayı biraz farklı olabilir.
+- "Son N gün", hesap anından geriye tam N × 24 saattir. Tam sınır anındaki olay dahildir, daha eskisi ve hesap anından sonraki sayılmaz.
 - Yaş değil doğum tarihi saklanır, yaş kitle her seçildiğinde (sayımda ve onayda) hesaplanır. Yaş sınırları dahildir.
+- Yaş, hesap anının Türkiye'deki (`Europe/Istanbul`) takvim gününe göre hesaplanır. Hesap yalnızca Postgres'te ve tek yerde, "bugün - N yıl" doğum tarihiyle karşılaştırılarak yapılır. 29 Şubat doğumlu, 29 Şubat olmayan yılda 1 Mart'ta yaş alır.
 - Doğum tarihi veya cinsiyeti boş olan kişi, o bilgiye bakan koşula uymaz.
 - Cinsiyet koşulu yalnızca brief'te açıkça yazıyorsa kurulur, üründen tahmin edilmez.
 - Desteklenmeyen veya belirsiz istekte durulup pazarlamacıya sorulur, koşul sessizce atılmaz.
@@ -124,6 +126,9 @@ Yaş ve cinsiyet koşulları:
 - **Ayrı `abandoned_cart` tipi:** Aynı brief iki farklı kuralla yazılabilir hale gelir.
 - **Yalnızca şehir ve olay:** Daha az iş, ama yaşa veya cinsiyete göre kampanya yapılamaz.
 - **Alışveriş tutarı:** Kuralda kullanmadan saklamak boşta duran bir alan olur. Kullanmak toplama yapan yeni bir koşul ister; iade ve para birimi gibi sorular açar. Sık alışveriş yapan, alışveriş sayısıyla bulunur.
+- **Yaşı UTC gününe göre hesaplamak:** Türkiye'de 00:00-03:00 arasında yaş bir gün geriden gelir.
+- **Türkiye gününü Go'da hesaplamak:** Çalışma imajında saat dilimi dosyaları yok; ayrıca Go ile Postgres 29 Şubat'ta farklı sonuç verebilir.
+- **Email veya telefonun boş ya da ortak olması:** "İzni var ama adresi yok" durumu doğar; ortak numaraya aynı kampanyadan iki mesaj gider.
 - **İzinleri geçmişiyle ayrı tabloda tutmak:** Case izin geçmişi istemiyor, her sorguya bir tablo daha ekler.
 
 **Sınırlar:**
@@ -326,8 +331,8 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - Tüm mesajlar sonuçlanınca kampanya `completed` olur.
 
 **Kitle ve onay:**
-- Küçük ve sabit bir kullanıcı tablosunda her kural beklenen kişileri seçer. Hiç alışveriş yapmayan, sepetten önce alışveriş yapan ve tam sınır günündeki kişiler dahildir. Yaş sınırının iki ucu, doğum tarihi boş ve cinsiyeti belirtilmemiş kişiler de sınanır.
-- Ekrandaki kanal sayıları, veri değişmediyse oluşan mesaj sayısına eşittir.
+- Küçük ve sabit bir kullanıcı tablosunda her kural beklenen kişileri seçer. Hiç alışveriş yapmayan, sepetten önce alışveriş yapan ve tam sınır anında olayı olan kişiler dahildir. Yaş sınırının iki ucu, doğum tarihi boş ve cinsiyeti belirtilmemiş kişiler de sınanır.
+- Ekrandaki kanal sayıları, veri değişmediyse ve sayım ile onay aynı hesap anını kullanıyorsa oluşan mesaj sayısına eşittir.
 - Eski sürümün onayı ve `confirm_all` olmadan "herkes" onayı reddedilir.
 - Onaydan sonra düzenleme ve yeniden üretme reddedilir, kayıtlı metin değişmez.
 
@@ -377,17 +382,18 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 
 **Karar:** Hazırlık adımı 5.000 kullanıcı oluşturur. Hepsi en az 18 yaşındadır. Kural testleri bu veriyi değil, kimin seçileceği tek tek bilinen küçük ve sabit bir tabloyu kullanır.
 
-**Dağılım:**
+**Dağılım:** Şehir, izin, yaş, cinsiyet ve alışveriş grubu birbirinden bağımsız dağıtılır; birini bilmek diğerini tahmin ettirmez.
 - **Şehir:** 81 ilin hepsi, gerçek nüfus oranında. İlk 10 il: İstanbul 915, Ankara 343, İzmir 262, Bursa 189, Antalya 161, Konya 136, Adana 133, Şanlıurfa 132, Gaziantep 129, Kocaeli 125. En küçükleri Ardahan, Tunceli ve Bayburt, 5'er kişi.
 - **İzin:** ikisi de %55, yalnız SMS %15, yalnız email %20, hiçbiri %10.
-- **Alışveriş:** son 30 günde sepete ekleyip almayan %20, ekleyip alan %25, 90 günde en az 3 kez alan %10, son olayı 31-180 gün önce olan %20, 181-365 gün önce olan %5, hiç olayı olmayan %20. Oranlar kurulum günü geçerlidir; %10'luk grubun son 30 günde de alışverişi vardır.
+- **Alışveriş:** son 30 günde sepete ekleyip almayan %20 (yarısı hiç alışveriş yapmamış, yarısı 30 günden önce yapmış), ekleyip alan %25, 90 günde en az 3 kez alan %10, son olayı 31-180 gün önce olan %20, 181-365 gün önce olan %5, hiç olayı olmayan %20. Oranlar kurulum günü geçerlidir; %10'luk grubun son 30 günde de alışverişi vardır.
 - **Yaş:** 18-25 %20, 26-49 %50, 50-75 %30. **Cinsiyet:** kadın ve erkek yarı yarıya. Oranlar bilgisi boş olmayanlar içindir.
 - **Boş bilgi:** isim %2, doğum tarihi %5, cinsiyet %6.
-- Veri sabit bir başlangıç değeriyle üretilir. Her kurulumda aynı kişiler çıkar, olayların kurulum anına uzaklığı da aynıdır ("kurulumdan 5 gün 3 saat önce" gibi). Hepsi geriye doğru sayıldığı için gelecek tarihli olay oluşmaz.
+- Veri sabit bir başlangıç değeriyle üretilir. Her kurulumda kişilerin ismi, şehri, izinleri, cinsiyeti ve yaşı aynıdır; doğum tarihleri kurulumun Türkiye'deki gününe göre hesaplanır. Olayların kurulum anına uzaklığı da aynıdır ("kurulumdan 5 gün 3 saat önce" gibi). Hepsi geriye doğru sayıldığı için gelecek tarihli olay oluşmaz.
+- **İletişim:** Email `@example.com` ile biter; bu alan adı örnekler için ayrılmıştır. Telefon `+90 000` ile başlar; Türkiye'de böyle bir alan kodu yoktur, yani numara kimseye ait olamaz.
 
 **Yazma:** Kullanıcılar ve olaylar tek transaction'da yazılır; ya hepsi vardır ya hiçbiri. Veri varsa hazırlık adımı ona dokunmaz, çekilen izin ve olay tarihleri olduğu gibi kalır.
 
-**Saat:** Hazırlık adımı saati başta bir kez Postgres'ten okur ve veri üreten koda parametre olarak verir. Kişi sayımı ve onay da hesap anını parametre alır, içeride saat okunmaz. Böylece bir hesabın tamamı tek ana göre yapılır ve testler istediği saati verebilir. Kuyruk ve hız sınırı doğrudan veritabanı saatini kullanır (Karar 6).
+**Saat:** Hazırlık adımı saati ve Türkiye'deki günü başta bir kez Postgres'ten okur ve veri üreten koda parametre olarak verir. Kişi sayımı ve onay da hesap anını parametre alır, içeride saat okunmaz. Böylece bir hesabın tamamı tek ana göre yapılır ve testler istediği saati verebilir. Kuyruk ve hız sınırı doğrudan veritabanı saatini kullanır (Karar 6).
 
 **Nüfus kaynağı:** TÜİK, Adrese Dayalı Nüfus Kayıt Sistemi Sonuçları, 2025 (31 Aralık 2025 nüfusu, 9 Şubat 2026'da yayımlandı). TÜİK'in sayfası otomatik okunamadığı için rakamlar [nufusu.com](https://www.nufusu.com/iller) listesinden alındı ve [Wikipedia](https://tr.wikipedia.org/wiki/T%C3%BCrkiye%27nin_illeri) ile karşılaştırıldı: 81 il aynı, toplam açıklanan 86.092.168 ile tutuyor. Yalnızca şehir oranı TÜİK'ten gelir; yaş, cinsiyet, izin ve alışveriş oranları bizim seçimimizdir.
 
@@ -396,6 +402,7 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 **Elenen alternatifler:**
 - **2.000 kullanıcı:** Dar kitlelerde çok az kişi kalır, gönderim izlenemeden biter.
 - **20.000 kullanıcı:** Case "birkaç bin" istiyor, her deneme dakikalarca sürer.
+- **Gerçeğe benzeyen telefon numarası:** Repo public olacak, numara gerçek birine ait çıkabilir.
 - **Olay tarihlerini her açılışta ileri kaydırmak:** Yalnızca hazırlık çalışınca işe yarar, yarıda kalırsa iki kez kayabilir. Geçmişi değiştirdiği için eski bir kampanyanın kitlesi veriden açıklanamaz.
 - **Saati gereken yerde `time.Now()` ile okumak:** Test başka bir güne geçemez, aynı hesabın içinde saat ilerleyebilir.
 - **81 ile eşit dağıtmak:** İstanbul'a yaklaşık 62 kişi düşer, örnek brief bir avuç kişi bulur.
