@@ -44,7 +44,7 @@ Hatalar bilerek sabittir, rastgele değildir: kimin hangi hatayı alacağı kana
 Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 
 - "Tam bir kez gönderim" garantisi yoktur. Tekrarları provider, mesajın değişmeyen anahtarıyla eler; anahtarı desteklemeyen bir provider'da bu koruma olmaz.
-- 15 dakikadan uzun provider kesintisinde mesajlar `failed` veya `unknown` olur.
+- 15 dakikadan uzun provider kesintisinde denenmiş mesajlar `failed` veya `unknown` olur.
 - Provider hesabın tamamı için uzun bir `Retry-After` verirse kanal o süre boyunca durur.
 - Son izin kontrolüyle isteğin çıkışı arasındaki çok kısa sürede çekilen izin o mesajı durduramaz.
 - Farklı alanlar arasında VEYA kuran brief'ler desteklenmez ("İstanbul'da olan veya son 7 günde alışveriş yapan").

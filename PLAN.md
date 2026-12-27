@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları verildi (Karar 3, 6, 7), kodu henüz yok. Koda başlamadan yalnızca Adım 6'nın test listesi ve aşağıdaki "Adım 6, onay bekleyen küçük ayrıntılar" onaylatılacak.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -64,17 +64,19 @@ Kampanya ve mesaj tabloları, düzenleme ve onay adresleri (Karar 7, 8, 16). Bri
 - [x] Onay yarıda ölürse ne mesaj ne onay kalır; tekrar onaylanınca hepsi oluşur
 
 ### 6. Worker
-Sahiplik, hız sınırı, retry, izin.
-- [ ] İki worker'da çift gönderim yok, herhangi bir 1 saniyede kanal başına en fazla 100 istek
+Sahiplik, hız sınırı, retry, izin (Karar 3, 6, 7). Bekleme süreleri worker'a parametre verilir. Testler gerçek dakikaları beklemez: başlangıç zamanı ve sahiplik süresi veritabanında geriye yazılır.
+- [ ] İki worker'da çift gönderim yok, herhangi bir 1 saniyede kanal başına en fazla 100 istek (mock'ta `account` 429'u 0). Her isteğin `content_hash`'i kendi `messages` satırıyla eşleşir: doğru kişiye doğru metin gider, email konusu dahil
+- [ ] Hız sınırında saat kilitten sonra okunur: kanal satırı 300 ms kilitlenir, bekleyen 20 isteğin sırası kilit açılmadan önceye düşmez ve üst üste binmez
 - [ ] Kabul edip kopan mesaj tek kabulle `sent` olur. Kopma daha önce kullanılmış bir bağlantıda olur ve mock'taki istek sayısı deneme satırı sayısına eşittir (Go'nun gizli tekrarını yakalar)
-- [ ] Worker göndermeden önce ve gönderip yazamadan ölünce iş devralınır
-- [ ] Yavaş kalan eski worker'ın sonucu yazılmaz; mesajı aynı worker ikinci kez alsa da eski alışın sonucu yazılmaz
-- [ ] 429, 500, 400 alan mesajın üç denemesi de nedeniyle görünür; sonucu boş kalan deneme belirsiz sayılır
-- [ ] Normal kapanışta worker elindeki işi bitirir
-- [ ] `Retry-After` saniye ve tarih olarak, `message` ve `account` kapsamıyla çalışır; ikisinde de söylenen süreden erken istek gitmez
-- [ ] Süre dolunca `unknown` ve `failed` doğru ayrılır, worker'ı çökerten mesaj sonsuza kadar dönmez
-- [ ] İzin çekilince yeni istek gitmez; mesaj hız sınırı sırasını beklerken çekilirse `skipped` olur, deneme satırı ve istek oluşmaz
-- [ ] Kampanya sonunda `completed` olur
+- [ ] Göndermeden önce veya gönderip yazamadan duran worker'ın işi devralınır, tek kabul olur. Eski worker uyanınca istek atmaz, mesajın durumunu değiştirmez, geç cevabı kendi deneme satırına yazılır. Mesajı aynı worker ikinci kez alsa da böyledir (geç cevap yenisinden farklı olmalı, yoksa hata görünmez)
+- [ ] 429, 500, 400 alan mesajın üç denemesi de nedeniyle görünür ve `unknown` olur; 429, 400 alan `failed` olur
+- [ ] Kapanışta yoldaki istek biter ve sonucu yazılır, gönderilmemiş mesaj kuyruğa döner
+- [ ] `Retry-After` saniye ve tarih olarak, `message` ve `account` kapsamıyla çalışır; ikisinde de söylenen süreden erken istek gitmez. Eksik, bozuk, negatif, geçmiş ve çok büyük değerler birim testindedir
+- [ ] Bitiş tablosu: geçmiş {deneme yok, yalnızca 429, 500, sonucu boş} × neden {süre doldu, izin çekildi}. Süre: belirsiz geçmiş `unknown`, diğerleri `failed`. İzin: belirsiz geçmiş `unknown`, diğerleri `skipped`. Hiçbirinde yeni istek gitmez
+- [ ] 15 dakika ilk alışta başlar. Hiç denenmemiş mesaj düzgün bırakılınca sıfırlanır; denenmiş mesajda ve çöken worker'da sıfırlanmaz
+- [ ] Mesaj hız sınırı sırasını beklerken izin çekilirse `skipped` olur, deneme satırı ve istek oluşmaz. Yalnızca SMS izni çekilen kişiye email gider
+- [ ] 401, 403, 404'te kanal 60 saniye durur, diğer kanal devam eder, süre dolunca kendiliğinden sürer; neden kayıtlıdır
+- [ ] Bütün mesajlar bitince kampanya `completed` olur; iki worker son iki mesajı aynı anda bitirse de (50 kampanya, birer SMS ve email)
 
 ### 7. LLM
 Mock LLM, Haiku 5.5, içerik kontrolü, akış.
@@ -124,12 +126,12 @@ Zamanlanmış gönderim, A/B, dile göre içerik, CI, onaydan sonra "Durdur" but
 ## Konuşulacak fikirler
 Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 
-- **Adım 6:** 15 dakikalık süre ilk denemede başlıyor (Karar 6). Worker deneme satırını açamadan hep çökerse süre başlamaz ve mesaj sonsuza kadar döner; Karar 11 bunun olmayacağını söylüyor. Çelişki giderilmeli.
-- **Adım 6:** Sahipliğini kaybeden worker'a geç gelen cevap deneme satırına yazılsın mı?
-- **Adım 6:** Postgres'te `now()` transaction başındaki anı verir. Kanal kilidini bekleyen worker'ın saati eskir ve sınırı aşabilir. Hız sınırında `clock_timestamp()` kullanılsın mı? Testi: kanal satırı 2 saniye kilitlenir, bekleyen 20 isteğin aralıklarına bakılır.
-- **Adım 6:** `claim_no` istek atılmadan hemen önce de kontrol edilsin mi?
-- **Adım 6:** Worker'ın HTTP zaman aşımı kaç saniye olacak? Mock'un 2 saniyelik yavaş cevabından uzun olmalı.
-- **Adım 6:** 401/403 yüzünden duran kanal nasıl yeniden açılacak? Karar 6 durdurmayı söylüyor, açmayı söylemiyor. O sırada kampanya `sending` durumunda kalır.
+- **Adım 6, onay bekleyen küçük ayrıntılar** (Claude'un önerileri; koda başlamadan Alper'e tek mesajda sorulacak):
+  - Sahiplik, deneme satırı açılırken 30 saniyeye yenilensin. Yoksa sırada bekleyen mesajın sahipliği istek yoldayken bitebilir.
+  - Listede olmayan HTTP kodları: 3xx (izlenmeden) ve 405, 404 gibi kanalı durdursun; 408 ve diğer 5xx belirsiz sayılıp tekrar denensin; kalan 4xx mesajı bitirsin.
+  - Sırası 50 ms'den fazla geçmiş yer kullanılmasın, yenisi alınsın. Yoksa takılıp açılan worker birikmiş sıraları birden gönderir.
+  - İkinci bir duraklama öncekini kısaltmasın; sahipliğini kaybeden worker'a geç gelen `account` 429'u da kanalı duraklatsın.
+  - Worker'da her goroutine tek mesaj alıp bitirsin, elde bekleyen mesaj birikmesin. Goroutine sayısı ölçülerek seçilsin (hedef kanal başına 95/sn, mesajların %5'i 2 saniye sürüyor).
 - **Adım 7:** Claude isteğinin zaman aşımı kaç saniye olacak?
 - **Adım 7:** Brief "gençler" deyip yaş vermezse Claude bir aralık mı önersin, pazarlamacıya mı sorulsun?
 - **Adım 7:** Pazarlamacı metni baştan ürettirmek yerine "şu kısmı değiştir" diyebilsin (Alper'in fikri). Claude'a mevcut metin ve istek gider. Konuşulacak: Claude başka yeri de değiştirirse bunu nasıl göstereceğiz, istekte yazan yeni indirim oranı kontrolden nasıl geçecek?

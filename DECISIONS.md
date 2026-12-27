@@ -49,7 +49,8 @@
 **Karar:**
 - `(kampanya, kullanıcı, kanal)` unique olacak. Onay iki kez gelse de aynı mesaj için ikinci satır oluşamaz.
 - Provider'a her denemede aynı idempotency key gidecek: `messages.id`.
-- Worker mesajı süreli sahiplikle (lease) alacak. Süre dolarsa başka worker aynı anahtarla devam edecek. Sahipliğini kaybeden eski worker'ın sonucu yazılmayacak.
+- Worker mesajı 30 saniyelik sahiplikle (lease) alacak. Süre dolarsa başka worker aynı anahtarla devam edecek. Sahipliğini kaybeden eski worker mesajın durumunu değiştiremeyecek. Geç gelen cevabı yalnızca kendi açtığı deneme satırına yazacak; böylece geçmiş ve 429 sayısı doğru kalır.
+- İstekten hemen önce sahiplik, izin ve kanalın duraklayıp duraklamadığı birlikte kontrol edilecek. Biri tutmuyorsa istek atılmayacak, deneme satırı da açılmayacak.
 - Her alışta mesajın alış numarası (`claim_no`) bir artacak. Sonuç yalnızca numara hâlâ aynıysa yazılacak. Worker'ın adı yetmez, çünkü aynı worker mesajı ikinci kez alabilir. Bu numara provider'a gitmez, idempotency key'den ayrıdır.
 - Her deneme `message_attempts` tablosunda ayrı bir satır olacak: alış numarası, worker, başlangıç, bitiş, sonuç, HTTP kodu, hata metni, gelen `Retry-After`. Satır istekten önce açılır, cevap gelince doldurulur. Sonucu boş kalan deneme belirsiz sayılır. Mesajın neden bittiği (süre doldu, izin çekildi gibi) ayrıca `messages` satırına yazılır.
 - Denemeler bitince sonuç bilinmiyorsa durum `failed` değil `unknown` olacak. Mesaj gitmiş olabilir, dashboard bunu doğru göstermeli.
@@ -181,7 +182,7 @@ Yaş ve cinsiyet koşulları:
 
 ### Rate limit: Postgres'te kanal başına ortak sıra
 
-**Karar:** Her kanal için "sıradaki boş an" tek satırda tutulur. Worker göndermeden önce bu satırdan atomik olarak bir an ayırır. Hedef 95/sn, sınır 100/sn. Tekrar denemeler de sıradan yer alır. Saat olarak yalnızca veritabanı saati kullanılır.
+**Karar:** Her kanal için "sıradaki boş an" tek satırda tutulur. Worker göndermeden önce bu satırdan atomik olarak bir an ayırır. Hedef 95/sn, sınır 100/sn. Tekrar denemeler de sıradan yer alır. Saat olarak yalnızca veritabanı saati kullanılır ve kanal satırının kilidi alındıktan sonra `clock_timestamp()` ile okunur. `now()` transaction'ın başındaki anı verir; kilidi bekleyen worker'da eskir ve sınır aşılabilirdi.
 
 **Neden:** Toplam hız worker sayısından bağımsız kalır. Eşit aralık, saniye sınırında iki katına çıkan patlamayı önler. 5'lik pay ağ gecikmesindeki oynamalar içindir.
 
@@ -193,15 +194,22 @@ Yaş ve cinsiyet koşulları:
 
 ### Retry: süre sınırıyla artan aralık
 
-**Karar:** Bekleme 1, 2, 4... saniye diye artar, 30 saniyede sabitlenir, üstüne rastgele pay (jitter) eklenir. İlk denemeden 15 dakika sonra durulur. Worker beklerken uyumaz, satıra bir sonraki deneme zamanını yazar.
+**Karar:** Bekleme 1, 2, 4... saniye diye artar, 30 saniyede sabitlenir, üstüne rastgele pay (jitter) eklenir. Mesaj kuyruktan ilk alındıktan 15 dakika sonra durulur. Worker beklerken uyumaz, satıra bir sonraki deneme zamanını yazar.
+
+**15 dakikanın başlangıcı:** İlk alış anı, alış kaydıyla birlikte yazılır. Böylece worker deneme satırını açamadan hep çökse bile süre işler ve mesaj sonsuza kadar dönmez.
+- **Hiç denenmemiş** mesaj worker tarafından düzgünce kuyruğa bırakılırsa (kanal durdu, worker kapanıyor) süre sıfırlanır.
+- **Bir kez bile denenmiş** mesajda süre hiçbir zaman sıfırlanmaz; yoksa 15 dakikanın anlamı kalmazdı.
+- Çöken worker mesajı düzgünce bırakamaz, sahiplik süresi dolarak geri döner; süre işlemeye devam eder.
+
+**Süreler:** HTTP isteği en fazla 10 saniye, sahiplik 30 saniye. Sahiplik, istek ile sonucun yazılmasını birlikte kapsar.
 
 **Gizli tekrar:** Go'nun HTTP istemcisi, `Idempotency-Key` başlığı taşıyan bir isteği bağlantı koparsa kendiliğinden tekrar gönderebilir. O istek hız sınırına ve izin kontrolüne girmez, deneme kaydında görünmez. Worker'da kapatılır (isteğin `GetBody` alanı boşaltılır); bütün tekrarlar bizim retry'ımızdan geçer.
 
 **Hata türleri:**
 - **Kesin almadı, tekrar dene:** bağlantı kurulamadı, 429, 503.
 - **Almış olabilir, aynı anahtarla tekrar dene:** istek gittikten sonra zaman aşımı veya kopma, 500, 502, 504, okunamayan 2xx.
-- **Tekrar deneme, mesaj `failed`:** 400, 422 gibi mesaja özgü hatalar.
-- **Kanalı durdur ve göster:** 401, 403. Sorun mesajda değil, ayardadır.
+- **Tekrar deneme, mesaj biter:** 400, 422 gibi mesaja özgü hatalar. Önceki denemelerde belirsizlik yoksa `failed`, varsa `unknown` olur, çünkü mesaj daha önce gitmiş olabilir.
+- **Kanalı 60 saniye durdur:** 401, 403, 404. Sorun mesajda değil, ayardadır (yanlış key veya adres). Süre dolunca kanal kendiliğinden dener, elle açmak gerekmez; nedeni dashboard'da görünür. İsteği alan mesaj reddedilmiş sayılır ve tekrar denenir.
 
 Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi net retse `failed` olur.
 
@@ -209,16 +217,22 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 
 **429'un kapsamı:** Mock, 429 cevabında kapsamı açıkça söyler.
 - `scope: message`: yalnızca o mesaj bekler, kanal devam eder. Mock'un planlı 429'u budur (Karar 15).
-- `scope: account`: bütün kanal `Retry-After` süresi kadar bekler ve dashboard bunu gösterir. Hiç denenmemiş mesajlar kuyrukta bekler, 15 dakikalık süreleri ilk denemede başlar. Mock bunu hız sınırı gerçekten aşılınca verir.
+- `scope: account`: bütün kanal `Retry-After` süresi kadar bekler ve dashboard bunu gösterir. Hiç denenmemiş mesajlar kuyrukta bekler, 15 dakikalık süreleri işlemez. Mock bunu hız sınırı gerçekten aşılınca verir.
 - Kapsam yoksa yalnızca o mesaj bekler.
+
+**Kanal durunca:** Yeni istek atılmaz. Alınmış ama henüz gönderilmemiş mesajlar kuyruğa döner. O anda yolda olan istekler durdurulamaz.
 
 **Elenen alternatifler:**
 - **5 deneme sınırı:** Yaklaşık 15 saniyede biter, 1 dakikalık kesintiyi atlatamaz.
+- **15 dakikayı ilk denemede başlatmak:** Deneme açamadan çöken worker'da süre hiç başlamaz.
+- **15 dakikayı onayda başlatmak:** Büyük kampanyada mesajlar sıra gelmeden düşer.
+- **Alınma sayısına sınır koymak:** Çökerten mesajla birlikte alınan sağlam mesajlar da suçsuz yere biter.
+- **401/403/404'te mesajları `failed` yapmak:** Yanlış bir ayar bütün kampanyayı kalıcı olarak düşürür.
 - **Her 429'da kanalı durdurmak:** Tek mesaja verilen 429'lar bütün gönderimi neredeyse durdurur.
 - **Kanal beklemesini 60 saniyede kesip başka mesajla yoklamak:** Provider'ın istediği süreyi kısaltır, yukarıdaki kuralla çelişir.
 - **Devre kesici:** Uzun kesintide boş istekleri azaltır, ama bu ölçekte ek karmaşıklığa değmez.
 
-**Sınır:** 15 dakikadan uzun kesintide mesajlar düşer. Provider hesap için çok uzun bir `Retry-After` verirse kanal o süre boyunca durur. `scope` alanı bizim mock'un sözleşmesidir; gerçek provider'da karşılığı dokümanından bulunmalıdır.
+**Sınır:** 15 dakikadan uzun kesintide denenmiş mesajlar düşer. Provider hesap için çok uzun bir `Retry-After` verirse kanal o süre boyunca durur. `scope` alanı bizim mock'un sözleşmesidir; gerçek provider'da karşılığı dokümanından bulunmalıdır.
 
 ## 7. Kampanya durumları, onay ve izin
 
@@ -234,7 +248,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - Önceki denemelerde belirsizlik yoksa mesaj `skipped` olur. Bu bir hata sayılmaz.
 - Önceki bir deneme belirsiz kaldıysa `unknown` olur, çünkü mesaj gitmiş olabilir.
 
-**`unknown`:** Son durumdur, sistem tekrar göndermez, dashboard'da ayrı sayılır. Yalnızca belirsiz bir denemeden sonra süre dolduğunda veya izin çekildiğinde kalır.
+**`unknown`:** Son durumdur, sistem tekrar göndermez, dashboard'da ayrı sayılır. Yalnızca belirsiz bir denemeden sonra süre dolduğunda, izin çekildiğinde veya kalıcı ret (400 gibi) geldiğinde kalır.
 
 **Elenen alternatifler:**
 - **İzni yalnızca onayda kontrol etmek:** Sonradan izin çeken kişiye mesaj gider.
@@ -327,9 +341,9 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - İki worker birlikte çalışır: çift gönderim yok, herhangi bir 1 saniyelik aralıkta kanal başına en fazla 100 istek.
 - Provider kabul edip bağlantıyı koparır: tek kabul, mesaj `sent`.
 - Worker göndermeden önce veya gönderip yazamadan ölür: başka worker devam eder, tek kabul.
-- Sahipliğini kaybeden yavaş worker'ın sonucu yazılmaz. Mesajı aynı worker ikinci kez almış olsa da eski alışın sonucu yazılmaz.
+- Sahipliğini kaybeden yavaş worker yeni istek atmaz ve mesajın durumunu değiştiremez, geç cevabı yalnızca kendi deneme satırına yazılır. Mesajı aynı worker ikinci kez almış olsa da böyledir.
 - Birkaç farklı hatadan sonra biten mesajın her denemesi ve bitiş nedeni kayıttan okunur.
-- Normal kapanışta worker elindeki işi bitirip sonucu yazar.
+- Normal kapanışta worker yoldaki isteği bitirip sonucu yazar, henüz göndermediklerini kuyruğa bırakır.
 - 429'da `Retry-After` saniye ve tarih biçiminde beklenir; `message` ve `account` kapsamı ayrı davranır.
 - Süre sınırı dolar: belirsiz deneme varsa `unknown`, yoksa `failed`. Süre, mesaj kuyruktan alınırken de kontrol edilir; worker'ı her seferinde çökerten mesaj sonsuza kadar dönmez.
 - İzin onaydan sonra çekilir: yeni istek gitmez.
@@ -373,6 +387,7 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - Veritabanına ulaşılamaması çökme sebebi değildir. Servis açılışta da çalışırken de artan aralıklarla (en fazla 30 saniye) yeniden dener. Önceki bir projede, veritabanı yokken sürekli çöküp yeniden açılan bir worker görmüştüm.
 - Tek mesajdaki beklenmedik hata (panic) yakalanır, worker'ı düşürmez.
 - Her HTTP ve veritabanı işinin zaman aşımı vardır, çünkü Docker donmuş ama kapanmamış bir servisi yeniden başlatmaz.
+- `worker` kapanırken yoldaki istekler biter, gönderilmemiş mesajlar kuyruğa döner. `stop_grace_period` 20 saniyedir; Docker'ın varsayılan 10 saniyesi, 10 saniyelik HTTP isteğine ve sonucun yazılmasına yetmeyebilir.
 
 **Elenen alternatifler:**
 - **Tek process'te API ve worker:** Worker çökünce API de gider, birden fazla worker gösterilemez.
