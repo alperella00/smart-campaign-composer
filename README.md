@@ -15,7 +15,7 @@ make test                   # testler, ayrı ve geçici bir veritabanıyla
 
 8080 doluysa: `APP_PORT=8090 docker compose up --build`. İstersen `.env.example` dosyasını `.env` olarak kopyalayıp portu oradan da değiştirebilirsin.
 
-Şu an iskelet, tablolar, 5.000 sahte kullanıcı, kitle kuralının kodu ve mock provider var, gönderim ve ekran henüz yok; servisin durumu `http://localhost:8080/readyz` adresinden görülür.
+Şu an iskelet, tablolar, 5.000 sahte kullanıcı, kitle kuralının kodu, mock provider, kampanya düzenleme ve onay var; gönderim, Claude ve ekran henüz yok; servisin durumu `http://localhost:8080/readyz` adresinden görülür.
 
 ## Mimari
 

@@ -36,7 +36,9 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `internal/service`: ortak servis parçaları: ayar, `/healthz`, `/readyz`, düzgün kapanma
 - `internal/migrations`: tabloları kuran kod; SQL dosyaları `composer/` ve `mockprovider/` altında
 - `internal/mockprovider`: mock provider'ın HTTP cevabı, hata planı, kendi hız sınırı
+- `internal/api`: tarayıcının konuştuğu HTTP adresleri
 - `internal/audience`: kitle kuralını doğrular, SQL'e çevirir, kanal başına kişi sayar
+- `internal/campaign`: taslağı düzenler, metni kontrol edip doldurur, onayda mesajları yazar
 - `internal/city`: 81 il, nüfusları ve yazım farkını gideren arama
 - `internal/seed`: 5.000 sahte kullanıcı ve alışveriş geçmişi
 - `internal/dbtest`: testlerin ortak veritabanı yardımcıları (boş şema, kesinti taklidi)

@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı) ve Adım 4 (mock provider) bitti. Sıradaki iş: Adım 5, onay ve kuyruk.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -56,12 +56,12 @@ Hata, gecikme, 429, kabul edip bağlantıyı koparma (Karar 15).
 
 ### 5. Onay ve kuyruk
 Kampanya ve mesaj tabloları, düzenleme ve onay adresleri (Karar 7, 8, 16). Brief'ten kampanya oluşturma Adım 7'de.
-- [ ] Aynı anda gelen 10 onay kişi ve kanal başına tek mesaj oluşturur, hepsi aynı sonucu alır; onay beklerken kaydedilen düzenleme görülmeden onaylanmaz
-- [ ] 2018 saatiyle verilen onay beklenen kişi ve kanal listesini oluşturur; sayılar ekrandaki sayımla, `approved_at` verilen saatle aynıdır, onaydan sonraki olay sayılmaz. Kapatılan kanala mesaj oluşmaz
-- [ ] Reddedilen onayda mesaj oluşmaz ve kampanya taslak kalır: eski sürüm, `confirm_all` eksik, ulaşılabilen kimse yok, kural yok, kanal seçilmemiş, seçili kanalın metni bozuk
-- [ ] Onaydan sonra ve eski sürümle düzenleme reddedilir; insanın değiştirdiği indirim ve link yalnızca uyarı verir
-- [ ] SMS tek kişide 161 karaktere çıkarsa onay durur, 160'ta geçer; izni olmayan kişi durdurmaz. SMS telefona, email email adresine, doğru isimle yazılır
-- [ ] Onay yarıda ölürse ne mesaj ne onay kalır; tekrar onaylanınca hepsi oluşur
+- [x] Aynı anda gelen 10 onay kişi ve kanal başına tek mesaj oluşturur, hepsi aynı sonucu alır; onay beklerken kaydedilen düzenleme görülmeden onaylanmaz
+- [x] 2018 saatiyle verilen onay beklenen kişi ve kanal listesini oluşturur; sayılar ekrandaki sayımla, `approved_at` verilen saatle aynıdır, onaydan sonraki olay sayılmaz. Kapatılan kanala mesaj oluşmaz
+- [x] Reddedilen onayda mesaj oluşmaz ve kampanya taslak kalır: eski sürüm, `confirm_all` eksik, ulaşılabilen kimse yok, kural yok, kanal seçilmemiş, seçili kanalın metni bozuk
+- [x] Onaydan sonra ve eski sürümle düzenleme reddedilir; insanın değiştirdiği indirim ve link yalnızca uyarı verir
+- [x] SMS tek kişide 161 karaktere çıkarsa onay durur, 160'ta geçer; izni olmayan kişi durdurmaz. SMS telefona, email email adresine, doğru isimle yazılır
+- [x] Onay yarıda ölürse ne mesaj ne onay kalır; tekrar onaylanınca hepsi oluşur
 
 ### 6. Worker
 Sahiplik, hız sınırı, retry, izin.
