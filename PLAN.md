@@ -92,14 +92,17 @@ Mock LLM, Haiku 5.5, içerik kontrolü, akış.
 - [ ] Mock LLM şehri kelimenin içinden yakalamaz: "avantajlı", "unutulmuş", "çağrı" Van, Muş ve Ağrı sayılmaz; "Van'daki" doğru bulunur
 - [ ] Brief'te olmayan link reddedilir
 - [ ] Brief %30 derken metinde başka bir indirim oranı reddedilir
-- [ ] Claude zaman aşımında, yarıda kopmada ve token sınırında ikinci istek gitmez; önceki metin korunur, kilit açılır
-- [ ] `.env`'deki key ile gerçek Claude, key yokken mock çalışır; ekranda hangisi olduğu yazar
+- [ ] İçerik üretiminde Claude zaman aşımında, yarıda kopmada ve token sınırında ikinci istek gitmez; önceki metin korunur, kilit açılır
+- [ ] `.env`'deki key ile gerçek Claude, key yokken mock çalışır; ekranda hangisi olduğu yazar. Key yanlışsa (401) hata görünür, tek istek gider, mock metni gelmez
 - [ ] Aynı anda gelen iki üretimden biri çalışır; üretim sürerken gelen onay ve düzenleme reddedilir
 - [ ] Onaydan sonra yeniden üretme reddedilir
 - [ ] Kitle kuralı değişince eski metinler silinir, yenisi üretilmeden onay verilemez
 - [ ] Yalnızca seçilen kanalın metni üretilir
-- [ ] Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir
+- [ ] Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir, üretim kilidi hemen açılır, önceki metin durur
 - [ ] SMS'i yeniden üretmek email'i ve kitleyi değiştirmez
+- [ ] Kilidinin süresi dolan üretim geç bitince hiçbir şey yazmaz: ne yeni üretimin metnini ve kilidini, ne de arada düzenlenip onaylanan metni değiştirir
+- [ ] Koşul listesi dolu olsa da `status` `ok` değilse kural kaydedilmez. `unsupported` ve `needs_clarification` pazarlamacıya soru olarak döner; `status` yoksa veya tanınmıyorsa bir kez düzelttirilir
+- [ ] "Bitti" olayı yalnızca metin kaydedildikten sonra ve yeni sürümle gelir. Metin kontrolden geçmezse veya kayıt sırasında veritabanı koparsa hata olayı gelir, eski metin ve sürüm durur
 
 ### 8. Ekranlar ve metrics
 Brief ve kitle, içerik ve onay, dashboard.
@@ -136,11 +139,15 @@ Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 
 - **Adım 7:** Claude isteğinin zaman aşımı kaç saniye olacak?
 - **Adım 7, resmi dokümandan bulgular** (27 Aralık 2026'da okundu; karar değil, konuşulacak):
-  - [Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide) varsayılan olarak önce düşünür. Düşünme `max_tokens`'tan yer ve ilk harfi geciktirir. Seçenekler: `effort: low` veya düşünmeyi kapatmak.
   - Claude isteği reddedebilir (`stop_reason: refusal`), akışın ortasında da olabilir. [Aynı isteği tekrar atmak genelde yine ret getirir](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5#safeguard-refusals). Karar 4 ve 5'te bu durum yok.
   - [Go SDK'sı](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/go) zaman aşımı dahil hataları kendiliğinden iki kez tekrar dener. "İkinci istek gitmez" kuralı için `WithMaxRetries(0)` gerekir. Akışın toplam süre sınırı yoktur, sessizlik sınırı 5 dakikadır; süreyi biz vermeliyiz.
   - Şema [uzunluk ve sayı aralığını zorlamaz](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules), Haiku 5.5'te [seçenek değerlerinin büyük/küçük harfi](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models) farklı gelebilir. 160 karakter, yaş ve gün sınırları bizim kontrolümüzde kalır.
   - Brief'i prompt'a [JSON metni olarak koymak](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks), tırnak veya etiket kapatıp talimat gibi görünmesini zorlaştırır.
+- **Adım 7, test ajanının açık soruları** (karar değil, konuşulacak):
+  - Üretim kilidi, en uzun üretimden (tekrarlar ve bir düzeltme dahil) uzun olmalı. `internal/api`'deki ortak 30 saniyelik süre üretim adresini kesmemeli.
+  - Kitle aşamasında API hatası kaç kez ve toplam ne kadar denenecek? Yukarıdaki "ikinci istek gitmez" testi yalnızca içerik üretimi içindir.
+  - Mock, brief'in yalnızca bir kısmını anlarsa ne yapacak? "Ankara dışındaki herkes" için Ankara'yı seçerse kitle tam tersi olur.
+  - Üretim isteği de görülen sürümü taşısın mı? Yoksa eski bir sekme, diğerinde elle yapılan düzenlemeyi silebilir.
 - **Adım 7:** Brief "gençler" deyip yaş vermezse Claude bir aralık mı önersin, pazarlamacıya mı sorulsun?
 - **Adım 7:** Pazarlamacı metni baştan ürettirmek yerine "şu kısmı değiştir" diyebilsin (Alper'in fikri). Claude'a mevcut metin ve istek gider. Konuşulacak: Claude başka yeri de değiştirirse bunu nasıl göstereceğiz, istekte yazan yeni indirim oranı kontrolden nasıl geçecek?
 - **Adım 8:** `/metrics` JSON mu, Prometheus biçimi mi?

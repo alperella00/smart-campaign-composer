@@ -168,8 +168,14 @@ Yaş ve cinsiyet koşulları:
 
 **Model:** `ANTHROPIC_MODEL` ortam değişkeninden okunur. Varsayılan, iki aşamada da Haiku 5.5'tir (Karar 9 ve 11).
 
+**Düşünme seviyesi:** İki aşamada da `effort: medium`. Kitlede yanlış kural yanlış kişiye mesaj demektir, biraz düşünmesi iyidir; metin de kısa olduğu için uzun sürmesi beklenmez. Değer Haiku 5.5'in varsayılanıdır ama istekte açıkça yazılır, çünkü varsayılan modele göre değişir. Gerçek key ile ölçülüp gerekirse değiştirilecek.
+
+**Sonnet 5.6'ya geçilirse:** `ANTHROPIC_MODEL` değişir. Token fiyatı 20 katıdır (girdi 2 dolar, çıktı 10 dolar; Haiku'da 0,10 ve 0,50 dolar, milyon token başına). Düşünme kapatılamaz, `medium` aynı şekilde çalışır. Haiku'da olmayan `schema_enforcement_failed` bitiş nedeni gelebilir.
+
 **Elenen alternatifler:**
 - **Tek çağrıda kural ve içerik:** Daha az istek, ama kural geçersizse metin boşa gider ve içeriği yenilemek kitleyi de değiştirebilir.
+- **Kitlede `medium`, metinde `low` düşünme:** Metin daha erken akabilir, ama iki ayrı ayar olur ve `low` seviyesinde metne düşünceye benzeyen cümleler karışabilir.
+- **Düşünmeyi kapatmak:** En hızlısı, ama birkaç adımlı işte kalite düşer ve hep düşünen modellerde istek hata verir.
 - **Yalnızca hazır örnekleri tanıyan mock:** Key olmadan kendi brief'ini yazan kişi ilk adımda takılır.
 
 **Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez.
