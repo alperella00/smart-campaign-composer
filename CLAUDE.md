@@ -51,6 +51,7 @@ Yeni klasörler oluştukça buraya eklenir.
 - Provider'a HTTP çağrısı veritabanı transaction'ı içinde yapılmaz.
 - Tekrar denemeler dahil her gönderim isteği kanalın ortak hız sınırından geçer.
 - Uygulama mock provider ile yalnızca HTTP üzerinden konuşur, veritabanına bakmaz.
+- Sahte veri, kişi sayımı ve onay hesap anını parametre alır, içeride saat okumaz. Kuyruk ve hız sınırı veritabanı saatini kullanır.
 - Veritabanına ulaşılamaması process'i düşürmez, artan aralıklarla yeniden denenir.
 - API key repoya, loga ve frontend'e girmez. Testler key istemez.
 

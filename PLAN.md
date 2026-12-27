@@ -14,16 +14,28 @@ Postgres, hazırlık adımı, `api`, iki `worker`, mock provider ve `make test`.
 - [x] `make test` yalnızca Docker ile çalışır
 
 ### 2. Tablolar ve sahte kullanıcılar
-Birkaç bin kişi (alanlar Karar 4'te), sepet ve alışveriş olayları, farklı kanal izinleri.
-- [ ] İkinci açılışta veri çoğalmaz
+5.000 kişi (Karar 13, alanlar Karar 4'te), sepet ve alışveriş olayları, farklı kanal izinleri.
+- [ ] İkinci açılışta veri çoğalmaz; hazırlık 8 gün sonrasının saatiyle çalışınca da bütün satırlar aynı kalır
+- [ ] İzni kapatılan kişinin izni, hazırlık tekrar çalışınca kapalı kalır
+- [ ] Case'in örnek brief'inin kitlesinde SMS ve email sayıları sıfırdan büyük ve birbirinden farklıdır
+- [ ] Veride ismi boş ve ismi 18 karakterden ("değerli müşterimiz") uzun kişiler vardır
+- [ ] Gelecek tarihli olay yoktur
+- [ ] Bilinen şehirlerin kişi sayıları toplamı kullanıcı sayısına eşittir, listede olmayan şehir kaydedilemez
+- [ ] Aynı sabit saatle boş iki veritabanına kurulunca bütün kullanıcı ve olay satırları aynıdır
+- [ ] 81 ilin hepsinde kullanıcı vardır, sayılar Karar 13'teki oranlarla uyuşur
+- [ ] 2018 ve 2040 saatleriyle kurulunca olayların kurulum anına uzaklığı aynıdır ve kimse 18'den küçük değildir (içeride okunan gizli saati yakalar)
 - [ ] Hazırlık kullanıcıları yazıp olayları yazamadan ölürse, tekrar çalışınca sayılar temiz kurulumla aynı olur
 
 ### 3. Kitle kuralı
 Doğrulama, SQL kurma, kanal başına sayı.
-- [ ] Küçük kullanıcı tablosunda doğru kişiler seçilir (hiç alışveriş yapmayan, sepetten önce alışveriş yapan, sık alışveriş yapan, tam sınır günündeki)
+- [ ] Küçük kullanıcı tablosunda doğru kişiler seçilir (hiç alışveriş yapmayan, sepetten önce alışveriş yapan, sık alışveriş yapan, tam sınır günündeki); tablonun saati sabittir
 - [ ] Yaş sınırının iki ucundaki kişi seçilir; doğum tarihi boş olan yaş koşuluna, cinsiyeti belirtilmemiş olan cinsiyet koşuluna girmez
 - [ ] 18'den küçük, ters (`min` > `max`) ve sınırsız yaş koşulu ile bilinmeyen cinsiyet değeri reddedilir
 - [ ] 3 sepet ve 2 alışverişi olan kişi "en az 4 sepet ve en az 1 alışveriş" kuralına girmez, "en az 3 ve en az 2" kuralında bir kez sayılır
+- [ ] Sahte veride örnek brief beş büyük şehrin her birinde, "50 yaş üstü ve sık alışveriş yapan" kitlesi de ülke genelinde boş çıkmaz
+- [ ] Yalnızca gün sayısı değişince sonuç değişir: "alışverişi yok" için 30, 180 ve 365 gün farklı sayılar verir
+- [ ] Küçük test tablosu 2018 ve 2040 saatlerine göre kurulunca her kural aynı kişileri seçer
+- [ ] Aynı sahte veriyle 7 ve 31 gün sonrasının saatinde sayım yapılır, README'deki eskime sınırlaması bu sonuca göre yazılır
 - [ ] Hesap anından 1 saniye sonraki olay sayılmaz
 - [ ] Boş kural, bilinmeyen alan ve SQL denemesi reddedilir
 
@@ -37,6 +49,7 @@ Hata, gecikme, 429, kabul edip bağlantıyı koparma.
 - [ ] Aynı anda gelen 10 onay kişi ve kanal başına tek mesaj oluşturur
 - [ ] Ekrandaki kanal sayıları, veri değişmediyse oluşan mesaj sayısına eşittir
 - [ ] "Son 30 gün" onay anından geriye sayılır, onaydan sonraki olay sayılmaz, `approved_at` kampanyada görünür
+- [ ] Onay 2018 ve 2040 saatleriyle verilince `approved_at` ve seçilen kitle verilen saate uyar
 - [ ] Eski sürümün onayı ve `confirm_all` olmadan "herkes" onayı reddedilir
 - [ ] Onaydan sonra düzenleme ve yeniden üretme reddedilir
 
@@ -56,6 +69,7 @@ Sahiplik, hız sınırı, retry, izin.
 ### 7. LLM
 Mock LLM, Haiku 5.5, içerik kontrolü, akış.
 - [ ] Bozuk JSON, 161 karakterlik SMS, bilinmeyen değişken ve `{{first_name}}'e` bir kez düzelttirilir, yine geçmezse kaydedilmez
+- [ ] Mock LLM şehri kelimenin içinden yakalamaz: "avantajlı", "unutulmuş", "çağrı" Van, Muş ve Ağrı sayılmaz; "Van'daki" doğru bulunur
 - [ ] Brief'te olmayan link reddedilir
 - [ ] Brief %30 derken metinde başka bir indirim oranı reddedilir
 - [ ] Claude zaman aşımında, yarıda kopmada ve token sınırında ikinci istek gitmez; önceki metin korunur, kilit açılır
@@ -97,11 +111,11 @@ Zamanlanmış gönderim, A/B, dile göre içerik, CI, onaydan sonra "Durdur" but
 ## Konuşulacak fikirler
 Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 
-- **Adım 2:** Kullanıcı sayısı, izinlerin ve olayların dağılımı. İsmi, doğum tarihi veya cinsiyeti boş, izni olmayan ve sınır günündeki kişiler de olmalı.
-- **Adım 2:** Sahte olayların tarihi eskir. Aynı veriyle 30 günden uzun süre sonra açılırsa örnek brief 0 kişi bulabilir. Tarihler tazelensin mi, sınırlama olarak mı yazılsın?
-- **Adım 3:** Yaş ve gün hesabı hangi saat dilimine göre yapılacak? Türkiye'de gece yarısından sonraki 3 saatte UTC önceki gündür. 29 Şubat doğumlular da düşünülmeli.
+- **Adım 2:** Telefon ve email boş olabilir mi, iki kişide aynı olabilir mi? Gerçek birine ait olabilecek numara üretilmemeli.
+- **Adım 2:** Yaş hesabında "bugün" hangi saat dilimine göre? Türkiye'de gece yarısından sonraki 3 saatte UTC önceki gündür. Sahte doğum tarihleri de buna bağlı. 29 Şubat doğumlular da düşünülmeli.
 - **Adım 6:** 15 dakikalık süre ilk denemede başlıyor (Karar 6). Worker deneme satırını açamadan hep çökerse süre başlamaz ve mesaj sonsuza kadar döner; Karar 11 bunun olmayacağını söylüyor. Çelişki giderilmeli.
 - **Adım 6:** Sahipliğini kaybeden worker'a geç gelen cevap deneme satırına yazılsın mı?
+- **Adım 6:** Postgres'te `now()` transaction başındaki anı verir. Kanal kilidini bekleyen worker'ın saati eskir ve sınırı aşabilir. Hız sınırında `clock_timestamp()` kullanılsın mı? Testi: kanal satırı 2 saniye kilitlenir, bekleyen 20 isteğin aralıklarına bakılır.
 - **Adım 6:** `claim_no` istek atılmadan hemen önce de kontrol edilsin mi?
 - **Adım 6:** 401/403 yüzünden duran kanal nasıl yeniden açılacak? Karar 6 durdurmayı söylüyor, açmayı söylemiyor. O sırada kampanya `sending` durumunda kalır.
 - **Adım 7:** Claude isteğinin zaman aşımı kaç saniye olacak?

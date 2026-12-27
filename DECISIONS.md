@@ -370,3 +370,34 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - **Tabloları API'nin kurması:** Worker'lar tablolar hazır olmadan başlayabilir.
 - **Ekran için ayrı nginx:** Bir servis daha ekler, akan metin için ayrıca ayar ister.
 - **Kubernetes gibi bir sistem:** Donan servisi de yakalar, ama bu proje için fazla.
+
+## 13. Sahte veri
+
+**Tarih:** 27 Aralık 2026
+
+**Karar:** Hazırlık adımı 5.000 kullanıcı oluşturur. Hepsi en az 18 yaşındadır. Kural testleri bu veriyi değil, kimin seçileceği tek tek bilinen küçük ve sabit bir tabloyu kullanır.
+
+**Dağılım:**
+- **Şehir:** 81 ilin hepsi, gerçek nüfus oranında. İlk 10 il: İstanbul 915, Ankara 343, İzmir 262, Bursa 189, Antalya 161, Konya 136, Adana 133, Şanlıurfa 132, Gaziantep 129, Kocaeli 125. En küçükleri Ardahan, Tunceli ve Bayburt, 5'er kişi.
+- **İzin:** ikisi de %55, yalnız SMS %15, yalnız email %20, hiçbiri %10.
+- **Alışveriş:** son 30 günde sepete ekleyip almayan %20, ekleyip alan %25, 90 günde en az 3 kez alan %10, son olayı 31-180 gün önce olan %20, 181-365 gün önce olan %5, hiç olayı olmayan %20. Oranlar kurulum günü geçerlidir; %10'luk grubun son 30 günde de alışverişi vardır.
+- **Yaş:** 18-25 %20, 26-49 %50, 50-75 %30. **Cinsiyet:** kadın ve erkek yarı yarıya. Oranlar bilgisi boş olmayanlar içindir.
+- **Boş bilgi:** isim %2, doğum tarihi %5, cinsiyet %6.
+- Veri sabit bir başlangıç değeriyle üretilir. Her kurulumda aynı kişiler çıkar, olayların kurulum anına uzaklığı da aynıdır ("kurulumdan 5 gün 3 saat önce" gibi). Hepsi geriye doğru sayıldığı için gelecek tarihli olay oluşmaz.
+
+**Yazma:** Kullanıcılar ve olaylar tek transaction'da yazılır; ya hepsi vardır ya hiçbiri. Veri varsa hazırlık adımı ona dokunmaz, çekilen izin ve olay tarihleri olduğu gibi kalır.
+
+**Saat:** Hazırlık adımı saati başta bir kez Postgres'ten okur ve veri üreten koda parametre olarak verir. Kişi sayımı ve onay da hesap anını parametre alır, içeride saat okunmaz. Böylece bir hesabın tamamı tek ana göre yapılır ve testler istediği saati verebilir. Kuyruk ve hız sınırı doğrudan veritabanı saatini kullanır (Karar 6).
+
+**Nüfus kaynağı:** TÜİK, Adrese Dayalı Nüfus Kayıt Sistemi Sonuçları, 2025 (31 Aralık 2025 nüfusu, 9 Şubat 2026'da yayımlandı). TÜİK'in sayfası otomatik okunamadığı için rakamlar [nufusu.com](https://www.nufusu.com/iller) listesinden alındı ve [Wikipedia](https://tr.wikipedia.org/wiki/T%C3%BCrkiye%27nin_illeri) ile karşılaştırıldı: 81 il aynı, toplam açıklanan 86.092.168 ile tutuyor. Yalnızca şehir oranı TÜİK'ten gelir; yaş, cinsiyet, izin ve alışveriş oranları bizim seçimimizdir.
+
+**Neden:** Gerçek nüfus oranı uydurma orandan daha kolay savunulur. Nüfusu az illerde dar bir kitle boş çıkabilir, "ulaşılabilen kimse yok" uyarısı da böylece görülür. İki kanalın sayısı bilerek farklıdır, kanalları karıştıran bir hata görünür. Koşullar üst üste binince kitle hızla küçülüyor; 5.000 kişiyle dar bir kitlede de yeterince kişi kalır. Kanal başına 95/sn hızla "herkese gönder" 1 dakikadan kısa sürer, ama canlı ekranı izlemeye ve worker'ı ortada öldürüp devralmayı göstermeye yeter.
+
+**Elenen alternatifler:**
+- **2.000 kullanıcı:** Dar kitlelerde çok az kişi kalır, gönderim izlenemeden biter.
+- **20.000 kullanıcı:** Case "birkaç bin" istiyor, her deneme dakikalarca sürer.
+- **Olay tarihlerini her açılışta ileri kaydırmak:** Yalnızca hazırlık çalışınca işe yarar, yarıda kalırsa iki kez kayabilir. Geçmişi değiştirdiği için eski bir kampanyanın kitlesi veriden açıklanamaz.
+- **Saati gereken yerde `time.Now()` ile okumak:** Test başka bir güne geçemez, aynı hesabın içinde saat ilerleyebilir.
+- **81 ile eşit dağıtmak:** İstanbul'a yaklaşık 62 kişi düşer, örnek brief bir avuç kişi bulur.
+
+**Sınır:** Olay tarihleri eskir. Aynı veriyle günler sonra "son 7 gün" veya "son 30 gün" diyen bir brief kimseyi bulamayabilir. `docker compose down -v` ile taze veri kurulur, ama kampanyalar da silinir.

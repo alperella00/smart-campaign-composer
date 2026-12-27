@@ -46,6 +46,7 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - Farklı alanlar arasında VEYA kuran brief'ler desteklenmez ("İstanbul'da olan veya son 7 günde alışveriş yapan").
 - Kitle; şehir, yaş, cinsiyet, sepete ekleme ve alışveriş sayısına göre seçilir. Harcama tutarına göre seçilemez.
 - İzinlerin yalnızca güncel hali tutulur, ne zaman verildiği veya çekildiği saklanmaz.
+- Sahte veri kurulum gününe göre yazılır ve eskir. Günler sonra "son 7 gün" diyen bir brief kimseyi bulamayabilir. `docker compose down -v` taze veri kurar, ama kampanyaları da siler.
 - 160 sınırı karakter sayısıdır. Gerçek operatörde Türkçe karakterler SMS'i birden çok parçaya bölebilir.
 - İçerik yalnızca Türkçedir.
 - `compose.yml`'deki veritabanı şifreleri yerel kurulum içindir ve açıktadır. Postgres portu dışarı açılmaz.
