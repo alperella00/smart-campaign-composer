@@ -116,7 +116,7 @@ Yaş ve cinsiyet koşulları:
 - Yaş, hesap anının Türkiye'deki (`Europe/Istanbul`) takvim gününe göre hesaplanır. Hesap yalnızca Postgres'te ve tek yerde, "bugün - N yıl" doğum tarihiyle karşılaştırılarak yapılır. 29 Şubat doğumlu, 29 Şubat olmayan yılda 1 Mart'ta yaş alır.
 - Doğum tarihi veya cinsiyeti boş olan kişi, o bilgiye bakan koşula uymaz.
 - Cinsiyet koşulu yalnızca brief'te açıkça yazıyorsa kurulur, üründen tahmin edilmez.
-- Desteklenmeyen veya belirsiz istekte durulup pazarlamacıya sorulur, koşul sessizce atılmaz.
+- Desteklenmeyen veya belirsiz istekte durulup pazarlamacıya sorulur, koşul sessizce atılmaz. Soru örnek cevap içerir ("örneğin 'son 30 günde en az 3 alışveriş' yazabilirsin"); pazarlamacı brief'i netleştirip yeniden dener. Üslubun belirsiz olması ("samimi olsun") soru sebebi değildir.
 - Geçersiz kural, hatası gösterilerek Claude'a bir kez düzelttirilir. Yine geçmezse pazarlamacıdan brief'i netleştirmesi istenir.
 - API hataları (zaman aşımı, 429, 5xx) ayrı ele alınır ve düzeltmeden ayrı sayılır: beklenip aynı istek en fazla 2 kez tekrar denenir. Bu aşamada ekrana metin akmadığı için tekrar güvenlidir; süreler ve içerik aşamasının kuralı Karar 5'te. 400 ve 401 tekrar denenmez.
 - Token sınırında kesilen cevap düzelttirilmez, pazarlamacıya hata gösterilir.
@@ -125,7 +125,17 @@ Yaş ve cinsiyet koşulları:
 - Kişi sayısı kanal izinleri düşülerek, kanal başına gösterilir. Sayım ve mesaj oluşturma aynı filtre kodunu kullanır. Ulaşılabilen kimse yoksa onay kapalıdır.
 - Brief'te "veya / ya da" geçiyor ama kuralda çok değerli `in` yoksa ekranda uyarı çıkar.
 
+**Sözlük (`sozluk.md`):** Claude'a kitle çıkarırken giden talimatın okunabilir parçasıdır. Go kodunun içine gömülü metin değil, repoda ayrı bir dosyadır; tanım tek yerden değişir. İçindekiler:
+- **Tanımlar:** "gençler" 18-25 yaştır. Brief yaş veriyorsa brief geçerlidir. Seçilen aralık kural satırında göründüğü için gizli tahmin olmaz.
+- **Sorulacaklar:** "sık alışveriş yapanlar", "son zamanlarda" gibi sayı vermeyen kitle ifadeleri. Sözlükte olmayan her belirsiz kitle ifadesi de sorulur.
+- **Karıştırılmayacaklar:** "Ankara hariç" denince Ankara seçilmez. Kuralda "hariç" olmadığı için `unsupported` döner.
+- **Tahmin edilmeyecekler:** Üründen cinsiyet çıkarmak gibi.
+
+Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır. İşe yaradığı eval ile ölçülür. Brief güvenilmeyen veridir ve sözlüğe karışmaz (Karar 5).
+
 **Elenen alternatifler:**
+- **Belirsiz ifadede Claude'un aralık seçmesi:** Aynı brief iki seferde farklı kitle verebilir ve varsayım gözden kaçabilir.
+- **Sözlük olmadan her belirsiz ifadeyi sormak:** "Gençler" gibi sık geçen kelimede her seferinde fazladan adım ister.
 - **Sabit form:** Her yeni kitle türü yeni alan ve kod ister.
 - **Claude'un kuralını elle düzenleme ekranı:** Claude reddedince veya yanlış anlayınca brief'i değiştirmeden ilerlemeyi sağlardı. Case istemiyor; dört koşul tipi için ekran, kaydetme adresi ve test ister. Şimdilik vazgeçildi, sonradan eklenebilir.
 - **İç içe VE/VEYA ağacı veya koşul grupları:** Daha çok isteği karşılar, ama arayüz, test ve eval yükünü büyütür.
@@ -182,6 +192,7 @@ Yaş ve cinsiyet koşulları:
 
 **Mock LLM:**
 - API key yoksa mock çalışır, arayüz bunu açıkça yazar. Key varken Claude hata verirse sessizce mock'a geçilmez.
+- Sözlüğü (Karar 4) okuyup anlayamaz. "Gençler" ve "hariç" için kendi kodu vardır; "gençler" aralığının sözlükle aynı olduğunu test kontrol eder.
 - Basit anahtar kelimelerle kural çıkarır. Hiçbir şey yakalayamazsa `needs_clarification` döner ve örnek brief'ler gösterilir.
 - Claude gibi ham metin döndürür, cevabı aynı doğrulamadan geçer.
 - Testlerde bozuk JSON, yarıda kesilen cevap, 160 karakteri aşan SMS ve akış ortasında hata üretebilir.
