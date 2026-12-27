@@ -47,6 +47,9 @@ func Approve(ctx context.Context, db *pgxpool.Pool, id int64, version int, confi
 			result, err = existing(ctx, tx, c)
 			return err
 		}
+		if c.Generating {
+			return busy()
+		}
 		messages, err := compose(ctx, tx, c, confirmAll, now)
 		if err != nil {
 			return err
