@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır), "Ne değişsin?" kutusu ve oraya yazılan indirim oranı (Karar 5), kanallarda farklı oran uyarısı (Karar 16). Sırada, tek tek: (1) üretim isteğinin sürüm taşıması; (2) ilk brief'te çift tıklama. Ayrıntıları "Konuşulacak fikirler"de.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5), şehirde "hariç" (Karar 4, kodu ve testi hazır), "Ne değişsin?" kutusu ve oraya yazılan indirim oranı (Karar 5), kanallarda farklı oran uyarısı (Karar 16, kodu ve testi hazır). Sırada, tek tek: (1) üretim isteğinin sürüm taşıması; (2) ilk brief'te çift tıklama. Ayrıntıları "Konuşulacak fikirler"de.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -61,7 +61,7 @@ Kampanya ve mesaj tabloları, düzenleme ve onay adresleri (Karar 7, 8, 16). Bri
 - [x] 2018 saatiyle verilen onay beklenen kişi ve kanal listesini oluşturur; sayılar ekrandaki sayımla, `approved_at` verilen saatle aynıdır, onaydan sonraki olay sayılmaz. Kapatılan kanala mesaj oluşmaz
 - [x] Reddedilen onayda mesaj oluşmaz ve kampanya taslak kalır: eski sürüm, `confirm_all` eksik, ulaşılabilen kimse yok, kural yok, kanal seçilmemiş, seçili kanalın metni bozuk
 - [x] Onaydan sonra ve eski sürümle düzenleme reddedilir; insanın değiştirdiği indirim ve link yalnızca uyarı verir
-- [ ] SMS ve email'de farklı indirim oranı uyarı verir, onayı durdurmaz; aynı oranın farklı yazımı, oranı olmayan kanal ve kapalı kanal uyarı vermez
+- [x] SMS ve email'de farklı indirim oranı uyarı verir, onayı durdurmaz; aynı oranın farklı yazımı, oranı olmayan kanal ve kapalı kanal uyarı vermez
 - [x] SMS tek kişide 161 karaktere çıkarsa onay durur, 160'ta geçer; izni olmayan kişi durdurmaz. SMS telefona, email email adresine, doğru isimle yazılır
 - [x] Onay yarıda ölürse ne mesaj ne onay kalır; tekrar onaylanınca hepsi oluşur
 

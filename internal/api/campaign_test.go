@@ -304,8 +304,9 @@ func TestEdits(t *testing.T) {
 	f, _ := setup(t)
 	id := f.draft(inIzmir)
 	got := f.edit(id, `{"version":1,"sms_body":"%25 indirim: ornek.com/firsat"}`)
-	if got.status != 200 || got.Version != 2 || got.Problems == nil || len(got.Problems) != 0 || len(got.Warnings) != 2 ||
-		!strings.Contains(got.Warnings[0], "%25") || !strings.Contains(got.Warnings[1], "ornek.com/firsat") {
+	if got.status != 200 || got.Version != 2 || got.Problems == nil || len(got.Problems) != 0 || len(got.Warnings) != 3 ||
+		!strings.Contains(got.Warnings[0], "%25") || !strings.Contains(got.Warnings[1], "ornek.com/firsat") ||
+		!strings.Contains(got.Warnings[2], "SMS'te %25, email'de %30") {
 		t.Fatalf("düzenleme: %+v", got)
 	}
 	if got := f.edit(id, `{"version":1,"email_body":"Eski ekrandan"}`); got.status != 409 || got.Code != "stale_version" {
@@ -324,6 +325,38 @@ func TestEdits(t *testing.T) {
 	}
 	if after := f.messages(id); !slices.Equal(before, after) {
 		t.Fatalf("mesajlar değişmiş: %q", after)
+	}
+}
+
+// İki kanalı da alan kişi farklı indirim görecekse uyarı çıkar, onay yine de geçer.
+// Taslaktaki email'in konusunda %30 yazar.
+func TestDifferentDiscountsWarn(t *testing.T) {
+	f, _ := setup(t)
+	for name, c := range map[string]struct{ edit, want string }{
+		"farklı oran":              {`"sms_body":"%40 indirim"`, "SMS'te %40, email'de %30"},
+		"aynı oran, farklı yazım":  {`"sms_body":"yüzde 30 indirim, evet 30%"`, ""},
+		"SMS'te oran yok":          {`"sms_body":"Sepetin bekliyor"`, ""},
+		"email'de oran yok":        {`"sms_body":"%40 indirim","email_subject":"Sepetin"`, ""},
+		"email kapalı":             {`"sms_body":"%40 indirim","send_email":false`, ""},
+		"email'de fazladan oran":   {`"email_body":"Üyelere ek %10"`, "SMS'te %30, email'de %30 ve %10"},
+		"SMS'te fazladan oran":     {`"sms_body":"%30, üyelere ek %10"`, "SMS'te %30 ve %10, email'de %30"},
+		"oran email'in gövdesinde": {`"sms_body":"%40 indirim","email_subject":"Sepetin","email_body":"%20 indirim"`, "SMS'te %40, email'de %20"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := f.edit(f.draft(`{"audience":"all","conditions":[]}`), `{"version":1,`+c.edit+`}`)
+			if got.status != 200 {
+				t.Fatalf("düzenleme: %+v", got)
+			}
+			var found string
+			for _, w := range got.Warnings {
+				if strings.Contains(w, "farklı indirim görür") {
+					found += w
+				}
+			}
+			if (found == "") != (c.want == "") || !strings.Contains(found, c.want) {
+				t.Fatalf("uyarı %q, beklenen %q", found, c.want)
+			}
+		})
 	}
 }
 

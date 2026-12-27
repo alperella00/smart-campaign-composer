@@ -77,7 +77,22 @@ func (c Campaign) warnings() []string {
 	for _, address := range missing(links(text), links(c.Brief)) {
 		found = append(found, fmt.Sprintf("Metindeki %s linki brief'te yok", address))
 	}
+	if c.SendSMS && c.SendEmail {
+		found = append(found, differentDiscounts(c.SMSBody, c.EmailSubject+"\n"+c.EmailBody)...)
+	}
 	return found
+}
+
+// differentDiscounts, iki kanala da izin veren kişinin farklı indirim göreceğini söyler.
+// Kanallardan birinde oran yazmıyorsa çelişki yoktur.
+func differentDiscounts(sms, email string) []string {
+	inSMS, inEmail := missing(discounts(sms), nil), missing(discounts(email), nil)
+	if len(inSMS) == 0 || len(inEmail) == 0 ||
+		len(missing(inSMS, inEmail)) == 0 && len(missing(inEmail, inSMS)) == 0 {
+		return nil
+	}
+	return []string{fmt.Sprintf("SMS'te %%%s, email'de %%%s indirim yazıyor; ikisini de alan kişiler farklı indirim görür",
+		strings.Join(inSMS, " ve %"), strings.Join(inEmail, " ve %"))}
 }
 
 func discounts(text string) []string {
