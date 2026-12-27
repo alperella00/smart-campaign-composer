@@ -203,6 +203,7 @@ Yaş ve cinsiyet koşulları:
 - **Hiç denenmemiş** mesaj worker tarafından düzgünce kuyruğa bırakılırsa (kanal durdu, worker kapanıyor) süre sıfırlanır ve mesaj kuyruktaki eski yerine döner (`claimable_at` = `created_at`). O anki saat yazılsaydı sıranın sonuna düşerdi.
 - **Bir kez bile denenmiş** mesajda süre hiçbir zaman sıfırlanmaz; yoksa 15 dakikanın anlamı kalmazdı.
 - Çöken worker mesajı düzgünce bırakamaz, sahiplik süresi dolarak geri döner; süre işlemeye devam eder.
+- Süre hem mesaj alınırken hem istekten hemen önce kontrol edilir. Dolmuşsa mesaj yeni istek atılmadan bitirilir.
 
 **Süreler:** HTTP isteği en fazla 10 saniye, sahiplik 30 saniye. Sahiplik istekten hemen önce yenilenir (Karar 3), böylece istek ile sonucun yazılmasını birlikte kapsar.
 
@@ -216,11 +217,11 @@ Yaş ve cinsiyet koşulları:
 
 Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi net retse `failed` olur.
 
-**`Retry-After`:** Saniye ve HTTP tarihi formatı desteklenir. Değer alt sınırdır; tek mesaj için de bütün kanal için de asla kısaltılmaz. Yoksa, bozuksa, negatifse veya geçmişteyse kendi artan aralığımız kullanılır. 429 alan mesajın 15 dakikalık sınırını aşıyorsa o mesaj bitirilir.
+**`Retry-After`:** Saniye ve HTTP tarihi formatı desteklenir. Değer alt sınırdır; tek mesaj için de bütün kanal için de asla kısaltılmaz. Yoksa, bozuksa, negatifse veya geçmişteyse kendi artan aralığımız kullanılır. 429 alan mesajın 15 dakikalık sınırını aşıyorsa o mesaj bitirilir. Tarih biçiminde kalan süre, aynı cevabın `Date` başlığına göre hesaplanır: iki saat de provider'ındır, bizim saatimiz yanlış olsa da erken istek gitmez. Bedeli, 1 saniyeye kadar fazla beklemektir. `Date` yoksa kendi saatimiz kullanılır.
 
 **429'un kapsamı:** Mock, 429 cevabında kapsamı açıkça söyler.
 - `scope: message`: yalnızca o mesaj bekler, kanal devam eder. Mock'un planlı 429'u budur (Karar 15).
-- `scope: account`: bütün kanal `Retry-After` süresi kadar bekler ve dashboard bunu gösterir. Hiç denenmemiş mesajlar kuyrukta bekler, 15 dakikalık süreleri işlemez. Mock bunu hız sınırı gerçekten aşılınca verir.
+- `scope: account`: bütün kanal `Retry-After` süresi kadar bekler ve dashboard bunu gösterir. `Retry-After` yoksa veya okunamıyorsa kanal, 429 alan mesajın kendi artan aralığı kadar durur. Hiç denenmemiş mesajlar kuyrukta bekler, 15 dakikalık süreleri işlemez. Mock bunu hız sınırı gerçekten aşılınca verir.
 - Kapsam yoksa yalnızca o mesaj bekler.
 
 **Kanal durunca:** Yeni istek atılmaz. Alınmış ama henüz gönderilmemiş mesajlar kuyruğa döner. O anda yolda olan istekler durdurulamaz. İkinci bir duraklama gelirse en geç biten süre geçerlidir, kısa olan uzunu kısaltmaz.
@@ -247,6 +248,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - **15 dakikayı onayda başlatmak:** Büyük kampanyada mesajlar sıra gelmeden düşer.
 - **Alınma sayısına sınır koymak:** Çökerten mesajla birlikte alınan sağlam mesajlar da suçsuz yere biter.
 - **Ayar hatalarında (401, 404 gibi) mesajları `failed` yapmak:** Yanlış bir ayar bütün kampanyayı kalıcı olarak düşürür.
+- **`Retry-After` tarihini kendi saatimizle karşılaştırmak:** Daha basit, ama saatimiz ilerideyse o kadar erken istek gider.
 - **Her 429'da kanalı durdurmak:** Tek mesaja verilen 429'lar bütün gönderimi neredeyse durdurur.
 - **Kanal beklemesini 60 saniyede kesip başka mesajla yoklamak:** Provider'ın istediği süreyi kısaltır, yukarıdaki kuralla çelişir.
 - **Devre kesici:** Uzun kesintide boş istekleri azaltır, ama bu ölçekte ek karmaşıklığa değmez.
@@ -406,7 +408,7 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - Veritabanına ulaşılamaması çökme sebebi değildir. Servis açılışta da çalışırken de artan aralıklarla (en fazla 30 saniye) yeniden dener. Önceki bir projede, veritabanı yokken sürekli çöküp yeniden açılan bir worker görmüştüm.
 - Tek mesajdaki beklenmedik hata (panic) yakalanır, worker'ı düşürmez.
 - Her HTTP ve veritabanı işinin zaman aşımı vardır, çünkü Docker donmuş ama kapanmamış bir servisi yeniden başlatmaz.
-- `worker` kapanırken yoldaki istekler biter, gönderilmemiş mesajlar kuyruğa döner. `stop_grace_period` 20 saniyedir; Docker'ın varsayılan 10 saniyesi, 10 saniyelik HTTP isteğine ve sonucun yazılmasına yetmeyebilir.
+- `worker` kapanırken yoldaki istekler biter (kapanış sinyali isteği ve sonucunun yazılmasını iptal etmez), gönderilmemiş mesajlar kuyruğa döner. `stop_grace_period` 20 saniyedir; Docker'ın varsayılan 10 saniyesi, 10 saniyelik HTTP isteğine ve sonucun yazılmasına yetmeyebilir.
 
 **Elenen alternatifler:**
 - **Tek process'te API ve worker:** Worker çökünce API de gider, birden fazla worker gösterilemez.

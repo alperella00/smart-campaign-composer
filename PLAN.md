@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları (Karar 3, 6, 7) ve test listesi onaylandı. Biten parçalar (`internal/queue`): gönderim tabloları, mesajı kuyruktan alma, hız sınırı sırası, göndermeden önceki son kontrol, kuyruğa geri bırakma. Sırada: HTTP isteği ve cevabın yorumlanması (hata türleri, `Retry-After`). Adım 6'da açık kalan kutular worker uçtan uca çalışınca işaretlenecek.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları (Karar 3, 6, 7) ve test listesi onaylandı. Biten parçalar (`internal/queue`): gönderim tabloları, mesajı kuyruktan alma, hız sınırı sırası, göndermeden önceki son kontrol, kuyruğa geri bırakma. HTTP isteği ve cevabın yorumlanması (`internal/provider`) yazıldı. Sırada: sonucu veritabanına yazmak (durum, tekrar zamanı, kanalı durdurma, kampanyanın bitişi), sonra worker döngüsü. Adım 6'da açık kalan kutular worker uçtan uca çalışınca işaretlenecek.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -77,7 +77,7 @@ Sahiplik, hız sınırı, retry, izin (Karar 3, 6, 7). Bekleme süreleri worker'
 - [ ] Mesaj hız sınırı sırasını beklerken izin çekilirse `skipped` olur, deneme satırı ve istek oluşmaz. Yalnızca SMS izni çekilen kişiye email gider
 - [ ] 401, 403, 404, 405 ve 3xx'te kanal 60 saniye durur, diğer kanal devam eder, süre dolunca kendiliğinden sürer; neden kayıtlıdır
 - [x] Sahipliği bitmek üzere olan mesaj gönderilirken süre yenilenir, istek yoldayken öbür worker onu alamaz
-- [ ] Karar 6'daki her HTTP kodu doğru sonucu verir, 3xx izlenmez (birim testi)
+- [x] Karar 6'daki her HTTP kodu doğru sonucu verir, 3xx izlenmez (birim testi)
 - [ ] Sırasının üstünden 25 ms'den fazla geçen mesaj o sırayla gönderilmez, yenisini alır
 - [ ] Kısa duraklama uzunu kısaltmaz; sahipliğini kaybetmiş worker'a geç gelen `account` 429'u da kanalı durdurur
 - [ ] Bütün mesajlar bitince kampanya `completed` olur; iki worker son iki mesajı aynı anda bitirse de (50 kampanya, birer SMS ve email)
@@ -131,6 +131,12 @@ Zamanlanmış gönderim, A/B, dile göre içerik, CI, onaydan sonra "Durdur" but
 Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 
 - **Adım 7:** Claude isteğinin zaman aşımı kaç saniye olacak?
+- **Adım 7, resmi dokümandan bulgular** (27 Aralık 2026'da okundu; karar değil, konuşulacak):
+  - [Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide) varsayılan olarak önce düşünür. Düşünme `max_tokens`'tan yer ve ilk harfi geciktirir. Seçenekler: `effort: low` veya düşünmeyi kapatmak.
+  - Claude isteği reddedebilir (`stop_reason: refusal`), akışın ortasında da olabilir. [Aynı isteği tekrar atmak genelde yine ret getirir](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5#safeguard-refusals). Karar 4 ve 5'te bu durum yok.
+  - [Go SDK'sı](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/go) zaman aşımı dahil hataları kendiliğinden iki kez tekrar dener. "İkinci istek gitmez" kuralı için `WithMaxRetries(0)` gerekir. Akışın toplam süre sınırı yoktur, sessizlik sınırı 5 dakikadır; süreyi biz vermeliyiz.
+  - Şema [uzunluk ve sayı aralığını zorlamaz](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules), Haiku 5.5'te [seçenek değerlerinin büyük/küçük harfi](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models) farklı gelebilir. 160 karakter, yaş ve gün sınırları bizim kontrolümüzde kalır.
+  - Brief'i prompt'a [JSON metni olarak koymak](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks), tırnak veya etiket kapatıp talimat gibi görünmesini zorlaştırır.
 - **Adım 7:** Brief "gençler" deyip yaş vermezse Claude bir aralık mı önersin, pazarlamacıya mı sorulsun?
 - **Adım 7:** Pazarlamacı metni baştan ürettirmek yerine "şu kısmı değiştir" diyebilsin (Alper'in fikri). Claude'a mevcut metin ve istek gider. Konuşulacak: Claude başka yeri de değiştirirse bunu nasıl göstereceğiz, istekte yazan yeni indirim oranı kontrolden nasıl geçecek?
 - **Adım 8:** `/metrics` JSON mu, Prometheus biçimi mi?
