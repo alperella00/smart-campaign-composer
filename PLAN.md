@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları (Karar 3, 6, 7) ve test listesi onaylandı. Biten parçalar (`internal/queue`): gönderim tabloları, mesajı kuyruktan alma, hız sınırı sırası, göndermeden önceki son kontrol, kuyruğa geri bırakma, sonucu yazma (durum, tekrar zamanı, kanalı durdurma, kampanyanın bitişi). HTTP isteği ve cevabın yorumlanması `internal/provider`'da. `Begin` sıra alma, bekleme ve son kontrolü birleştirir. Sırada: worker döngüsü (goroutine'ler, bağlantı havuzu, düzgün kapanış; kapanış sinyali `Send`'in ctx'ini iptal etmemeli). Adım 6'da açık kalan kutular worker uçtan uca çalışınca işaretlenecek.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider) ve Adım 5 (onay ve kuyruk) bitti. Sıradaki iş: Adım 6, worker. Kararları (Karar 3, 6, 7) ve test listesi onaylandı. Biten parçalar (`internal/queue`): gönderim tabloları, mesajı kuyruktan alma, hız sınırı sırası, göndermeden önceki son kontrol, kuyruğa geri bırakma, sonucu yazma (durum, tekrar zamanı, kanalı durdurma, kampanyanın bitişi). HTTP isteği ve cevabın yorumlanması `internal/provider`'da. `Begin` sıra alma, bekleme ve son kontrolü birleştirir. Hepsini birleştiren worker döngüsü `internal/worker`'da, gerçek imajla çalışıyor. Açık sorun: gerçek diskte normal hızda birkaç `account` 429'u çıkıyor; son kontrolün cevabı geç gelince istek sırasını geçmiş oluyor. Çözümü konuşuluyor. Sonra: Adım 6'da açık kalan uçtan uca testler.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -70,13 +70,14 @@ Sahiplik, hız sınırı, retry, izin (Karar 3, 6, 7). Bekleme süreleri worker'
 - [ ] Kabul edip kopan mesaj tek kabulle `sent` olur. Kopma daha önce kullanılmış bir bağlantıda olur ve mock'taki istek sayısı deneme satırı sayısına eşittir (Go'nun gizli tekrarını yakalar)
 - [ ] Göndermeden önce veya gönderip yazamadan duran worker'ın işi devralınır, tek kabul olur. Eski worker uyanınca istek atmaz, mesajın durumunu değiştirmez, geç cevabı kendi deneme satırına yazılır. Mesajı aynı worker ikinci kez alsa da böyledir (geç cevap yenisinden farklı olmalı, yoksa hata görünmez)
 - [x] 429, 500, 400 alan mesajın üç denemesi de nedeniyle görünür ve `unknown` olur; 429, 400 alan `failed` olur
-- [ ] Kapanışta yoldaki istek biter ve sonucu yazılır, gönderilmemiş mesaj kuyruğa döner
+- [x] Kapanışta yoldaki istek biter ve sonucu yazılır, gönderilmemiş mesaj kuyruğa döner
 - [ ] `Retry-After` saniye ve tarih olarak, `message` ve `account` kapsamıyla çalışır; ikisinde de söylenen süreden erken istek gitmez. Eksik, bozuk, negatif, geçmiş ve çok büyük değerler birim testindedir
-- [ ] Bitiş tablosu: geçmiş {deneme yok, yalnızca 429, 500, sonucu boş} × neden {süre doldu, izin çekildi}. Süre: belirsiz geçmiş `unknown`, diğerleri `failed`. İzin: belirsiz geçmiş `unknown`, diğerleri `skipped`. Hiçbirinde yeni istek gitmez
+- [x] Bitiş tablosu: geçmiş {deneme yok, yalnızca 429, 500, sonucu boş} × neden {süre doldu, izin çekildi}. Süre: belirsiz geçmiş `unknown`, diğerleri `failed`. İzin: belirsiz geçmiş `unknown`, diğerleri `skipped`. Hiçbirinde yeni istek gitmez
 - [x] 15 dakika ilk alışta başlar. Hiç denenmemiş mesaj düzgün bırakılınca sıfırlanır ve mesaj sıradaki eski yerine döner, sona düşmez; denenmiş mesajda ve çöken worker'da sıfırlanmaz
-- [ ] Mesaj hız sınırı sırasını beklerken izin çekilirse `skipped` olur, deneme satırı ve istek oluşmaz. Yalnızca SMS izni çekilen kişiye email gider
+- [x] Mesaj hız sınırı sırasını beklerken izin çekilirse `skipped` olur, deneme satırı ve istek oluşmaz. Yalnızca SMS izni çekilen kişiye email gider
 - [ ] 401, 403, 404, 405 ve 3xx'te kanal 60 saniye durur, diğer kanal devam eder, süre dolunca kendiliğinden sürer; neden kayıtlıdır
 - [x] Sahipliği bitmek üzere olan mesaj gönderilirken süre yenilenir, istek yoldayken öbür worker onu alamaz
+- [x] Tek mesajdaki panic yalnızca o mesajı etkiler; istek yoldayken veritabanı koparsa sonuç yine yazılır, mesaj ikinci kez gönderilmez
 - [x] Karar 6'daki her HTTP kodu doğru sonucu verir, 3xx izlenmez (birim testi)
 - [x] Sırasının üstünden 25 ms'den fazla geçen mesaj o sırayla gönderilmez, yenisini alır
 - [x] Veritabanı 30 ms ve 150 ms gecikmeliyken tek kalan mesaj gönderilebilir, istek sırasından önce çıkmaz

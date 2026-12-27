@@ -18,7 +18,20 @@ const pingTimeout = 3 * time.Second
 // Yalnızca adres bozuksa ya da ctx iptal edilirse hata döner; yani veritabanının
 // kapalı olması process'i düşürmez.
 func Connect(ctx context.Context, url string, policy backoff.Policy) (*pgxpool.Pool, error) {
-	pool, err := pgxpool.New(ctx, url)
+	return ConnectPool(ctx, url, policy, 0)
+}
+
+// ConnectPool, havuzdaki en fazla bağlantı sayısını da alır. 0 ise pgx'in varsayılanı
+// geçerlidir: işlemci sayısı, en az 4.
+func ConnectPool(ctx context.Context, url string, policy backoff.Policy, maxConns int32) (*pgxpool.Pool, error) {
+	config, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return nil, fmt.Errorf("veritabanı ayarı okunamadı: %w", err)
+	}
+	if maxConns > 0 {
+		config.MaxConns = maxConns
+	}
+	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
 		return nil, fmt.Errorf("veritabanı ayarı okunamadı: %w", err)
 	}

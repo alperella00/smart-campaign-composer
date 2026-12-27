@@ -1,21 +1,22 @@
 // worker, kuyruktaki mesajları gönderen servistir.
-// Gönderim döngüsü Adım 6'da eklenecek; şimdilik yalnızca veritabanını izler.
 package main
 
 import (
 	"context"
 	"log/slog"
 	"net/http"
+	"os"
 	"time"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"smart-campaign-composer/internal/backoff"
 	"smart-campaign-composer/internal/database"
+	"smart-campaign-composer/internal/provider"
 	"smart-campaign-composer/internal/service"
+	"smart-campaign-composer/internal/worker"
 )
 
-const idleInterval = time.Second
+// perChannel, bir worker'da kanal başına aynı anda işlenen mesajdır (Karar 6).
+const perChannel = 16
 
 func main() {
 	service.Main("worker", func(ctx context.Context) error {
@@ -23,7 +24,16 @@ func main() {
 		if err != nil {
 			return err
 		}
-		pool, err := database.Connect(ctx, url, backoff.Database)
+		providerURL, err := service.Env("PROVIDER_URL")
+		if err != nil {
+			return err
+		}
+		name, err := os.Hostname() // Docker'da container kimliği: iki worker ayırt edilir
+		if err != nil {
+			return err
+		}
+		// Her goroutine'e bir bağlantı: bağlantı bekleyen mesaj sırasını kaçırırdı.
+		pool, err := database.ConnectPool(ctx, url, backoff.Database, int32(perChannel*len(worker.Channels)))
 		if err != nil {
 			return err
 		}
@@ -40,21 +50,12 @@ func main() {
 			cancel()
 		}()
 
-		if err := loop(ctx, pool); err != nil && ctx.Err() == nil {
-			return err
+		w := worker.Worker{
+			DB: pool, Sender: provider.New(providerURL, provider.Timeout), Name: name,
+			PerChannel: perChannel, Idle: time.Second, Retry: backoff.Message, Outage: backoff.Database,
 		}
+		slog.Info("worker hazır", "ad", name)
+		w.Run(ctx)
 		return <-served
 	})
-}
-
-func loop(ctx context.Context, pool *pgxpool.Pool) error {
-	slog.Info("worker hazır")
-	for {
-		if err := database.WaitReady(ctx, pool, backoff.Database); err != nil {
-			return err
-		}
-		if err := backoff.Sleep(ctx, idleInterval); err != nil {
-			return err
-		}
-	}
 }

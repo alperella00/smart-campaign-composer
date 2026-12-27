@@ -47,6 +47,7 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - 15 dakikadan uzun provider kesintisinde denenmiş mesajlar `failed` veya `unknown` olur.
 - Provider hesabın tamamı için uzun bir `Retry-After` verirse kanal o süre boyunca durur.
 - Kampanyalar her kanalda onay sırasıyla gider. Büyük kampanyadan sonra onaylanan küçük kampanya onu bekler; 5.000 SMS yaklaşık 53 saniye sürer.
+- En fazla 5 worker çalıştırılabilir (`--scale worker=5`); fazlasında Postgres'in bağlantı sınırı dolar. Hızı kanalın ortak sınırı belirlediği için worker eklemek gönderimi hızlandırmaz.
 - Son izin kontrolüyle isteğin çıkışı arasındaki çok kısa sürede çekilen izin o mesajı durduramaz.
 - Farklı alanlar arasında VEYA kuran brief'ler desteklenmez ("İstanbul'da olan veya son 7 günde alışveriş yapan").
 - Kitle; şehir, yaş, cinsiyet, sepete ekleme ve alışveriş sayısına göre seçilir. Harcama tutarına göre seçilemez.

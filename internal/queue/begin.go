@@ -14,8 +14,8 @@ import (
 // En fazla 1 saniye, çünkü son kontrol istekten bu kadar önce yapılmış olabilir.
 var lead = backoff.Policy{Base: 50 * time.Millisecond, Max: time.Second}
 
-// startTimeout, son kontrol sorgusunun en uzun süresidir.
-const startTimeout = 5 * time.Second
+// queryTimeout, sıra alma ve son kontrol sorgularının her birinin en uzun süresidir.
+const queryTimeout = 5 * time.Second
 
 // Begin, mesaja hız sınırından sıra alır, sırasını bekler ve son kontrolü yapar. Send dönerse
 // istek hemen atılmalıdır. Beklerken veritabanı bağlantısı tutulmaz.
@@ -29,7 +29,7 @@ func Begin(ctx context.Context, db *pgxpool.Pool, m Message, worker string) (Ver
 		if late > 0 {
 			ahead = lead.Delay(late - 1)
 		}
-		slot, err := Reserve(ctx, db, m.Channel, ahead)
+		slot, err := reserveOnce(ctx, db, m.Channel, ahead)
 		if err != nil {
 			return "", err
 		}
@@ -50,13 +50,19 @@ func Begin(ctx context.Context, db *pgxpool.Pool, m Message, worker string) (Ver
 	}
 }
 
+func reserveOnce(ctx context.Context, db *pgxpool.Pool, channel string, ahead time.Duration) (Slot, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+	return Reserve(ctx, db, channel, ahead)
+}
+
 // startOnce, kapanış sinyaliyle yarıda kesilmez. Kesilseydi deneme satırının açılıp açılmadığı
 // bilinmezdi ve hiç gitmemiş mesaj "belirsiz" görünürdü.
 func startOnce(ctx context.Context, db *pgxpool.Pool, m Message, slot Slot, worker string) (Verdict, time.Duration, error) {
 	if ctx.Err() != nil {
 		return "", 0, ctx.Err()
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), startTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), queryTimeout)
 	defer cancel()
 	return Start(ctx, db, m, slot, worker)
 }

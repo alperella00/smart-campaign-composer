@@ -238,11 +238,11 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 
 **Neden:** Çöken worker'ın elinde bekleyen mesaj yığını olmaz. Duran SMS, email'i bekletmez. Mesajların %5'i 2 saniye sürdüğü için 95/sn hızda kanal başına aynı anda yaklaşık 11 istek yolda olur; 16 ile tek worker da bu hıza yetişebilir.
 
-**Veritabanı bağlantısı:** Sıra veya HTTP cevabı beklenirken bağlantı elde tutulmaz. Havuzun boyutu goroutine sayısına göre verilir: 32. İki worker 64 bağlantı eder, Postgres'in varsayılan sınırı 100'dür. pgx'in varsayılanı işlemci sayısı kadardır (en az 4); az gelirse mesaj bağlantı beklerken sırasını kaçırır.
+**Veritabanı bağlantısı:** Sıra veya HTTP cevabı beklenirken bağlantı elde tutulmaz. Havuzun boyutu goroutine sayısına göre verilir: 32. `api` ve mock provider ile birlikte toplam, Postgres'in varsayılan sınırı olan 100'e çabuk dayanır. 3 worker'la denedik: 98 bağlantı açıldı, mock provider bağlanamadı ve gönderim tamamen durdu. Bu yüzden `compose.yml`'de `max_connections` 200'dür. Ölçtük: 5 worker 170 bağlantıyla hatasız çalışır, 6 worker'da bağlantı hataları başlar. pgx'in varsayılanı işlemci sayısı kadardır (en az 4); az gelirse mesaj bağlantı beklerken sırasını kaçırır.
 
 **HTTP bağlantısı:** `MaxIdleConnsPerHost` 32 yapılır. Go'nun varsayılanı 2'dir: iki kanal da aynı adrese gittiği için ikiden fazlası her istekten sonra kapanır ve yeniden kurulurdu.
 
-**Bedeli:** Her mesaj için ayrı bir alma sorgusu gerekir. Worker sayısı artırılırsa toplam bağlantı Postgres sınırına yaklaşır, havuz küçültülmelidir.
+**Bedeli:** Her mesaj için ayrı bir alma sorgusu gerekir. 5'ten fazla worker için havuz küçültülmeli veya `max_connections` artırılmalıdır. Worker eklemek hızı artırmaz, hızı kanalın ortak sınırı belirler.
 
 **Elenen alternatif:** Mesajları toplu almak. Daha az sorgu, ama elde bekleyen mesajların sahipliği dolabilir ve çöken worker hepsini 30 saniye bekletir.
 
@@ -414,7 +414,8 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - Veritabanına ulaşılamaması çökme sebebi değildir. Servis açılışta da çalışırken de artan aralıklarla (en fazla 30 saniye) yeniden dener. Önceki bir projede, veritabanı yokken sürekli çöküp yeniden açılan bir worker görmüştüm.
 - Tek mesajdaki beklenmedik hata (panic) yakalanır, worker'ı düşürmez.
 - Her HTTP ve veritabanı işinin zaman aşımı vardır, çünkü Docker donmuş ama kapanmamış bir servisi yeniden başlatmaz.
-- `worker` kapanırken yoldaki istekler biter (kapanış sinyali isteği ve sonucunun yazılmasını iptal etmez), gönderilmemiş mesajlar kuyruğa döner. `stop_grace_period` 20 saniyedir; Docker'ın varsayılan 10 saniyesi, 10 saniyelik HTTP isteğine ve sonucun yazılmasına yetmeyebilir.
+- `worker` kapanırken yoldaki istekler biter (kapanış sinyali isteği ve sonucunun yazılmasını iptal etmez), gönderilmemiş mesajlar kuyruğa döner. En uzun kapanış 26 saniyedir: 5 son kontrol, 1 sıra, 10 HTTP isteği, 10 sonucu yazma. Bu yüzden `stop_grace_period` 30 saniyedir; Docker'ın varsayılanı 10 saniyedir.
+- Sonuç yazılamazsa 10 saniye boyunca yeniden denenir. Yine yazılamazsa deneme belirsiz kalır, mesaj sahipliği dolunca aynı anahtarla yeniden gönderilir.
 
 **Elenen alternatifler:**
 - **Tek process'te API ve worker:** Worker çökünce API de gider, birden fazla worker gösterilemez.

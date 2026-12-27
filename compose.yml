@@ -19,6 +19,7 @@ services:
   postgres: # Port dışarı açılmaz; servisler Docker'ın iç ağında konuşur.
     image: postgres:17-alpine
     restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=200"] # Her worker 32 bağlantı açar (Karar 6).
     environment:
       POSTGRES_PASSWORD: postgres
     volumes:
@@ -51,8 +52,11 @@ services:
   worker:
     <<: *app
     command: ["/app/worker"]
-    environment: *app-env
+    environment:
+      <<: *app-env
+      PROVIDER_URL: http://mock-provider:8080
     deploy: { replicas: 2 }
+    stop_grace_period: 30s # Yoldaki isteğin bitip sonucunun yazılması en fazla 26 saniye (Karar 12).
     depends_on:
       setup: { condition: service_completed_successfully }
 
