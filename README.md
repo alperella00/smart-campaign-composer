@@ -52,7 +52,7 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - Farklı alanlar arasında VEYA kuran brief'ler desteklenmez ("İstanbul'da olan veya son 7 günde alışveriş yapan").
 - Kitle kuralı ekranda elle düzenlenemez, brief değiştirilip yeniden çıkarılır. Claude reddeder veya çalışmazsa yeni kampanya kitle aşamasında ilerleyemez; metin aşamasında ise metin elle yazılabilir.
 - Yeni kampanyada çift tıklamayı yalnızca buton önler. Aynı brief iki sekmeden gönderilirse iki taslak açılır; onaylanmayan taslak mesaj göndermez.
-- Key olmadan çalışan mock LLM yalnızca bildiği kelimeleri arar. Tanımadığı bir koşul ("öğrenciler" gibi) kurala girmez, ekran bunun için uyarır.
+- Key olmadan çalışan mock LLM dil anlamaz, anahtar kelime arar; kuralı brief'le karşılaştırın. Tanımadığı bir koşul ("öğrenciler" gibi) kurala girmez, "kadınlara ve gençlere" brief'ini "genç kadınlar" diye, "İstanbul'da açılan mağazamızı tüm müşterilere duyur" brief'ini "İstanbul'dakiler" diye okur. Ekran bunun için uyarır.
 - "Hariç" yalnızca şehirde desteklenir ("Ankara hariç"). "Kadınlar hariç" gibi istekler sorulur.
 - Kitle; şehir, yaş, cinsiyet, sepete ekleme ve alışveriş sayısına göre seçilir. Harcama tutarına göre seçilemez.
 - İzinlerin yalnızca güncel hali tutulur, ne zaman verildiği veya çekildiği saklanmaz.

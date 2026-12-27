@@ -84,6 +84,7 @@ func (a Answer) finished() error {
 type Audience struct {
 	Rule     audience.Rule
 	Question string // doluysa kural yoktur
+	Notice   string // kuralın üstünde gösterilecek uyarı; yalnızca mock doldurur
 }
 
 // ReadAudience kitle cevabını okur. Hata her zaman *Failure'dır.
