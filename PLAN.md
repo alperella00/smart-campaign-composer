@@ -47,11 +47,12 @@ Doğrulama, SQL kurma, kanal başına sayı.
 - [x] Bir kez ölçülür, kalıcı test değildir: 7 ve 31 gün sonraki saatte kişi sayısı. README'deki eskime sınırlaması buna göre yazılır
 
 ### 4. Mock provider
-Hata, gecikme, 429, kabul edip bağlantıyı koparma.
-- [ ] Aynı anahtarla gelen iki istek tek kabul sayılır, yeniden başlatmadan sonra da
-- [ ] 429 ve 500 alan istekler de zamanı ve cevabıyla kaydedilir; aynı anahtarın sonraki denemesi kabul edilebilir
-- [ ] Mock tablolarını kendi kurar; hazır olmadan gelen istek bağlantı reddi alır, sonra aynı anahtar tek kez kabul edilir
-- [ ] İstemci cevabı beklemeden vazgeçse de istek kaydedilir; aynı anahtarla tekrar gelince 2 istek, 1 kabul görünür
+Hata, gecikme, 429, kabul edip bağlantıyı koparma (Karar 15).
+- [ ] Aynı anahtarla aynı anda gelen 10 istek tek kabul sayılır; mock tablolarını kendi kurar ve yeniden açılınca da kabul tek kalır. Aynı anahtar başka alıcı veya metinle gelirse 422 alır
+- [ ] 429 ve 500 alan istekler gerçek geliş anıyla, istemcinin gördüğü cevap ve `Retry-After` ile kaydedilir; mock arada yeniden başlasa da deneme sayısı unutulmaz, sonraki deneme kabul edilir
+- [ ] İstemci beklemeden vazgeçse de, mock kabul edip bağlantıyı koparsa da kayıt durur; tekrar gelince 2 istek, 1 kabul görünür
+- [ ] Bir kanalda 1 saniyedeki 101. istek `account` 429'u alır, kabul edilmiş mesajın tekrarı olsa bile; diğer kanal etkilenmez, süre dolunca kanal açılır ve planlı hata atlanmamış olur
+- [ ] Hata oranları Karar 15'teki gibidir, 429'ların yarısı saniye, yarısı tarih biçimindedir
 
 ### 5. Onay ve kuyruk
 - [ ] Aynı anda gelen 10 onay kişi ve kanal başına tek mesaj oluşturur
@@ -64,7 +65,7 @@ Hata, gecikme, 429, kabul edip bağlantıyı koparma.
 ### 6. Worker
 Sahiplik, hız sınırı, retry, izin.
 - [ ] İki worker'da çift gönderim yok, herhangi bir 1 saniyede kanal başına en fazla 100 istek
-- [ ] Kabul edip kopan mesaj tek kabulle `sent` olur
+- [ ] Kabul edip kopan mesaj tek kabulle `sent` olur. Kopma daha önce kullanılmış bir bağlantıda olur ve mock'taki istek sayısı deneme satırı sayısına eşittir (Go'nun gizli tekrarını yakalar)
 - [ ] Worker göndermeden önce ve gönderip yazamadan ölünce iş devralınır
 - [ ] Yavaş kalan eski worker'ın sonucu yazılmaz; mesajı aynı worker ikinci kez alsa da eski alışın sonucu yazılmaz
 - [ ] 429, 500, 400 alan mesajın üç denemesi de nedeniyle görünür; sonucu boş kalan deneme belirsiz sayılır
@@ -123,6 +124,7 @@ Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 - **Adım 6:** Sahipliğini kaybeden worker'a geç gelen cevap deneme satırına yazılsın mı?
 - **Adım 6:** Postgres'te `now()` transaction başındaki anı verir. Kanal kilidini bekleyen worker'ın saati eskir ve sınırı aşabilir. Hız sınırında `clock_timestamp()` kullanılsın mı? Testi: kanal satırı 2 saniye kilitlenir, bekleyen 20 isteğin aralıklarına bakılır.
 - **Adım 6:** `claim_no` istek atılmadan hemen önce de kontrol edilsin mi?
+- **Adım 6:** Worker'ın HTTP zaman aşımı kaç saniye olacak? Mock'un 2 saniyelik yavaş cevabından uzun olmalı.
 - **Adım 6:** 401/403 yüzünden duran kanal nasıl yeniden açılacak? Karar 6 durdurmayı söylüyor, açmayı söylemiyor. O sırada kampanya `sending` durumunda kalır.
 - **Adım 7:** Claude isteğinin zaman aşımı kaç saniye olacak?
 - **Adım 7:** Brief "gençler" deyip yaş vermezse Claude bir aralık mı önersin, pazarlamacıya mı sorulsun?

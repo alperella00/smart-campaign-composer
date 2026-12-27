@@ -54,7 +54,7 @@
 - Her deneme `message_attempts` tablosunda ayrı bir satır olacak: alış numarası, worker, başlangıç, bitiş, sonuç, HTTP kodu, hata metni, gelen `Retry-After`. Satır istekten önce açılır, cevap gelince doldurulur. Sonucu boş kalan deneme belirsiz sayılır. Mesajın neden bittiği (süre doldu, izin çekildi gibi) ayrıca `messages` satırına yazılır.
 - Denemeler bitince sonuç bilinmiyorsa durum `failed` değil `unknown` olacak. Mesaj gitmiş olabilir, dashboard bunu doğru göstermeli.
 
-**Mock provider:** Kabul ettiği anahtarları aynı PostgreSQL sunucusunda, `mock_provider` adlı ayrı bir veritabanında kalıcı saklayacak. Anahtar primary key olacağı için aynı anda gelen iki istekten yalnızca biri kabul sayılacak. 429 ve 500 dönen istekler kabul sayılmayacak, anahtarları bu tabloya girmeyecek; yoksa tekrar deneme "zaten geldi" sanılırdı. Bunun yanında, reddedilenler dahil gelen her istek ayrı bir tabloya yazılacak: anahtar, kanal, geliş zamanı, verilen cevap ve `Retry-After`. Hız sınırı, `Retry-After`'a uyulması ve tek kabul testlerde bu kayıttan kanıtlanacak. Uygulama bu veritabanına bakmayacak, mock ile yalnızca HTTP üzerinden konuşacak; testler kontrol için bakabilir.
+**Mock provider:** Kabul ettiği anahtarları aynı PostgreSQL sunucusunda, `mock_provider` adlı ayrı bir veritabanında kalıcı saklayacak. Anahtar primary key olacağı için aynı anda gelen iki istekten yalnızca biri kabul sayılacak. 429 ve 500 dönen istekler kabul sayılmayacak, anahtarları bu tabloya girmeyecek; yoksa tekrar deneme "zaten geldi" sanılırdı. Bunun yanında, reddedilenler dahil gelen her istek ayrı bir tabloya yazılacak: anahtar, kanal, geliş zamanı, verilen cevap ve `Retry-After`. Hız sınırı, `Retry-After`'a uyulması ve tek kabul testlerde bu kayıttan kanıtlanacak. Uygulama bu veritabanına bakmayacak, mock ile yalnızca HTTP üzerinden konuşacak; testler kontrol için bakabilir. Mock'un hangi isteğe ne cevap verdiği Karar 15'tedir.
 
 **Elenen alternatifler:**
 - **Anahtarsız tekrar deneme:** Çift gönderim yapabilir, kabul edilemez.
@@ -195,6 +195,8 @@ Yaş ve cinsiyet koşulları:
 
 **Karar:** Bekleme 1, 2, 4... saniye diye artar, 30 saniyede sabitlenir, üstüne rastgele pay (jitter) eklenir. İlk denemeden 15 dakika sonra durulur. Worker beklerken uyumaz, satıra bir sonraki deneme zamanını yazar.
 
+**Gizli tekrar:** Go'nun HTTP istemcisi, `Idempotency-Key` başlığı taşıyan bir isteği bağlantı koparsa kendiliğinden tekrar gönderebilir. O istek hız sınırına ve izin kontrolüne girmez, deneme kaydında görünmez. Worker'da kapatılır (isteğin `GetBody` alanı boşaltılır); bütün tekrarlar bizim retry'ımızdan geçer.
+
 **Hata türleri:**
 - **Kesin almadı, tekrar dene:** bağlantı kurulamadı, 429, 503.
 - **Almış olabilir, aynı anahtarla tekrar dene:** istek gittikten sonra zaman aşımı veya kopma, 500, 502, 504, okunamayan 2xx.
@@ -206,13 +208,13 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 **`Retry-After`:** Saniye ve HTTP tarihi formatı desteklenir. Değer alt sınırdır; tek mesaj için de bütün kanal için de asla kısaltılmaz. Yoksa, bozuksa, negatifse veya geçmişteyse kendi artan aralığımız kullanılır. 429 alan mesajın 15 dakikalık sınırını aşıyorsa o mesaj bitirilir.
 
 **429'un kapsamı:** Mock, 429 cevabında kapsamı açıkça söyler.
-- `scope: message`: yalnızca o mesaj bekler, kanal devam eder. Mock'un ara sıra rastgele verdiği 429 budur.
+- `scope: message`: yalnızca o mesaj bekler, kanal devam eder. Mock'un planlı 429'u budur (Karar 15).
 - `scope: account`: bütün kanal `Retry-After` süresi kadar bekler ve dashboard bunu gösterir. Hiç denenmemiş mesajlar kuyrukta bekler, 15 dakikalık süreleri ilk denemede başlar. Mock bunu hız sınırı gerçekten aşılınca verir.
 - Kapsam yoksa yalnızca o mesaj bekler.
 
 **Elenen alternatifler:**
 - **5 deneme sınırı:** Yaklaşık 15 saniyede biter, 1 dakikalık kesintiyi atlatamaz.
-- **Her 429'da kanalı durdurmak:** Rastgele 429'lar gönderimi neredeyse durdurur.
+- **Her 429'da kanalı durdurmak:** Tek mesaja verilen 429'lar bütün gönderimi neredeyse durdurur.
 - **Kanal beklemesini 60 saniyede kesip başka mesajla yoklamak:** Provider'ın istediği süreyi kısaltır, yukarıdaki kuralla çelişir.
 - **Devre kesici:** Uzun kesintide boş istekleri azaltır, ama bu ölçekte ek karmaşıklığa değmez.
 
@@ -435,3 +437,46 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 - **Hazır kütüphane (goose gibi):** Denenmiş, ama yeni bağımlılık ve kullanmayacağımız özellikler getirir.
 
 **Sınır:** Geri alma yoktur; hata yeni bir dosyayla düzeltilir.
+
+## 15. Mock provider'ın davranışı: hatalar alıcıya göre sabit
+
+**Tarih:** 27 Aralık 2026
+
+**Karar:** Hangi mesajın hangi hatayı alacağı kanal ve alıcıdan hesaplanır, rastgele değildir. Aynı kampanya her seferinde aynı hataları görür.
+
+| Oran | Cevap | Ne zaman |
+|---|---|---|
+| %8 | 429, `scope: message`; yarısı saniye, yarısı HTTP tarihi biçiminde 1-3 saniyelik `Retry-After` | yalnızca ilk deneme |
+| %5 | 500 | yalnızca ilk deneme |
+| %5 | kabul eder, 2 saniye sonra cevap verir | yalnızca ilk deneme |
+| %2 | kabul eder, cevap vermeden bağlantıyı koparır | yalnızca ilk deneme |
+| %1 | 400, kalıcı ret | her deneme |
+| %79 | kabul | |
+
+**İstek:** `POST /v1/messages`. Anahtar `Idempotency-Key` başlığında, kanal, alıcı ve metin JSON gövdede gider.
+
+**Cevabın sırası:**
+1. **Hız sınırı:** Kanalda son 1 saniyede 100 istek geldiyse 429, `scope: account`, `Retry-After: 1`. Reddedilenler dahil bütün istekler sayılır. Kabul edilmiş bir mesajın tekrarı da buna takılabilir; yalnızca bekler, kaybolmaz.
+2. **Kabul kaydı:** Anahtar daha önce başka alıcı veya metinle geldiyse 422. Kabul edilmişse ilk kabulün cevabı tekrar verilir. Kabul edilmiş mesaja planlı hata dönmez, yoksa giden mesaj bizde `failed` görünürdü.
+3. **Planlı hata.**
+
+**Ayrıntılar:**
+- Kaçıncı deneme olduğu istek kaydından sayılır, mock yeniden başlayınca unutulmaz. Hız sınırına takılan istek deneme sayılmaz; yoksa planlı hata hiç görülmeden atlanırdı.
+- Hız sınırının sayacı bellektedir ve mock'un kendi saatini kullanır. Yeniden başlayınca sıfırlanması zararsızdır.
+- Aynı anahtarla aynı anda gelen istekler sırayla işlenir.
+- Geliş zamanı istek gelir gelmez alınır, gecikmeden etkilenmez.
+- Kayıt ve kabul cevaptan önce birlikte yazılır. İstemci vazgeçse de yazılır.
+- Mock kendi veritabanına yazamazsa 500 döner, 503 değil. 503 "kesin almadım" demektir (Karar 6), oysa kaydın yazılıp yazılmadığı belli olmayabilir.
+- HTTP tarihi tam saniyedir; yukarı yuvarlanır, söylenen süre kısalmaz.
+- Testler hatayı mock'u kurarken verir ("bu mesaja sırayla 429, 500, 400"). Hata seçmek için dışarı açık bir adres yoktur.
+
+**Neden:** Aynı hatayı tekrar üretebilmek rastgelelikten daha değerli. Dashboard'daki 429 sayısının doğru olduğu ancak beklenen sayı bilinirse kanıtlanabilir.
+
+**Elenen alternatifler:**
+- **Her istekte rastgele hata:** Daha gerçekçi, ama beklenen sayı bilinmez ve hata tekrar üretilemez.
+- **`messages.id`'ye göre seçmek:** Her kampanyada numaralar değişir, aynı kişiler aynı hatayı almaz.
+- **Deneme sayısını bellekte tutmak:** Mock yeniden başlayınca ilk deneme hataları tekrar gelir.
+- **Hatayı seçen bir test endpoint'i:** Gerçek provider'da olmayan bir kapı açar.
+- **Önce kabul kaydına bakmak:** Kabul edilmiş mesajın tekrarları hız sınırını aşabilirdi.
+
+**Bedeli:** Hata alan kişiler hep aynıdır, beklenmedik hata sıraları kendiliğinden çıkmaz; testler onları tek tek kurar.

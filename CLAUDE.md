@@ -54,7 +54,7 @@ Yeni klasörler oluştukça buraya eklenir.
 - Sahipliğini kaybeden worker sonuç yazamaz. Kontrol worker adıyla değil, her alışta artan `claim_no` ile yapılır.
 - Deneme satırı provider'a istek gitmeden önce açılır. Sonucu boş kalan deneme belirsizdir.
 - Provider'a HTTP çağrısı veritabanı transaction'ı içinde yapılmaz.
-- Tekrar denemeler dahil her gönderim isteği kanalın ortak hız sınırından geçer.
+- Tekrar denemeler dahil her gönderim isteği kanalın ortak hız sınırından geçer. Go'nun HTTP istemcisinin kendi tekrarı bu yüzden kapalıdır (Karar 6).
 - Uygulama mock provider ile yalnızca HTTP üzerinden konuşur, veritabanına bakmaz.
 - Sahte veri, kişi sayımı ve onay hesap anını parametre alır, içeride saat okumaz. Yaş Türkiye takvimine göre, yalnızca Postgres'te hesaplanır. Kuyruk ve hız sınırı veritabanı saatini kullanır.
 - Uygulanmış migration dosyası değiştirilmez, değişiklik yeni numaralı dosyayla yapılır.
