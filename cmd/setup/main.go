@@ -1,5 +1,5 @@
 // setup, diğer servislerden önce bir kez çalışan hazırlık adımıdır.
-// Tabloları kurar; sahte kullanıcılar da buraya eklenecek.
+// Tabloları kurar ve sahte kullanıcıları yazar.
 package main
 
 import (
@@ -9,6 +9,7 @@ import (
 	"smart-campaign-composer/internal/backoff"
 	"smart-campaign-composer/internal/database"
 	"smart-campaign-composer/internal/migrations"
+	"smart-campaign-composer/internal/seed"
 	"smart-campaign-composer/internal/service"
 )
 
@@ -23,7 +24,7 @@ func main() {
 			return err
 		}
 		defer pool.Close()
-		if err := migrations.Run(ctx, pool, migrations.Composer(), backoff.Database); err != nil {
+		if err := migrations.Run(ctx, pool, migrations.Composer(), backoff.Database, seed.Load); err != nil {
 			return err
 		}
 		slog.Info("hazırlık tamam")

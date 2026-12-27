@@ -385,7 +385,7 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 **Dağılım:** Şehir, izin, yaş, cinsiyet ve alışveriş grubu birbirinden bağımsız dağıtılır; birini bilmek diğerini tahmin ettirmez.
 - **Şehir:** 81 ilin hepsi, gerçek nüfus oranında. İlk 10 il: İstanbul 915, Ankara 343, İzmir 262, Bursa 189, Antalya 161, Konya 136, Adana 133, Şanlıurfa 132, Gaziantep 129, Kocaeli 125. En küçükleri Ardahan, Tunceli ve Bayburt, 5'er kişi.
 - **İzin:** ikisi de %55, yalnız SMS %15, yalnız email %20, hiçbiri %10.
-- **Alışveriş:** son 30 günde sepete ekleyip almayan %20 (yarısı hiç alışveriş yapmamış, yarısı 30 günden önce yapmış), ekleyip alan %25, 90 günde en az 3 kez alan %10, son olayı 31-180 gün önce olan %20, 181-365 gün önce olan %5, hiç olayı olmayan %20. Oranlar kurulum günü geçerlidir; %10'luk grubun son 30 günde de alışverişi vardır.
+- **Alışveriş:** son 30 günde sepete ekleyip almayan %20 (yarısı hiç alışveriş yapmamış, yarısı 30 günden önce yapmış), ekleyip alan %25, 90 günde en az 3 kez alan %10, son olayı 31-180 gün önce olan %20, 181-365 gün önce olan %5, hiç olayı olmayan %20. Oranlar kurulum günü geçerlidir; %10'luk grubun son 30 günde de alışverişi vardır, yani son 30 günde alışveriş yapanlar toplam %35'tir.
 - **Yaş:** 18-25 %20, 26-49 %50, 50-75 %30. **Cinsiyet:** kadın ve erkek yarı yarıya. Oranlar bilgisi boş olmayanlar içindir.
 - **Boş bilgi:** isim %2, doğum tarihi %5, cinsiyet %6.
 - Veri sabit bir başlangıç değeriyle üretilir. Her kurulumda kişilerin ismi, şehri, izinleri, cinsiyeti ve yaşı aynıdır; doğum tarihleri kurulumun Türkiye'deki gününe göre hesaplanır. Olayların kurulum anına uzaklığı da aynıdır ("kurulumdan 5 gün 3 saat önce" gibi). Hepsi geriye doğru sayıldığı için gelecek tarihli olay oluşmaz.

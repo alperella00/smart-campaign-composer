@@ -64,7 +64,7 @@ func TestTenSetupsAtOnceApplyEachFileOnce(t *testing.T) {
 	results := make(chan error)
 	for range 10 {
 		pool := dbtest.Pool(t, target)
-		go func() { results <- migrations.Run(t.Context(), pool, files, fast) }()
+		go func() { results <- migrations.Run(t.Context(), pool, files, fast, nil) }()
 	}
 	for range 10 {
 		if err := <-results; err != nil {
@@ -84,7 +84,7 @@ func TestBrokenFileLeavesNothingBehind(t *testing.T) {
 	pool := dbtest.Pool(t, dbtest.Schema(t))
 	files := sqlFiles("0001_a.sql", "CREATE TABLE a (id int)", "0002_b.sql", "CREATE TABLE b (id int); CREATE TABEL c (id int)")
 
-	err := migrations.Run(t.Context(), pool, files, fast)
+	err := migrations.Run(t.Context(), pool, files, fast, nil)
 	if err == nil || !strings.Contains(err.Error(), "0002_b.sql") {
 		t.Fatalf("hata = %v, dosyanın adı bekleniyordu", err)
 	}
@@ -93,7 +93,7 @@ func TestBrokenFileLeavesNothingBehind(t *testing.T) {
 	}
 
 	files["0002_b.sql"].Data = []byte("CREATE TABLE b (id int)")
-	if err := migrations.Run(t.Context(), pool, files, fast); err != nil {
+	if err := migrations.Run(t.Context(), pool, files, fast, nil); err != nil {
 		t.Fatalf("düzeltilince kaldığı yerden devam etmedi: %v", err)
 	}
 }
@@ -101,7 +101,7 @@ func TestBrokenFileLeavesNothingBehind(t *testing.T) {
 // Yoksa setup hiçbir tablo kurmadan "başarılı" bitebilirdi.
 func TestNoFilesIsAnError(t *testing.T) {
 	pool := dbtest.Pool(t, dbtest.Schema(t))
-	if err := migrations.Run(t.Context(), pool, sqlFiles(), fast); err == nil {
+	if err := migrations.Run(t.Context(), pool, sqlFiles(), fast, nil); err == nil {
 		t.Fatal("boş dosya listesi hata vermedi")
 	}
 }
@@ -109,7 +109,7 @@ func TestNoFilesIsAnError(t *testing.T) {
 func TestAppliedFilesCannotChange(t *testing.T) {
 	pool := dbtest.Pool(t, dbtest.Schema(t))
 	const a, b = "CREATE TABLE a (id int)", "CREATE TABLE b (id int)"
-	if err := migrations.Run(t.Context(), pool, sqlFiles("0001_a.sql", a, "0003_b.sql", b), fast); err != nil {
+	if err := migrations.Run(t.Context(), pool, sqlFiles("0001_a.sql", a, "0003_b.sql", b), fast, nil); err != nil {
 		t.Fatal(err)
 	}
 	for name, c := range map[string]struct {
@@ -121,7 +121,7 @@ func TestAppliedFilesCannotChange(t *testing.T) {
 		"araya eklenen": {sqlFiles("0001_a.sql", a, "0002_x.sql", "CREATE TABLE x (id int)", "0003_b.sql", b), "0003_b.sql"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			err := migrations.Run(t.Context(), pool, c.files, fast)
+			err := migrations.Run(t.Context(), pool, c.files, fast, nil)
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Fatalf("hata = %v, içinde %s bekleniyordu", err, c.want)
 			}
@@ -140,7 +140,7 @@ func TestResumesAfterConnectionLoss(t *testing.T) {
 	viaProxy.Host = proxy.Addr
 
 	first := sqlFiles("0001_a.sql", "CREATE TABLE a (id int)")
-	if err := migrations.Run(t.Context(), direct, first, fast); err != nil {
+	if err := migrations.Run(t.Context(), direct, first, fast, nil); err != nil {
 		t.Fatal(err)
 	}
 	holder, err := direct.Begin(t.Context())
@@ -155,7 +155,7 @@ func TestResumesAfterConnectionLoss(t *testing.T) {
 	both := sqlFiles("0001_a.sql", "CREATE TABLE a (id int)", "0002_b.sql", "CREATE TABLE b (id int); ALTER TABLE a ADD COLUMN x int")
 	pool := dbtest.Pool(t, &viaProxy)
 	result := make(chan error, 1)
-	go func() { result <- migrations.Run(t.Context(), pool, both, fast) }()
+	go func() { result <- migrations.Run(t.Context(), pool, both, fast, nil) }()
 	eventually(t, "ikinci dosya kilitte bekliyor", func() bool {
 		return scan[int](t, direct, "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%ADD COLUMN x%'") == 1
 	})
@@ -193,7 +193,7 @@ func TestWaitsForOtherSetupOnlyForAWhile(t *testing.T) {
 	}
 	defer func() { _, _ = other.Exec(context.Background(), "SELECT pg_advisory_unlock(14)") }()
 
-	err = migrations.Run(t.Context(), pool, sqlFiles(), fast)
+	err = migrations.Run(t.Context(), pool, sqlFiles(), fast, nil)
 	if err == nil || !strings.Contains(err.Error(), "başka bir hazırlık") {
 		t.Fatalf("hata = %v", err)
 	}
@@ -202,7 +202,7 @@ func TestWaitsForOtherSetupOnlyForAWhile(t *testing.T) {
 // Gerçek tablolarımız: bozuk kaydı veritabanı da reddeder.
 func TestUserTablesRejectBadRows(t *testing.T) {
 	pool := dbtest.Pool(t, dbtest.Schema(t))
-	if err := migrations.Run(t.Context(), pool, migrations.Composer(), fast); err != nil {
+	if err := migrations.Run(t.Context(), pool, migrations.Composer(), fast, nil); err != nil {
 		t.Fatal(err)
 	}
 	const insert = `INSERT INTO users (first_name, email, phone, city, gender, sms_consent, email_consent)

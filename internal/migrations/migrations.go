@@ -48,10 +48,11 @@ const (
 var lockTimeout = time.Minute
 
 // Run, eksik dosyaları uygular. Bağlantı koparsa bekleyip baştan dener; SQL hatasında
-// durur, çünkü tekrar denemek onu düzeltmez.
-func Run(ctx context.Context, pool *pgxpool.Pool, files fs.FS, policy backoff.Policy) error {
+// durur, çünkü tekrar denemek onu düzeltmez. then (nil olabilir) tablolar hazır olunca,
+// kilit bırakılmadan çalışır; sahte veri böylece iki kez yazılmaz.
+func Run(ctx context.Context, pool *pgxpool.Pool, files fs.FS, policy backoff.Policy, then func(context.Context, *pgx.Conn) error) error {
 	for attempt := 0; ; attempt++ {
-		connectionLost, err := runOnce(ctx, pool, files)
+		connectionLost, err := runOnce(ctx, pool, files, then)
 		if err == nil {
 			return nil
 		}
@@ -74,7 +75,7 @@ func Run(ctx context.Context, pool *pgxpool.Pool, files fs.FS, policy backoff.Po
 
 // runOnce bütün işi tek bağlantıda yapar. Kilit bağlantıya aittir: bağlantı
 // kapanınca Postgres kilidi kendisi bırakır, process çökse bile.
-func runOnce(ctx context.Context, pool *pgxpool.Pool, files fs.FS) (connectionLost bool, err error) {
+func runOnce(ctx context.Context, pool *pgxpool.Pool, files fs.FS, then func(context.Context, *pgx.Conn) error) (connectionLost bool, err error) {
 	ctx, cancel := context.WithTimeout(ctx, attemptTimeout)
 	defer cancel()
 
@@ -93,7 +94,10 @@ func runOnce(ctx context.Context, pool *pgxpool.Pool, files fs.FS) (connectionLo
 	if err := lock(ctx, conn); err != nil {
 		return false, err
 	}
-	return false, apply(ctx, conn, files)
+	if err := apply(ctx, conn, files); err != nil || then == nil {
+		return false, err
+	}
+	return false, then(ctx, conn)
 }
 
 func lock(ctx context.Context, conn *pgx.Conn) error {

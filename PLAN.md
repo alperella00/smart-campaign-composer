@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1, iskelet, bitti ve commit'lendi. Sıradaki iş: Adım 2, tablolar ve sahte kullanıcılar. Tablolar ve onları kuran kod hazır (Karar 14); sırada 81 il ve 5.000 kullanıcı (Karar 13) var.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet) ve Adım 2 (tablolar ve sahte kullanıcılar) bitti. Sıradaki iş: Adım 3, kitle kuralı.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -20,21 +20,22 @@ Postgres, hazırlık adımı, `api`, iki `worker`, mock provider ve `make test`.
 - [x] Uygulanmış dosya değişir, silinir veya araya dosya eklenirse hazırlık dosyanın adıyla durur; dosya listesi boşsa da durur
 - [x] Migration sırasında bağlantı koparsa hazırlık toparlanır, dosyalar bir kez uygulanır
 - [x] Yarıda durdurulan hazırlığın çıkış kodu 0 değildir, servislerinki 0'dır
-- [ ] Aynı anda başlayan 10 hazırlıktan sonra 5.000 kullanıcı vardır
-- [ ] İkinci açılışta veri çoğalmaz; hazırlık 8 gün sonrasının saatiyle çalışınca da bütün satırlar aynı kalır
-- [ ] İzni kapatılan kişinin izni, hazırlık tekrar çalışınca kapalı kalır
-- [ ] Case'in örnek brief'inin kitlesinde SMS ve email sayıları sıfırdan büyük ve birbirinden farklıdır
-- [ ] Veride ismi boş ve ismi 18 karakterden ("değerli müşterimiz") uzun kişiler vardır
-- [ ] Gelecek tarihli olay yoktur
-- [ ] Bilinen şehirlerin kişi sayıları toplamı kullanıcı sayısına eşittir, listede olmayan şehir kaydedilemez
-- [ ] Aynı sabit saatle boş iki veritabanına kurulunca bütün kullanıcı ve olay satırları aynıdır
-- [ ] 81 ilin hepsinde kullanıcı vardır, sayılar Karar 13'teki oranlarla uyuşur
-- [ ] 2018 ve 2040 saatleriyle kurulunca olayların kurulum anına uzaklığı aynıdır ve kimse 18'den küçük değildir (içeride okunan gizli saati yakalar)
-- [ ] 29 Şubat'ta ve Türkiye saatiyle 00:30'da kurulunca kimse 18'den küçük değildir, yaş gruplarının sayıları değişmez
-- [ ] Sepetini bırakanların şehir ve izin oranları genel oranlara yakındır (en fazla 5 puan fark)
-- [ ] Sepetini bırakanların yarısının hiç alışverişi yoktur, yarısının 30 günden eski alışverişi vardır
-- [ ] Email ve telefon boş veya tekrar eden kayıt reddedilir; bütün emailler `@example.com`, bütün telefonlar `+90 000` ile üretilir
-- [ ] Hazırlık kullanıcıları yazıp olayları yazamadan ölürse, tekrar çalışınca sayılar temiz kurulumla aynı olur
+- [x] Aynı anda başlayan 10 hazırlıktan sonra 5.000 kullanıcı vardır
+- [x] İkinci açılışta veri çoğalmaz; hazırlık 8 gün sonrasının saatiyle çalışınca da bütün satırlar aynı kalır
+- [x] İzni kapatılan kişinin izni, hazırlık tekrar çalışınca kapalı kalır
+- [x] Case'in örnek brief'inin kitlesinde SMS ve email sayıları sıfırdan büyük ve birbirinden farklıdır
+- [x] Veride ismi boş ve ismi 18 karakterden ("değerli müşterimiz") uzun kişiler vardır
+- [x] Gelecek tarihli olay yoktur
+- [x] Bilinen şehirlerin kişi sayıları toplamı kullanıcı sayısına eşittir, listede olmayan şehir kaydedilemez
+- [x] Aynı sabit saatle boş iki veritabanına kurulunca bütün kullanıcı ve olay satırları aynıdır
+- [x] 81 ilin hepsinde kullanıcı vardır, sayılar Karar 13'teki oranlarla uyuşur
+- [x] 2018 ve 2040 saatleriyle kurulunca olayların kurulum anına uzaklığı aynıdır ve kimse 18'den küçük değildir (içeride okunan gizli saati yakalar)
+- [x] 29 Şubat'ta ve Türkiye saatiyle 00:30'da kurulunca kimse 18'den küçük değildir, yaş gruplarının sayıları değişmez
+- [x] Sepetini bırakanların şehir ve izin oranları genel oranlara yakındır (en fazla 5 puan fark)
+- [x] Sepetini bırakanların yarısının hiç alışverişi yoktur, yarısının 30 günden eski alışverişi vardır
+- [x] Email ve telefon boş veya tekrar eden kayıt reddedilir; bütün emailler `@example.com`, bütün telefonlar `+90 000` ile üretilir
+- [x] Sahte veri yazılırken bağlantı koparsa hazırlık toparlanır, olaylar doğru ana göre bir kez yazılır
+- [x] Hazırlık kullanıcıları yazıp olayları yazamadan ölürse, tekrar çalışınca sayılar temiz kurulumla aynı olur
 
 ### 3. Kitle kuralı
 Doğrulama, SQL kurma, kanal başına sayı.
