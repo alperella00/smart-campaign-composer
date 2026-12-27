@@ -42,7 +42,7 @@
 
 ## 3. Çift gönderimi önleme: sabit idempotency key ile tekrar deneme
 
-**Tarih:** 25 Aralık 2026
+**Tarih:** 25 Aralık 2026. Alış numarası, deneme kaydı ve mock'un istek kaydı 27 Aralık 2026'da eklendi.
 
 **Sorun:** Provider mesajı kabul edip yanıt veremeden bağlantı koparsa ya da worker sonucu yazamadan çökerse, "hiç gitmedi" ile "gitti ama haberimiz yok" dışarıdan aynı görünür.
 
@@ -50,15 +50,21 @@
 - `(kampanya, kullanıcı, kanal)` unique olacak. Onay iki kez gelse de aynı mesaj için ikinci satır oluşamaz.
 - Provider'a her denemede aynı idempotency key gidecek: `messages.id`.
 - Worker mesajı süreli sahiplikle (lease) alacak. Süre dolarsa başka worker aynı anahtarla devam edecek. Sahipliğini kaybeden eski worker'ın sonucu yazılmayacak.
+- Her alışta mesajın alış numarası (`claim_no`) bir artacak. Sonuç yalnızca numara hâlâ aynıysa yazılacak. Worker'ın adı yetmez, çünkü aynı worker mesajı ikinci kez alabilir. Bu numara provider'a gitmez, idempotency key'den ayrıdır.
+- Her deneme `message_attempts` tablosunda ayrı bir satır olacak: alış numarası, worker, başlangıç, bitiş, sonuç, HTTP kodu, hata metni, gelen `Retry-After`. Satır istekten önce açılır, cevap gelince doldurulur. Sonucu boş kalan deneme belirsiz sayılır. Mesajın neden bittiği (süre doldu, izin çekildi gibi) ayrıca `messages` satırına yazılır.
 - Denemeler bitince sonuç bilinmiyorsa durum `failed` değil `unknown` olacak. Mesaj gitmiş olabilir, dashboard bunu doğru göstermeli.
 
-**Mock provider:** Kabul ettiği anahtarları aynı PostgreSQL sunucusunda, `mock_provider` adlı ayrı bir veritabanında kalıcı saklayacak. Anahtar primary key olacağı için aynı anda gelen iki istekten yalnızca biri kabul sayılacak. 429 ve 500 dönen istekler kaydedilmeyecek. Uygulama bu veritabanına bakmayacak, mock ile yalnızca HTTP üzerinden konuşacak; testler kontrol için bakabilir.
+**Mock provider:** Kabul ettiği anahtarları aynı PostgreSQL sunucusunda, `mock_provider` adlı ayrı bir veritabanında kalıcı saklayacak. Anahtar primary key olacağı için aynı anda gelen iki istekten yalnızca biri kabul sayılacak. 429 ve 500 dönen istekler kabul sayılmayacak, anahtarları bu tabloya girmeyecek; yoksa tekrar deneme "zaten geldi" sanılırdı. Bunun yanında, reddedilenler dahil gelen her istek ayrı bir tabloya yazılacak: anahtar, kanal, geliş zamanı, verilen cevap ve `Retry-After`. Hız sınırı, `Retry-After`'a uyulması ve tek kabul testlerde bu kayıttan kanıtlanacak. Uygulama bu veritabanına bakmayacak, mock ile yalnızca HTTP üzerinden konuşacak; testler kontrol için bakabilir.
 
 **Elenen alternatifler:**
 - **Anahtarsız tekrar deneme:** Çift gönderim yapabilir, kabul edilemez.
 - **Belirsiz mesajı hiç tekrar denememek:** Gereksiz mesaj kaybı ve elle kontrol ihtiyacı doğurur.
 - **Anahtarları mock'un belleğinde tutmak:** Mock yeniden başlarsa anahtarlar unutulur, koruma kalkar.
 - **Mock için ayrı SQLite dosyası:** İkinci bir veritabanı teknolojisi ekler.
+- **Yalnızca son hatayı saklamak:** Daha az yazma, ama 429, 500, 400 diye giden bir mesajın geçmişi kaybolur.
+- **Mock'ta yalnızca kabul edilenleri saklamak:** Hız sınırı ve `Retry-After` testleri reddedilen isteklerin geliş anını da ister.
+
+**Bedeli:** Deneme başına fazladan veritabanı yazması. Çöken worker kendi çökme nedenini yazamaz, o Docker loglarından görülür.
 
 **Sınır:** Garanti "tam bir kez gönderim" değildir. Biz birden fazla deneyebiliriz, tekrarları provider anahtarla eler. Bu, provider'ın anahtarı desteklemesine ve yeterince uzun saklamasına bağlıdır. Desteklemeyen bir provider'da belirsiz mesajı tekrar göndermezdik, çünkü kaybı çift gönderime tercih ediyoruz.
 
@@ -100,6 +106,7 @@ Yaş ve cinsiyet koşulları:
 **Kurallar:**
 - `filtered` ile gelen boş liste reddedilir. "Herkes" ancak `audience: all` ile seçilir ve onay isteğinde `confirm_all: true` ister; bunu backend de kontrol eder.
 - Şehir adı büyük/küçük harf ve Türkçe karakter farkı giderilerek bilinen listeyle eşlenir. Eşleşmezse tahmin edilmez, kural geçersiz sayılır.
+- "Son 30 gün" ve yaş, onayda onay anına (`approved_at`) göre hesaplanır ve bu an kampanyada saklanır. Önizlemedeki sayı o anki saatle hesaplanır, bu yüzden onaydaki sayı biraz farklı olabilir.
 - Yaş değil doğum tarihi saklanır, yaş kitle her seçildiğinde (sayımda ve onayda) hesaplanır. Yaş sınırları dahildir.
 - Doğum tarihi veya cinsiyeti boş olan kişi, o bilgiye bakan koşula uymaz.
 - Cinsiyet koşulu yalnızca brief'te açıkça yazıyorsa kurulur, üründen tahmin edilmez.
@@ -211,7 +218,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - Kampanya: `draft` → `sending` → `completed`
 - Mesaj: `queued` → `sending` → `sent`, `failed`, `unknown` veya `skipped`; tekrar deneme beklerken `retry_wait`
 
-**Onay:** Her değişiklik kampanyanın sürüm numarasını artırır. Onay isteği pazarlamacının gördüğü sürümü taşır, güncel sürüm farklıysa reddedilir. Böylece başka sekmede değişen metin görülmeden onaylanamaz. Onaydan sonra kural, metin ve alıcı listesi kilitlenir. Zaten onaylanmış sürüme gelen ikinci onay yeni mesaj oluşturmaz.
+**Onay:** Her değişiklik kampanyanın sürüm numarasını artırır. Onay isteği pazarlamacının gördüğü sürümü taşır, güncel sürüm farklıysa reddedilir. Böylece başka sekmede değişen metin görülmeden onaylanamaz. Onaydan sonra kural, metin ve alıcı listesi kilitlenir. Zaten onaylanmış sürüme gelen ikinci onay yeni mesaj oluşturmaz. Kampanyanın oluşturulma, onay (`approved_at`) ve bitiş zamanı saklanır.
 
 **İzin:** Onayda ve her gönderim denemesinden önce kontrol edilir. Kontrol, hız sınırı sırası beklendikten sonra, HTTP isteğinden hemen önce yapılır. İzin geri çekilmişse:
 - Önceki denemelerde belirsizlik yoksa mesaj `skipped` olur. Bu bir hata sayılmaz.
@@ -310,7 +317,8 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - İki worker birlikte çalışır: çift gönderim yok, herhangi bir 1 saniyelik aralıkta kanal başına en fazla 100 istek.
 - Provider kabul edip bağlantıyı koparır: tek kabul, mesaj `sent`.
 - Worker göndermeden önce veya gönderip yazamadan ölür: başka worker devam eder, tek kabul.
-- Sahipliğini kaybeden yavaş worker'ın sonucu yazılmaz.
+- Sahipliğini kaybeden yavaş worker'ın sonucu yazılmaz. Mesajı aynı worker ikinci kez almış olsa da eski alışın sonucu yazılmaz.
+- Birkaç farklı hatadan sonra biten mesajın her denemesi ve bitiş nedeni kayıttan okunur.
 - Normal kapanışta worker elindeki işi bitirip sonucu yazar.
 - 429'da `Retry-After` saniye ve tarih biçiminde beklenir; `message` ve `account` kapsamı ayrı davranır.
 - Süre sınırı dolar: belirsiz deneme varsa `unknown`, yoksa `failed`. Süre, mesaj kuyruktan alınırken de kontrol edilir; worker'ı her seferinde çökerten mesaj sonsuza kadar dönmez.

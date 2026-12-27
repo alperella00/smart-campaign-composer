@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1, iskelet, bitti ve commit'lendi. Sıradaki iş: Adım 2, tablolar ve sahte kullanıcılar. Koda başlamadan önce aşağıdaki "Konuşulacak fikirler"de Adım 2'ye bak.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1, iskelet, bitti ve commit'lendi. Sıradaki iş: Adım 2, tablolar ve sahte kullanıcılar. Kullanıcı alanları belli (Karar 4). Koda başlamadan önce aşağıdaki "Konuşulacak fikirler"de Adım 2'ye bak.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -16,21 +16,27 @@ Postgres, hazırlık adımı, `api`, iki `worker`, mock provider ve `make test`.
 ### 2. Tablolar ve sahte kullanıcılar
 Birkaç bin kişi (alanlar Karar 4'te), sepet ve alışveriş olayları, farklı kanal izinleri.
 - [ ] İkinci açılışta veri çoğalmaz
+- [ ] Hazırlık kullanıcıları yazıp olayları yazamadan ölürse, tekrar çalışınca sayılar temiz kurulumla aynı olur
 
 ### 3. Kitle kuralı
 Doğrulama, SQL kurma, kanal başına sayı.
 - [ ] Küçük kullanıcı tablosunda doğru kişiler seçilir (hiç alışveriş yapmayan, sepetten önce alışveriş yapan, sık alışveriş yapan, tam sınır günündeki)
 - [ ] Yaş sınırının iki ucundaki kişi seçilir; doğum tarihi boş olan yaş koşuluna, cinsiyeti belirtilmemiş olan cinsiyet koşuluna girmez
 - [ ] 18'den küçük, ters (`min` > `max`) ve sınırsız yaş koşulu ile bilinmeyen cinsiyet değeri reddedilir
+- [ ] 3 sepet ve 2 alışverişi olan kişi "en az 4 sepet ve en az 1 alışveriş" kuralına girmez, "en az 3 ve en az 2" kuralında bir kez sayılır
+- [ ] Hesap anından 1 saniye sonraki olay sayılmaz
 - [ ] Boş kural, bilinmeyen alan ve SQL denemesi reddedilir
 
 ### 4. Mock provider
 Hata, gecikme, 429, kabul edip bağlantıyı koparma.
 - [ ] Aynı anahtarla gelen iki istek tek kabul sayılır, yeniden başlatmadan sonra da
+- [ ] 429 ve 500 alan istekler de zamanı ve cevabıyla kaydedilir; aynı anahtarın sonraki denemesi kabul edilebilir
+- [ ] İstemci cevabı beklemeden vazgeçse de istek kaydedilir; aynı anahtarla tekrar gelince 2 istek, 1 kabul görünür
 
 ### 5. Onay ve kuyruk
 - [ ] Aynı anda gelen 10 onay kişi ve kanal başına tek mesaj oluşturur
 - [ ] Ekrandaki kanal sayıları, veri değişmediyse oluşan mesaj sayısına eşittir
+- [ ] "Son 30 gün" onay anından geriye sayılır, onaydan sonraki olay sayılmaz, `approved_at` kampanyada görünür
 - [ ] Eski sürümün onayı ve `confirm_all` olmadan "herkes" onayı reddedilir
 - [ ] Onaydan sonra düzenleme ve yeniden üretme reddedilir
 
@@ -39,11 +45,12 @@ Sahiplik, hız sınırı, retry, izin.
 - [ ] İki worker'da çift gönderim yok, herhangi bir 1 saniyede kanal başına en fazla 100 istek
 - [ ] Kabul edip kopan mesaj tek kabulle `sent` olur
 - [ ] Worker göndermeden önce ve gönderip yazamadan ölünce iş devralınır
-- [ ] Yavaş kalan eski worker'ın sonucu yazılmaz
+- [ ] Yavaş kalan eski worker'ın sonucu yazılmaz; mesajı aynı worker ikinci kez alsa da eski alışın sonucu yazılmaz
+- [ ] 429, 500, 400 alan mesajın üç denemesi de nedeniyle görünür; sonucu boş kalan deneme belirsiz sayılır
 - [ ] Normal kapanışta worker elindeki işi bitirir
 - [ ] `Retry-After` saniye ve tarih olarak, `message` ve `account` kapsamıyla çalışır; ikisinde de söylenen süreden erken istek gitmez
 - [ ] Süre dolunca `unknown` ve `failed` doğru ayrılır, worker'ı çökerten mesaj sonsuza kadar dönmez
-- [ ] İzin çekilince yeni istek gitmez
+- [ ] İzin çekilince yeni istek gitmez; mesaj hız sınırı sırasını beklerken çekilirse `skipped` olur, deneme satırı ve istek oluşmaz
 - [ ] Kampanya sonunda `completed` olur
 
 ### 7. LLM
@@ -63,7 +70,7 @@ Brief ve kitle, içerik ve onay, dashboard.
 `/metrics` ile ölçeceklerimiz:
 - Kanal ve duruma göre mesaj sayısı (`queued`, `retry_wait`, `sending`, `sent`, `failed`, `unknown`, `skipped`)
 - Kanal başına son 10 saniyedeki gönderim hızı
-- Toplam deneme, tekrar deneme ve 429 sayısı
+- Toplam deneme, tekrar deneme ve 429 sayısı (hız ve bu sayılar `message_attempts`'ten hesaplanır)
 - Kuyrukta bekleyen en eski mesajın yaşı, kanal duraklatıldıysa bitiş zamanı
 - Claude istekleri: başarılı, düzelttirilen, geçersiz, hata; ortalama süre
 
@@ -91,6 +98,11 @@ Zamanlanmış gönderim, A/B, dile göre içerik, CI, onaydan sonra "Durdur" but
 Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 
 - **Adım 2:** Kullanıcı sayısı, izinlerin ve olayların dağılımı. İsmi, doğum tarihi veya cinsiyeti boş, izni olmayan ve sınır günündeki kişiler de olmalı.
+- **Adım 2:** Sahte olayların tarihi eskir. Aynı veriyle 30 günden uzun süre sonra açılırsa örnek brief 0 kişi bulabilir. Tarihler tazelensin mi, sınırlama olarak mı yazılsın?
+- **Adım 3:** Yaş ve gün hesabı hangi saat dilimine göre yapılacak? Türkiye'de gece yarısından sonraki 3 saatte UTC önceki gündür. 29 Şubat doğumlular da düşünülmeli.
+- **Adım 6:** 15 dakikalık süre ilk denemede başlıyor (Karar 6). Worker deneme satırını açamadan hep çökerse süre başlamaz ve mesaj sonsuza kadar döner; Karar 11 bunun olmayacağını söylüyor. Çelişki giderilmeli.
+- **Adım 6:** Sahipliğini kaybeden worker'a geç gelen cevap deneme satırına yazılsın mı?
+- **Adım 6:** `claim_no` istek atılmadan hemen önce de kontrol edilsin mi?
 - **Adım 6:** 401/403 yüzünden duran kanal nasıl yeniden açılacak? Karar 6 durdurmayı söylüyor, açmayı söylemiyor. O sırada kampanya `sending` durumunda kalır.
 - **Adım 7:** Claude isteğinin zaman aşımı kaç saniye olacak?
 - **Adım 7:** Brief "gençler" deyip yaş vermezse Claude bir aralık mı önersin, pazarlamacıya mı sorulsun?

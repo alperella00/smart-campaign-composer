@@ -45,7 +45,8 @@ Yeni klasörler oluştukça buraya eklenir.
 - İnsan onayı olmadan gönderim başlamaz. Onaydan sonra kural, metin ve alıcılar değişmez.
 - İzin, her gönderim denemesinden hemen önce kontrol edilir.
 - Idempotency key `messages.id`'dir ve hiçbir denemede değişmez.
-- Sahipliğini kaybeden worker sonuç yazamaz.
+- Sahipliğini kaybeden worker sonuç yazamaz. Kontrol worker adıyla değil, her alışta artan `claim_no` ile yapılır.
+- Deneme satırı provider'a istek gitmeden önce açılır. Sonucu boş kalan deneme belirsizdir.
 - Provider'a HTTP çağrısı veritabanı transaction'ı içinde yapılmaz.
 - Tekrar denemeler dahil her gönderim isteği kanalın ortak hız sınırından geçer.
 - Uygulama mock provider ile yalnızca HTTP üzerinden konuşur, veritabanına bakmaz.
