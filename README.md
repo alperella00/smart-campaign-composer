@@ -15,7 +15,7 @@ make test                   # testler, ayrı ve geçici bir veritabanıyla
 
 8080 doluysa: `APP_PORT=8090 docker compose up --build`. İstersen `.env.example` dosyasını `.env` olarak kopyalayıp portu oradan da değiştirebilirsin.
 
-Şu an iskelet, tablolar ve 5.000 sahte kullanıcı var; servisin durumu `http://localhost:8080/readyz` adresinden görülür.
+Şu an iskelet, tablolar, 5.000 sahte kullanıcı ve kitle kuralının kodu var, ekran henüz yok; servisin durumu `http://localhost:8080/readyz` adresinden görülür.
 
 ## Mimari
 
@@ -46,7 +46,7 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - Farklı alanlar arasında VEYA kuran brief'ler desteklenmez ("İstanbul'da olan veya son 7 günde alışveriş yapan").
 - Kitle; şehir, yaş, cinsiyet, sepete ekleme ve alışveriş sayısına göre seçilir. Harcama tutarına göre seçilemez.
 - İzinlerin yalnızca güncel hali tutulur, ne zaman verildiği veya çekildiği saklanmaz.
-- Sahte veri kurulum gününe göre yazılır ve eskir. Günler sonra "son 7 gün" diyen bir brief kimseyi bulamayabilir. `docker compose down -v` taze veri kurar, ama kampanyaları da siler.
+- Sahte veri kurulum gününe göre yazılır ve eskir. Ölçtük: örnek brief kurulum günü 200, 14 gün sonra 190, 31 gün sonra 0 kişi bulur. "Son 7 gün" diyen hali 7 gün sonra 0'a iner. `docker compose down -v` taze veri kurar, ama kampanyaları da siler.
 - 160 sınırı karakter sayısıdır. Gerçek operatörde Türkçe karakterler SMS'i birden çok parçaya bölebilir.
 - İçerik yalnızca Türkçedir.
 - `compose.yml`'deki veritabanı şifreleri yerel kurulum içindir ve açıktadır. Postgres portu dışarı açılmaz.

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // Nüfus: TÜİK, ADNKS 2025. Kaynağın ayrıntısı Karar 13'te.
@@ -34,4 +35,33 @@ func All() []City {
 		cities = append(cities, City{Name: row[0], Population: population})
 	}
 	return cities
+}
+
+var byKey = func() map[string]string {
+	names := make(map[string]string)
+	for _, c := range All() {
+		names[key(c.Name)] = c.Name
+	}
+	return names
+}()
+
+// Find, "istanbul" veya "ISTANBUL" gibi yazımları listedeki ada çevirir. Tahmin etmez:
+// eşleşme yoksa false döner.
+func Find(name string) (string, bool) {
+	found, ok := byKey[key(name)]
+	return found, ok
+}
+
+var plain = strings.NewReplacer("ı", "i", "ş", "s", "ğ", "g", "ü", "u", "ö", "o", "ç", "c", "â", "a")
+
+// key büyük/küçük harf ve Türkçe karakter farkını siler. Go'da "İ" küçülünce "i" ve ayrı
+// bir nokta işareti olabilir; bu tür işaretleri de atarız.
+func key(name string) string {
+	withoutMarks := strings.Map(func(r rune) rune {
+		if unicode.Is(unicode.Mn, r) {
+			return -1
+		}
+		return unicode.ToLower(r)
+	}, strings.TrimSpace(name))
+	return plain.Replace(withoutMarks)
 }

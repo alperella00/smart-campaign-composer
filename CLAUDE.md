@@ -35,7 +35,8 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `internal/database`: Postgres bağlantısı, kopunca yeniden deneme
 - `internal/service`: ortak servis parçaları: ayar, `/healthz`, `/readyz`, düzgün kapanma
 - `internal/migrations`: tabloları kuran kod; SQL dosyaları `composer/` altında
-- `internal/city`: 81 il ve nüfusları
+- `internal/audience`: kitle kuralını doğrular, SQL'e çevirir, kanal başına kişi sayar
+- `internal/city`: 81 il, nüfusları ve yazım farkını gideren arama
 - `internal/seed`: 5.000 sahte kullanıcı ve alışveriş geçmişi
 - `internal/dbtest`: testlerin ortak veritabanı yardımcıları (boş şema, kesinti taklidi)
 - `docker/postgres/init.sh`: iki veritabanı ve birbirine bağlanamayan iki kullanıcı

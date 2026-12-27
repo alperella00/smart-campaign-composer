@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet) ve Adım 2 (tablolar ve sahte kullanıcılar) bitti. Sıradaki iş: Adım 3, kitle kuralı.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar) ve Adım 3 (kitle kuralı) bitti. Sıradaki iş: Adım 4, mock provider.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -39,12 +39,12 @@ Postgres, hazırlık adımı, `api`, iki `worker`, mock provider ve `make test`.
 
 ### 3. Kitle kuralı
 Doğrulama, SQL kurma, kanal başına sayı.
-- [ ] Küçük tabloda her kural doğru kişileri seçer: hiç almayan, sepetten önce alan, sık alan, tam sınır anındaki, 1 saniye eski ve 1 saniye sonraki. 3 sepet ve 2 alışveriş çarpılıp 6 sayılmaz, bilgisi boş olan o koşula girmez. Tablonun saati 2018'dir, gizlice bugünü okuyan kod burada düşer
-- [ ] Yaş Türkiye takvimine göre hesaplanır: 23:59:59 ve 00:30, 29 Şubat doğumlu, sınırın iki ucu; bağlantının saat dilimi sonucu değiştirmez
-- [ ] Bozuk kural reddedilir: boş kural, bilinmeyen alan, SQL denemesi, eksik alan, aralık dışı değer, `at_least 0`, ikinci şehir, yaş veya cinsiyet koşulu
-- [ ] Sahte veride örnek brief 135 SMS ve 153 email verir; "en fazla 100 alışveriş" herkesi seçtiği için ek onay gerektirir
-- [ ] Şehir adı büyük/küçük harf ve Türkçe karakter farkıyla da bulunur; içinde tanınmayan şehir olan kural tümden reddedilir
-- [ ] Bir kez ölçülür, kalıcı test değildir: 7 ve 31 gün sonraki saatte kişi sayısı. README'deki eskime sınırlaması buna göre yazılır
+- [x] Küçük tabloda her kural doğru kişileri seçer: hiç almayan, sepetten önce alan, sık alan, tam sınır anındaki, 1 saniye eski ve 1 saniye sonraki. 3 sepet ve 2 alışveriş çarpılıp 6 sayılmaz, bilgisi boş olan o koşula girmez. Tablonun saati 2018'dir, gizlice bugünü okuyan kod burada düşer
+- [x] Yaş Türkiye takvimine göre hesaplanır: 23:59:59 ve 00:30, 29 Şubat doğumlu, sınırın iki ucu; bağlantının saat dilimi sonucu değiştirmez
+- [x] Bozuk kural reddedilir: boş kural, bilinmeyen alan, SQL denemesi, eksik alan, aralık dışı değer, `at_least 0`, ikinci şehir, yaş veya cinsiyet koşulu
+- [x] Sahte veride örnek brief 135 SMS ve 153 email verir; "en fazla 100 alışveriş" herkesi seçtiği için ek onay gerektirir
+- [x] Şehir adı büyük/küçük harf ve Türkçe karakter farkıyla da bulunur; içinde tanınmayan şehir olan kural tümden reddedilir
+- [x] Bir kez ölçülür, kalıcı test değildir: 7 ve 31 gün sonraki saatte kişi sayısı. README'deki eskime sınırlaması buna göre yazılır
 
 ### 4. Mock provider
 Hata, gecikme, 429, kabul edip bağlantıyı koparma.
