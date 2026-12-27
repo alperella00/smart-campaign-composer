@@ -13,32 +13,56 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"smart-campaign-composer/internal/campaign"
+	"smart-campaign-composer/internal/llm"
 )
 
-const (
-	maxBody        = 256 << 10
-	requestTimeout = 30 * time.Second
-)
+const maxBody = 256 << 10
 
-// Server. Now, onay anını verir; testler başka bir güne geçebilsin diye değiştirilebilir.
+// Server'ın alanlarını testler değiştirebilir: başka bir gün, sahte Claude, kısa süreler.
 type Server struct {
 	DB  *pgxpool.Pool
+	LLM llm.Model
+	// Now, onayın ve sayımın hesaplandığı andır.
 	Now func(ctx context.Context) (time.Time, error)
+	// Running iptal olunca api kapanıyordur; süren üretim kesilir ve kilidi açılır.
+	Running context.Context
+
+	Timeout time.Duration
+	// GenerationTimeout Claude'un 90 saniyesinden uzun, üretim kilidinden (2 dakika) kısadır.
+	GenerationTimeout time.Duration
 }
 
 // New, saati veritabanından okuyan sunucuyu kurar.
-func New(db *pgxpool.Pool) *Server {
-	return &Server{DB: db, Now: func(ctx context.Context) (now time.Time, err error) {
-		err = db.QueryRow(ctx, "SELECT now()").Scan(&now)
-		return now, err
-	}}
+func New(running context.Context, db *pgxpool.Pool, model llm.Model) *Server {
+	return &Server{DB: db, LLM: model, Running: running, Timeout: 30 * time.Second, GenerationTimeout: 110 * time.Second,
+		Now: func(ctx context.Context) (now time.Time, err error) {
+			err = db.QueryRow(ctx, "SELECT now()").Scan(&now)
+			return now, err
+		}}
 }
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("PATCH /api/campaigns/{id}", handle(s.edit))
-	mux.HandleFunc("POST /api/campaigns/{id}/approve", handle(s.approve))
+	mux.HandleFunc("POST /api/campaigns", handle(s.generation, s.create))
+	mux.HandleFunc("PUT /api/campaigns/{id}/brief", handle(s.generation, s.changeBrief))
+	mux.HandleFunc("PATCH /api/campaigns/{id}", handle(s.quick, s.edit))
+	mux.HandleFunc("POST /api/campaigns/{id}/approve", handle(s.quick, s.approve))
 	return mux
+}
+
+// limit, isteğin ne zaman kesileceğini belirler.
+type limit func(context.Context) (context.Context, context.CancelFunc)
+
+func (s *Server) quick(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(ctx, s.Timeout)
+}
+
+// generation, Claude'u bekleyen adresler içindir. Diğer isteklerin aksine kapanışta
+// bitmesi beklenmez, çünkü Docker api'ye yalnızca 10 saniye verir.
+func (s *Server) generation(ctx context.Context) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithTimeout(ctx, s.GenerationTimeout)
+	stop := context.AfterFunc(s.Running, cancel)
+	return ctx, func() { stop(); cancel() }
 }
 
 func (s *Server) edit(ctx context.Context, id int64, e campaign.Edit) (any, error) {
@@ -59,13 +83,16 @@ func (s *Server) approve(ctx context.Context, id int64, r approveRequest) (any, 
 }
 
 // handle ortak işleri yapar: adresteki numarayı ve JSON gövdeyi okur, sonucu veya hatayı
-// yazar. T, isteğin tipidir; her adres kendi tipini verir.
-func handle[T any](action func(context.Context, int64, T) (any, error)) http.HandlerFunc {
+// yazar. T, isteğin tipidir; her adres kendi tipini verir. Yeni kampanyada numara 0'dır.
+func handle[T any](limited limit, action func(context.Context, int64, T) (any, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-		if err != nil {
-			fail(w, &campaign.Rejection{Code: campaign.NotFound, Message: "Kampanya bulunamadı"})
-			return
+		var id int64
+		if text := r.PathValue("id"); text != "" {
+			var err error
+			if id, err = strconv.ParseInt(text, 10, 64); err != nil {
+				fail(w, &campaign.Rejection{Code: campaign.NotFound, Message: "Kampanya bulunamadı"})
+				return
+			}
 		}
 		var request T
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
@@ -74,7 +101,7 @@ func handle[T any](action func(context.Context, int64, T) (any, error)) http.Han
 			write(w, http.StatusBadRequest, campaign.Rejection{Code: "bad_request", Message: "İstek okunamadı: " + err.Error()})
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
+		ctx, cancel := limited(r.Context())
 		defer cancel()
 		result, err := action(ctx, id, request)
 		if err != nil {
@@ -86,6 +113,19 @@ func handle[T any](action func(context.Context, int64, T) (any, error)) http.Han
 }
 
 func fail(w http.ResponseWriter, err error) {
+	var failure *llm.Failure
+	if errors.As(err, &failure) {
+		slog.Warn("Claude'dan sonuç alınamadı", "tür", failure.Problem, "ayrıntı", failure.Detail, "hata", failure.Cause)
+		status, message := explain(failure)
+		write(w, status, campaign.Rejection{Code: campaign.Code("llm_" + failure.Problem), Message: message})
+		return
+	}
+	// Tarayıcı kapandı, api kapanıyor veya süre doldu.
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		slog.Info("istek yarıda kesildi", "hata", err)
+		write(w, http.StatusServiceUnavailable, campaign.Rejection{Code: "cancelled", Message: "İşlem yarıda kesildi, tekrar deneyin"})
+		return
+	}
 	var rejection *campaign.Rejection
 	if !errors.As(err, &rejection) {
 		slog.Error("istek başarısız", "hata", err) // ayrıntı yalnızca loga
@@ -96,7 +136,7 @@ func fail(w http.ResponseWriter, err error) {
 	switch rejection.Code {
 	case campaign.NotFound:
 		status = http.StatusNotFound
-	case campaign.NotReady, campaign.BadInput:
+	case campaign.NotReady, campaign.BadInput, campaign.NeedsClarification:
 		status = http.StatusUnprocessableEntity
 	}
 	write(w, status, rejection)

@@ -78,6 +78,17 @@ func (r Rule) MarshalJSON() ([]byte, error) {
 	}{r.audience, conditions})
 }
 
+// SeveralCities, kuralın birden çok şehri saydığını söyler. Kuralda "veya"nın tek
+// karşılığı budur, diğer koşulların hepsi birlikte aranır.
+func (r Rule) SeveralCities() bool {
+	for _, c := range r.conditions {
+		if city, ok := c.(*cityCondition); ok && len(city.Values) > 1 {
+			return true
+		}
+	}
+	return false
+}
+
 // lower sabit değerleri yerinde küçük harfe çevirir: Haiku 5.5 "not_in" yerine "Not_in"
 // yazabilir. Yalnızca karşılaştırırken çevrilseydi, SQL'i kuran kod "Not_in"i tanımaz ve
 // kitle tersine dönerdi. Serbest değerlere (şehir) uygulanmaz.

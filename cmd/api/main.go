@@ -3,11 +3,14 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
+	"os"
 
 	"smart-campaign-composer/internal/api"
 	"smart-campaign-composer/internal/backoff"
 	"smart-campaign-composer/internal/database"
+	"smart-campaign-composer/internal/llm"
 	"smart-campaign-composer/internal/service"
 )
 
@@ -23,8 +26,12 @@ func main() {
 		}
 		defer pool.Close()
 
+		// Key hiçbir yere yazılmaz; loga yalnızca hangisinin seçildiği düşer.
+		model := llm.Open(os.Getenv("ANTHROPIC_API_KEY"), os.Getenv("ANTHROPIC_MODEL"))
+		slog.Info("LLM seçildi", "model", model.Name())
+
 		mux := http.NewServeMux()
-		mux.Handle("/api/", api.New(pool).Handler())
+		mux.Handle("/api/", api.New(ctx, pool, model).Handler())
 		service.AddHealth(mux, pool)
 		return service.Serve(ctx, ":8080", mux)
 	})

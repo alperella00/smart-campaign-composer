@@ -184,6 +184,11 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 
 **Neden birlikte:** Ayrı kaydedilseydi ekranda "son 7 gün" diyen brief'in altında hâlâ 30 günlük kural durabilirdi. Pazarlamacı 7 günlük kitleyi onayladığını sanır, mesaj 30 günlük kitleye giderdi ve gönderilen mesaj geri alınamaz. Metin de brief'e bağlıdır: indirim %20'den %30'a çıkınca kitle aynı kalır, ama eski metin yanlış oranı söyler.
 
+**Brief adresleri:** `POST /api/campaigns` yeni kampanya açar, `PUT /api/campaigns/{id}/brief` brief'i değiştirir. İkisi de kural çıkana kadar bekler ve aynı cevabı verir: kampanya, kural, kanal başına kişi sayısı, kuralı hangi LLM'in çıkardığı ve mock ise uyarısı.
+- Kişiler kayıttan önce sayılır; sayım başarısız olursa hiçbir şey kaydedilmemiş olur.
+- Claude'un sorusu `needs_clarification`, hataları `llm_refused`, `llm_invalid`, `llm_unavailable` gibi ayrı kodlarla döner. Mesaj pazarlamacıya ne yapabileceğini söyler, teknik ayrıntı yalnızca loga yazılır.
+- İsteğin tamamı en fazla 110 saniyedir: Claude'un 90 saniyesinden uzun, kilitten kısa.
+
 **Üretim isteği sürüm taşır:** "Yeniden üret", "Ne değişsin?" ve brief değiştirme istekleri, onay ve düzenleme gibi (Karar 7) pazarlamacının gördüğü sürümü taşır. Yoksa eski kalmış bir sekme, diğerinde elle düzeltilen metni görmeden silebilirdi.
 - **Başlarken:** Sürüm, taslak durumu ve kilidin boş olması tek sorguda kontrol edilir ve kilit o sorguda alınır. Biri tutmuyorsa Claude'a istek gitmez. Neden ayrı ayrı söylenir: üretim sürerken gelen istek "sürüm eski" değil, "Metin üretiliyor, bitmesini bekleyin" cevabını alır. Yoksa pazarlamacı boşuna yenilerdi. Düzenleme ve onay için de aynıdır.
 - **Kaydederken:** Kilidin hâlâ bu üretimde olmasına, sürümün başlangıçtakiyle aynı olmasına ve kampanyanın taslak olmasına birlikte bakılır. Kilidin süresi dolduysa her biri ayrı durumu yakalar: kilit yeni başlayan üretimi, sürüm arada yapılan düzenlemeyi, durum arada verilen onayı. Süre dolmuş ama arada kimse bir şey yapmamışsa metin kaydedilir, çünkü ezilecek bir şey yoktur.

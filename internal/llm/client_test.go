@@ -225,3 +225,17 @@ func TestNoHiddenRetryOnReusedConnection(t *testing.T) {
 		t.Fatalf("%d istek gitti, beklenen 4", n)
 	}
 }
+
+// Key varken Claude, yokken mock. Yalnızca boşluk da "yok" demektir.
+func TestOpenPicksTheModel(t *testing.T) {
+	for _, c := range []struct{ key, model, want string }{
+		{"", "claude-haiku-5-5", "mock"},
+		{" \n", "", "mock"},
+		{"gizli-key", "", "claude-haiku-5-5"},
+		{"gizli-key", "claude-sonnet-5-6", "claude-sonnet-5-6"},
+	} {
+		if got := llm.Open(c.key, c.model).Name(); got != c.want {
+			t.Errorf("key %q, model %q: %s, beklenen %s", c.key, c.model, got, c.want)
+		}
+	}
+}

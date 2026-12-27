@@ -21,6 +21,8 @@ const MockNotice = "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'in
 // Bildiğini koşula çevirir; kitleyi değiştirdiğini bilip çeviremediğinde durup sorar.
 type Mock struct{}
 
+func (Mock) Name() string { return "mock" }
+
 // Audience, Claude gibi ham metin üretir ve onu aynı kontrolden geçirir.
 func (Mock) Audience(ctx context.Context, brief string) (Audience, error) {
 	if err := ctx.Err(); err != nil {

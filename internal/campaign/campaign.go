@@ -3,27 +3,30 @@ package campaign
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"smart-campaign-composer/internal/audience"
 )
 
 type Campaign struct {
-	ID           int64      `json:"id"`
-	Brief        string     `json:"brief"`
-	Rule         []byte     `json:"-"`
-	SendSMS      bool       `json:"send_sms"`
-	SendEmail    bool       `json:"send_email"`
-	SMSBody      string     `json:"sms_body"`
-	EmailSubject string     `json:"email_subject"`
-	EmailBody    string     `json:"email_body"`
-	Version      int        `json:"version"`
-	Status       string     `json:"status"`
-	ApprovedAt   *time.Time `json:"approved_at"`
-	GenerationNo int        `json:"-"`
-	Generating   bool       `json:"-"` // Claude şu an bu kampanya için çalışıyor
+	ID           int64           `json:"id"`
+	Brief        string          `json:"brief"`
+	Rule         json.RawMessage `json:"rule"`
+	SendSMS      bool            `json:"send_sms"`
+	SendEmail    bool            `json:"send_email"`
+	SMSBody      string          `json:"sms_body"`
+	EmailSubject string          `json:"email_subject"`
+	EmailBody    string          `json:"email_body"`
+	Version      int             `json:"version"`
+	Status       string          `json:"status"`
+	ApprovedAt   *time.Time      `json:"approved_at"`
+	GenerationNo int             `json:"-"`
+	Generating   bool            `json:"-"` // Claude şu an bu kampanya için çalışıyor
 }
 
 const (
@@ -43,6 +46,8 @@ const (
 	NotReady        Code = "not_ready"
 	Busy            Code = "generating"
 	BadInput        Code = "bad_input"
+	// NeedsClarification: brief'ten kural çıkmadı, Message pazarlamacıya sorulan sorudur.
+	NeedsClarification Code = "needs_clarification"
 )
 
 // Rejection, kullanıcıya gösterilecek ret nedenidir. Beklenmeyen hatalar bu tipte değildir.
@@ -84,6 +89,21 @@ type Edited struct {
 	Warnings []string `json:"warnings"`
 }
 
+// Checked, kampanyayı metnindeki sorunlarla birlikte döner.
+func (c Campaign) Checked() Edited {
+	return Edited{Campaign: c, Problems: c.problems(), Warnings: c.warnings()}
+}
+
+// Create, brief'i ondan çıkan kuralla birlikte yeni taslak olarak kaydeder. Kuralı
+// çıkmayan brief kaydedilmez.
+func Create(ctx context.Context, db *pgxpool.Pool, brief string, rule audience.Rule) (Campaign, error) {
+	raw, err := json.Marshal(rule)
+	if err != nil {
+		return Campaign{}, err
+	}
+	return one(ctx, db, "INSERT INTO campaigns (brief, rule) VALUES ($1, $2) RETURNING "+columns, brief, raw)
+}
+
 // Update taslağı değiştirir. Koşullar UPDATE'in içindedir: arada onaylanan, başka sekmede
 // değişen veya metni üretilen kampanyaya yazılmaz.
 func Update(ctx context.Context, db *pgxpool.Pool, id int64, e Edit) (Edited, error) {
@@ -94,7 +114,7 @@ func Update(ctx context.Context, db *pgxpool.Pool, id int64, e Edit) (Edited, er
 		WHERE id = $1 AND version = $2 AND status = 'draft' AND NOT `+generating+` RETURNING `+columns,
 		id, e.Version, e.SendSMS, e.SendEmail, e.SMSBody, e.EmailSubject, e.EmailBody)
 	if err == nil {
-		return Edited{Campaign: c, Problems: c.problems(), Warnings: c.warnings()}, nil
+		return c.Checked(), nil
 	}
 	if !isNotFound(err) {
 		return Edited{}, err

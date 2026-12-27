@@ -44,7 +44,10 @@ services:
   api:
     <<: *app
     command: ["/app/api"]
-    environment: *app-env
+    environment:
+      <<: *app-env
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-} # Boşsa mock LLM çalışır. Yalnızca api görür.
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
     ports: ["127.0.0.1:${APP_PORT:-8080}:8080"]
     depends_on:
       setup: { condition: service_completed_successfully }

@@ -21,6 +21,7 @@ import (
 	"smart-campaign-composer/internal/audience"
 	"smart-campaign-composer/internal/backoff"
 	"smart-campaign-composer/internal/dbtest"
+	"smart-campaign-composer/internal/llm"
 	"smart-campaign-composer/internal/migrations"
 )
 
@@ -53,7 +54,7 @@ func setup(t *testing.T) (fixture, *url.URL) {
 	if err := migrations.Run(t.Context(), db, migrations.Composer(), backoff.Database, nil); err != nil {
 		t.Fatal(err)
 	}
-	f := fixture{t: t, db: db, url: serve(t, db)}
+	f := fixture{t: t, db: db, url: serve(t, db, nil)}
 	f.exec(`INSERT INTO cities VALUES ('İzmir'), ('Ankara')`)
 	f.exec(`INSERT INTO users (first_name, email, phone, city, sms_consent, email_consent) VALUES
 		('Ayşe', 'ayse@example.com', '+90 1', 'İzmir', true, true),
@@ -69,10 +70,14 @@ func setup(t *testing.T) (fixture, *url.URL) {
 	return f, target
 }
 
-func serve(t *testing.T, db *pgxpool.Pool) string {
+// serve, change verilmezse mock LLM'li sunucuyu açar.
+func serve(t *testing.T, db *pgxpool.Pool, change func(*api.Server)) string {
 	t.Helper()
-	s := api.New(db)
+	s := api.New(t.Context(), db, llm.Mock{})
 	s.Now = func(context.Context) (time.Time, error) { return now, nil }
+	if change != nil {
+		change(s)
+	}
 	server := httptest.NewServer(s.Handler())
 	t.Cleanup(server.Close)
 	return server.URL
@@ -108,6 +113,12 @@ type reply struct {
 	ApprovedAt time.Time `json:"approved_at"`
 	SMS        int       `json:"sms"`
 	Email      int       `json:"email"`
+
+	ID     int64           `json:"id"`
+	Rule   json.RawMessage `json:"rule"`
+	Reach  audience.Reach  `json:"reach"`
+	LLM    string          `json:"llm"`
+	Notice string          `json:"notice"`
 }
 
 func call(ctx context.Context, method, address, body string) (reply, error) {
@@ -391,7 +402,7 @@ func TestApprovalDiesHalfway(t *testing.T) {
 	throughProxy := *target
 	throughProxy.Host = proxy.Addr
 	dying := f
-	dying.url = serve(t, dbtest.Pool(t, &throughProxy))
+	dying.url = serve(t, dbtest.Pool(t, &throughProxy), nil)
 
 	lock, err := f.db.Begin(t.Context())
 	if err != nil {

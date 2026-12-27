@@ -83,11 +83,11 @@ func (c *genderCondition) sql(q *query) string {
 
 // Reach, kuralın kaç kişiye ulaştığıdır.
 type Reach struct {
-	Matched int // kurala uyan, izinler düşülmeden
-	SMS     int // kurala uyan ve SMS izni olan
-	Email   int
+	Matched int `json:"matched"` // kurala uyan, izinler düşülmeden
+	SMS     int `json:"sms"`     // kurala uyan ve SMS izni olan
+	Email   int `json:"email"`
 	// Everyone: kural bütün kullanıcıları seçiyor, onayda confirm_all gerekir.
-	Everyone bool
+	Everyone bool `json:"everyone"`
 }
 
 // Queryer, hem havuz hem transaction ile sayabilmek içindir.

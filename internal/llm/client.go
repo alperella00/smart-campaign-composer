@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
@@ -30,6 +31,27 @@ var Default = Limits{
 	Retry:   backoff.Policy{Base: time.Second, Max: 2 * time.Second},
 }
 
+// Model, Claude veya onun yerine geçen mock'tur.
+type Model interface {
+	Name() string // ekranda gösterilir
+	Audience(ctx context.Context, brief string) (Audience, error)
+}
+
+const defaultModel = "claude-haiku-5-5"
+
+// Open, key varsa Claude'u, yoksa mock'u açar. Seçim bir kez yapılır: Claude hata verirse
+// mock'a geçilmez, yoksa pazarlamacı mock'un cevabını Claude'un sanabilirdi.
+func Open(key, model string) Model {
+	key, model = strings.TrimSpace(key), strings.TrimSpace(model)
+	if key == "" {
+		return Mock{}
+	}
+	if model == "" {
+		model = defaultModel
+	}
+	return New(key, model, Default)
+}
+
 type Client struct {
 	api    anthropic.Client
 	model  string
@@ -41,6 +63,8 @@ func New(key, model string, limits Limits, options ...option.RequestOption) *Cli
 	options = append([]option.RequestOption{option.WithAPIKey(key), option.WithMaxRetries(0)}, options...)
 	return &Client{api: anthropic.NewClient(options...), model: model, limits: limits}
 }
+
+func (c *Client) Name() string { return c.model }
 
 // Audience, brief'ten kitle kuralını veya pazarlamacıya sorulacak soruyu alır. Hata ya
 // *Failure'dır ya da isteyen vazgeçtiği için ctx'in hatasıdır.

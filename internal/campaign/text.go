@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"smart-campaign-composer/internal/audience"
 )
 
 const (
@@ -20,6 +22,7 @@ const (
 var (
 	placeholder = regexp.MustCompile(`\{\{[^{}]*\}\}`)
 	discount    = regexp.MustCompile(`(?i)(?:%\s*|yüzde\s+)(\d{1,3})|(\d{1,3})%`)
+	either      = regexp.MustCompile(`(?i)\b(?:veya|yada|ya\s+da)\b`)
 	link        = regexp.MustCompile(`(?i)(?:https?://|www\.)\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|tr|io|co|app|shop)\b\S*`)
 )
 
@@ -32,6 +35,9 @@ func CheckRequest(request string) error { return checkInput("İstek", request, m
 func checkInput(field, text string, limit int) error {
 	if strings.TrimSpace(text) == "" {
 		return &Rejection{Code: BadInput, Message: field + " boş"}
+	}
+	if strings.ContainsRune(text, 0) { // Postgres saklayamaz; Claude'a boşuna gidilmesin
+		return &Rejection{Code: BadInput, Message: field + " geçersiz karakter içeriyor"}
 	}
 	if n := utf8.RuneCountInString(text); n > limit {
 		return &Rejection{Code: BadInput, Message: fmt.Sprintf("%s en fazla %d karakter olabilir, şu an %d", field, limit, n)}
@@ -97,6 +103,9 @@ func (c Campaign) warnings() []string {
 	}
 	if c.SendSMS && c.SendEmail {
 		found = append(found, differentDiscounts(c.SMSBody, c.EmailSubject+"\n"+c.EmailBody)...)
+	}
+	if rule, err := audience.Parse(c.Rule); err == nil && either.MatchString(c.Brief) && !rule.SeveralCities() {
+		found = append(found, `Brief'te "veya" geçiyor, ama kural koşulların hepsini birlikte arar; kitleyi kontrol edin`)
 	}
 	return found
 }
