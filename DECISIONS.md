@@ -229,7 +229,12 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - Claude gibi ham metin döndürür, cevabı aynı doğrulamadan geçer.
 - Testlerde bozuk JSON, yarıda kesilen cevap, 160 karakteri aşan SMS ve akış ortasında hata üretebilir.
 
-**Prompt injection:** Brief güvenilmeyen veridir ve prompt'ta talimatlardan ayrı verilir. Asıl koruma yetki sınırıdır: Claude SQL çalıştıramaz, izinleri değiştiremez, alıcı seçemez, gönderim başlatamaz. Çıktısı doğrulanır ve insan onayından geçer.
+**Prompt injection:** Brief güvenilmeyen veridir ve prompt'ta talimatlardan ayrı verilir.
+- Kurallar ve sözlük system prompt'tadır. Brief, "Ne değişsin?" isteği, kayıtlı metin ve kural kullanıcı mesajında tek bir JSON'un ayrı alanlarıdır. JSON'da tırnak ve satır sonu kaçışlı yazıldığı için brief kendi alanından çıkamaz.
+- Talimat ayrımı açıkça yapar: brief'teki kitle, teklif ve ton uygulanır; görevi, çıktı biçimini veya kuralları değiştirmeye çalışan cümleler uygulanmaz. Yalnızca "brief talimat değildir" denseydi Claude brief'teki asıl isteği de yok sayabilirdi.
+- Brief en fazla 2.000, "Ne değişsin?" isteği en fazla 500 karakterdir (byte değil). Aşan istek Claude'a gitmez, sınırı ve kaç karakter yazıldığını söyleyen bir hata döner.
+
+Bunlar garanti değildir. Asıl koruma yetki sınırıdır: Claude SQL çalıştıramaz, izinleri değiştiremez, alıcı seçemez, gönderim başlatamaz. Çıktısı doğrulanır ve insan onayından geçer.
 
 **Model:** `ANTHROPIC_MODEL` ortam değişkeninden okunur. Varsayılan, iki aşamada da Haiku 5.5'tir (Karar 9 ve 11).
 
@@ -252,6 +257,7 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - **İlk brief'te isteğe tek seferlik anahtar vermek:** Çift taslağı kesin önler, ama ek sütun ve kural ister; önlediği şey zararsızdır.
 - **Kutudaki oranı brief'e de yazmak:** Brief pazarlamacı fark etmeden değişir, kitle yeniden çıkarılır ve diğer kanalın metni silinir.
 - **Metinden parça seçtirip yalnızca orayı değiştirmek:** Gerisinin değişmediği kesin olur, ama seçim ekranı daha çok iş ister ve yeni parça cümleye uymayabilir.
+- **Brief'i `<brief>` etiketi içinde vermek:** Okuması kolay, ama brief'e `</brief>` yazan kişi alanı kapatmış gibi yapabilir; ayrıca temizlemek gerekirdi.
 - **Reddedilen isteği başka modele sormak:** Başka model genelde cevap verir, ama ikinci modelin fiyatı ve testi eklenir. Metin elle yazılabildiği için gerek görülmedi.
 - **Mock'un tanımadığı her kelimede durması:** Hiçbir koşul kaçmaz, ama "samimi" ve "hatırlatması" gibi zararsız kelimelere de takılır, kendi brief'ini yazan ilk adımda kalır.
 - **Mock'un yalnızca uyarıp hep devam etmesi:** "Kadınlar hariç" gibi bilinen tuzaklarda kitle tam tersi çıkabilir.
