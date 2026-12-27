@@ -194,6 +194,7 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - API key yoksa mock çalışır, arayüz bunu açıkça yazar. Key varken Claude hata verirse sessizce mock'a geçilmez.
 - Sözlüğü (Karar 4) okuyup anlayamaz. "Gençler" ve "hariç" için kendi kodu vardır; "gençler" aralığının sözlükle aynı olduğunu test kontrol eder.
 - Basit anahtar kelimelerle kural çıkarır. Hiçbir şey yakalayamazsa `needs_clarification` döner ve örnek brief'ler gösterilir.
+- Brief'in bir kısmını anlarsa: kitleyi değiştirdiği bilinen ama kurala çeviremediği kelimelerde ("hariç", "dışında", "VIP", "harcama", "sık" gibi) durup sorar. Kelimenin tamamına bakılır: "sık" listededir diye "sıkıcı olmasın" yazan brief durmaz. "Dışındaki" ve "VIP'lere" gibi ekli halleri de tanınır. Durunca hangi kelimeye takıldığını ve ne yapılabileceğini yazar ("'hariç' desteklenmiyor, istediğin şehirleri tek tek yaz"); yoksa uygulama bozuk sanılabilir. "API key ekle" denmez, çünkü bu ifadelerin çoğunu gerçek Claude da kurala çeviremez veya sorar. "Veya" yalnızca şehirleri bağlıyorsa sorulmaz, çünkü "İstanbul veya Ankara" kuralda yazılabilir. Diğer brief'lerde devam eder; kuralın üstünde hep "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır" yazar.
 - Claude gibi ham metin döndürür, cevabı aynı doğrulamadan geçer.
 - Testlerde bozuk JSON, yarıda kesilen cevap, 160 karakteri aşan SMS ve akış ortasında hata üretebilir.
 
@@ -212,9 +213,11 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - **Yalnızca istek başına süre:** Tekrarlar üst üste binince toplam uzar ve kilit süresini geçebilir.
 - **Yalnızca sessizlik süresi** (bir süre veri gelmezse kesmek): Çalışan üretimi kesmez, ama toplamın sınırı olmadığı için kilit süresi seçilemez.
 - **Reddedilen isteği başka modele sormak:** Başka model genelde cevap verir, ama ikinci modelin fiyatı ve testi eklenir. Metin elle yazılabildiği için gerek görülmedi.
+- **Mock'un tanımadığı her kelimede durması:** Hiçbir koşul kaçmaz, ama "samimi" ve "hatırlatması" gibi zararsız kelimelere de takılır, kendi brief'ini yazan ilk adımda kalır.
+- **Mock'un yalnızca uyarıp hep devam etmesi:** "Ankara hariç" gibi bilinen tuzaklarda kitle tam tersi çıkabilir.
 - **Yalnızca hazır örnekleri tanıyan mock:** Key olmadan kendi brief'ini yazan kişi ilk adımda takılır.
 
-**Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez.
+**Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez. Mock'un listesinde olmayan bir koşul ("öğrenciler" gibi) kurala girmez; bunu ancak ekrandaki uyarı ve insan onayı yakalar.
 
 **SMS akışı:** SMS dahil bütün çıktı JSON'dur. Gerekçesi Karar 9'da.
 

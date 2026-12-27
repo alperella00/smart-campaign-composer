@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4). Sırada, tek tek: (1) brief'i yarım anlayan mock ve "hariç" desteği; (2) "şu kısmı değiştir" ve üretim isteğinin sürüm taşıması. Ayrıntıları "Konuşulacak fikirler"de.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5), "gençler" gibi belirsiz brief ve sözlük dosyası (Karar 4), brief'i yarım anlayan mock (Karar 5). Sırada, tek tek: (1) "hariç" desteği; (2) "şu kısmı değiştir" ve üretim isteğinin sürüm taşıması. Ayrıntıları "Konuşulacak fikirler"de.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -91,7 +91,10 @@ Mock LLM, Haiku 5.5, içerik kontrolü, akış.
 - [ ] Bozuk JSON, 161 karakterlik SMS, bilinmeyen değişken ve `{{first_name}}'e` bir kez düzelttirilir, yine geçmezse kaydedilmez
 - [ ] Mock LLM şehri kelimenin içinden yakalamaz: "avantajlı", "unutulmuş", "çağrı" Van, Muş ve Ağrı sayılmaz; "Van'daki" doğru bulunur
 - [ ] Mock'ta "gençler" 18-25 olur ve bu aralık `sozluk.md`'dekiyle aynıdır; brief yaş veriyorsa brief'teki yaş kullanılır
-- [ ] Mock'ta "Ankara hariç" Ankara'yı seçmez: kural kaydedilmez, pazarlamacıya sorulur
+- [ ] Mock'ta "Ankara hariç" Ankara'yı seçmez: kural kaydedilmez, pazarlamacıya sorulur. "VIP", "harcama" ve "sık" da böyledir; ekli halleri ("dışındaki", "VIP'lere") de durdurur, başka kelimenin içinde geçince ("sıkıcı olmasın") durdurmaz
+- [ ] Mock durunca cevapta takıldığı kelime ve ne yapılabileceği yazar
+- [ ] Mock'ta "İstanbul veya Ankara" iki şehri seçer, "İstanbul'da olan veya alışveriş yapmayan" sorulur
+- [ ] Mock tanımadığı ama riskli listede olmayan kelimede ("İstanbul'daki öğrenciler") devam eder ve cevap mock uyarısını taşır; case'in örnek brief'i sorusuz geçer
 - [ ] Kitle isteğinde sözlük talimatta gider, brief ayrı durur; brief sözlüğün veya talimatın içine yazılmaz
 - [ ] Brief'te olmayan link reddedilir
 - [ ] Brief %30 derken metinde başka bir indirim oranı reddedilir
@@ -154,7 +157,6 @@ Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
   - Brief'i prompt'a [JSON metni olarak koymak](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks), tırnak veya etiket kapatıp talimat gibi görünmesini zorlaştırır.
 - **Adım 7:** Brief ve kural birlikte kaydedildiği için ilk brief'te, kural çıkana kadar kampanya satırı yoktur. Üretim kilidi o satırda durduğundan çift tıklama iki taslak açabilir. Bu nasıl önlenecek?
 - **Adım 7, test ajanının açık soruları** (karar değil, konuşulacak):
-  - Mock, brief'in yalnızca bir kısmını anlarsa ne yapacak? ("Hariç" ve "dışında" için karar verildi: seçmez, sorar.)
   - Üretim isteği de görülen sürümü taşısın mı? Yoksa eski bir sekme, diğerinde elle yapılan düzenlemeyi silebilir.
 - **Adım 7:** "Ankara hariç" şimdilik desteklenmiyor. Şehir koşuluna `not_in` eklensin mi?
 - **Adım 9:** Eval'e sözlüğü ölçen brief'ler: "gençler", yaşı yazılmış gençler, "Ankara hariç", "sık alışveriş yapanlar", ruj kampanyası (cinsiyet eklenmemeli).

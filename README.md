@@ -51,6 +51,7 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - Son izin kontrolüyle isteğin çıkışı arasındaki çok kısa sürede çekilen izin o mesajı durduramaz.
 - Farklı alanlar arasında VEYA kuran brief'ler desteklenmez ("İstanbul'da olan veya son 7 günde alışveriş yapan").
 - Kitle kuralı ekranda elle düzenlenemez, brief değiştirilip yeniden çıkarılır. Claude reddeder veya çalışmazsa yeni kampanya kitle aşamasında ilerleyemez; metin aşamasında ise metin elle yazılabilir.
+- Key olmadan çalışan mock LLM yalnızca bildiği kelimeleri arar. Tanımadığı bir koşul ("öğrenciler" gibi) kurala girmez, ekran bunun için uyarır.
 - "Ankara hariç" gibi dışarıda bırakan kitleler desteklenmez.
 - Kitle; şehir, yaş, cinsiyet, sepete ekleme ve alışveriş sayısına göre seçilir. Harcama tutarına göre seçilemez.
 - İzinlerin yalnızca güncel hali tutulur, ne zaman verildiği veya çekildiği saklanmaz.
