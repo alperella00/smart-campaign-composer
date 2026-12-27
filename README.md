@@ -50,6 +50,7 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - En fazla 5 worker çalıştırılabilir (`--scale worker=5`); fazlasında Postgres'in bağlantı sınırı dolar. Hızı kanalın ortak sınırı belirlediği için worker eklemek gönderimi hızlandırmaz.
 - Son izin kontrolüyle isteğin çıkışı arasındaki çok kısa sürede çekilen izin o mesajı durduramaz.
 - Farklı alanlar arasında VEYA kuran brief'ler desteklenmez ("İstanbul'da olan veya son 7 günde alışveriş yapan").
+- Kitle kuralı ekranda elle düzenlenemez, brief değiştirilip yeniden çıkarılır. Claude reddeder veya çalışmazsa yeni kampanya kitle aşamasında ilerleyemez; metin aşamasında ise metin elle yazılabilir.
 - Kitle; şehir, yaş, cinsiyet, sepete ekleme ve alışveriş sayısına göre seçilir. Harcama tutarına göre seçilemez.
 - İzinlerin yalnızca güncel hali tutulur, ne zaman verildiği veya çekildiği saklanmaz.
 - Sahte veri kurulum gününe göre yazılır ve eskir. Ölçtük: örnek brief kurulum günü 200, 14 gün sonra 190, 31 gün sonra 0 kişi bulur. "Son 7 gün" diyen hali 7 gün sonra 0'a iner. `docker compose down -v` taze veri kurar, ama kampanyaları da siler.

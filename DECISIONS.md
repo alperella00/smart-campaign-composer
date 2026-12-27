@@ -97,7 +97,7 @@ Yaş ve cinsiyet koşulları:
 **Neden:** Yeni koşul eklemek kolay, kural ekranda satır satır okunabiliyor, doğrulaması ve testi basit. Olay ve sayı biçimi, hiç alışveriş yapmamış kişiyi `NULL` karşılaştırmasında kaybetme riskini kaldırıyor (sayı 0 olur).
 
 **Doğrulama sırası (backend):**
-1. Cevap tamamlanmış mı?
+1. Cevap normal bitmiş mi (`end_turn`)? Değilse JSON'a hiç bakılmaz (Karar 5).
 2. JSON okunuyor mu, bilinmeyen anahtar var mı?
 3. `status`: `ok`, `needs_clarification` veya `unsupported`.
 4. Koşul sayısı 1-10 arasında mı? `audience: all` ise liste boş olmalı.
@@ -120,11 +120,14 @@ Yaş ve cinsiyet koşulları:
 - Geçersiz kural, hatası gösterilerek Claude'a bir kez düzelttirilir. Yine geçmezse pazarlamacıdan brief'i netleştirmesi istenir.
 - API hataları (zaman aşımı, 429, 5xx) ayrı ele alınır ve düzeltmeden ayrı sayılır: beklenip aynı istek en fazla 2 kez tekrar denenir. Bu aşamada ekrana metin akmadığı için tekrar güvenlidir; süreler ve içerik aşamasının kuralı Karar 5'te. 400 ve 401 tekrar denenmez.
 - Token sınırında kesilen cevap düzelttirilmez, pazarlamacıya hata gösterilir.
+- Claude kitleyi çıkarmayı reddederse tekrar denenmez, yeni brief ve kural kaydedilmez (Karar 5), pazarlamacıdan brief'i değiştirip yeniden denemesi istenir.
+- Kural ekranda elle düzenlenmez. Kitleyi değiştirmek için brief değiştirilir ve kural yeniden çıkarılır.
 - Kişi sayısı kanal izinleri düşülerek, kanal başına gösterilir. Sayım ve mesaj oluşturma aynı filtre kodunu kullanır. Ulaşılabilen kimse yoksa onay kapalıdır.
 - Brief'te "veya / ya da" geçiyor ama kuralda çok değerli `in` yoksa ekranda uyarı çıkar.
 
 **Elenen alternatifler:**
 - **Sabit form:** Her yeni kitle türü yeni alan ve kod ister.
+- **Claude'un kuralını elle düzenleme ekranı:** Claude reddedince veya yanlış anlayınca brief'i değiştirmeden ilerlemeyi sağlardı. Case istemiyor; dört koşul tipi için ekran, kaydetme adresi ve test ister. Şimdilik vazgeçildi, sonradan eklenebilir.
 - **İç içe VE/VEYA ağacı veya koşul grupları:** Daha çok isteği karşılar, ama arayüz, test ve eval yükünü büyütür.
 - **"Son tarih" alanları (`last_purchase_at` gibi):** `NULL` tuzağı var ve "90 günde en az 3 alışveriş" gibi istekleri anlatamaz.
 - **Ayrı `abandoned_cart` tipi:** Aynı brief iki farklı kuralla yazılabilir hale gelir.
@@ -136,6 +139,7 @@ Yaş ve cinsiyet koşulları:
 - **İzinleri geçmişiyle ayrı tabloda tutmak:** Case izin geçmişi istemiyor, her sorguya bir tablo daha ekler.
 
 **Sınırlar:**
+- Claude reddeder veya çalışmazsa yeni kampanya kitle aşamasında ilerleyemez.
 - Farklı alanlar arası VEYA yok. Şehirler arasındaki VEYA `in` ile karşılanır.
 - Harcama tutarına göre kitle seçilemez. İznin ne zaman verildiği veya çekildiği saklanmaz.
 - "Alışveriş yapmayan" düz okunur: 30 gün içinde alışverişi olan kişi, sonradan sepetini bırakmış olsa da kitleye girmez. Diğer okunuş (sepetten sonra almamış olmak), son 30 günde 9 sipariş verip 4 gün önce sepetine ürün ekleyen kişiye de indirim gönderirdi; zaten alışveriş yapan birine bu indirime gerek yok. Kural ekranda açıkça yazılır.
@@ -149,14 +153,23 @@ Yaş ve cinsiyet koşulları:
 
 **Neden:** Kural geçersizse metin boşa üretilmez. İçerik, kitleye dokunmadan yeniden üretilebilir. İki aşama ayrı ayrı test edilir.
 
-**Yeniden üretme:** "SMS'i yeniden üret" yalnızca SMS metnini değiştirir; email ve segment kuralı aynı kalır. Email için de aynısı geçerli. Kitle kuralı değişirse (örneğin "son 30 gün" yerine "son 7 gün") yazılmış metinler silinir ve yeni kitleye göre yeniden üretilir; eski metinle onay verilemez. Elle yapılan düzenlemeler de gideceği için ekran önce uyarır.
+**Yeniden üretme:** "SMS'i yeniden üret" yalnızca SMS metnini değiştirir; email ve segment kuralı aynı kalır. Email için de aynısı geçerli. Brief değişip yeni kural başarıyla çıkarsa (örneğin "son 30 gün" yerine "son 7 gün"), kural aynı kalsa bile yazılmış metinler silinir ve yeniden üretilir veya elle yazılır; eski metinle onay verilemez. Elle yapılan düzenlemeler de gideceği için ekran önce uyarır.
+
+**Brief ve kural birlikte kaydedilir:** Yeni brief, ondan çıkan kural ve metinlerin silinmesi tek transaction'da yazılır. Kural çıkmazsa (ret, zaman aşımı, geçersiz kural, belirsiz veya desteklenmeyen istek) kayıtlı brief, kural, metinler ve sürüm olduğu gibi kalır. Yazılan yeni brief kutuda durur, yanında "kaydedilmedi" yazar ve o haldeyken onay butonu kapalıdır.
+
+**Neden birlikte:** Ayrı kaydedilseydi ekranda "son 7 gün" diyen brief'in altında hâlâ 30 günlük kural durabilirdi. Pazarlamacı 7 günlük kitleyi onayladığını sanır, mesaj 30 günlük kitleye giderdi ve gönderilen mesaj geri alınamaz. Metin de brief'e bağlıdır: indirim %20'den %30'a çıkınca kitle aynı kalır, ama eski metin yanlış oranı söyler.
 
 **İçerik kontrolü (backend):** Karakter sınırları, bilinmeyen `{{değişken}}`, brief'te olmayan link ve brief'tekiyle uyuşmayan indirim oranı. Claude'un metninde hepsi hatadır. İnsanın düzenlediği metinde son ikisi yalnızca uyarıdır (Karar 16).
 
+**Önce bitiş nedeni, sonra JSON** (iki aşamada da aynı): Claude her cevapta neden durduğunu yazar (`stop_reason`). JSON yalnızca normal biten cevapta (`end_turn`) okunur. Ret cevabı şemaya uymayabilir; önce JSON'a bakılsaydı ret "bozuk JSON" sanılıp boşuna düzelttirilirdi. Tanınmayan her bitiş nedeni hatadır, ikinci istek gitmez. Tek istisna `schema_enforcement_failed`: cevap atılır, aynı istek bir kez yeniden gönderilir. Düzeltilecek tam bir metin olmayabileceği için hata Claude'a gösterilmez. Bu, tek düzeltme hakkından sayılır.
+
 **İçerikte hata olursa:**
 - **Cevap tamamlandı ama kurala uymuyor** (bozuk JSON, uzun SMS, yanlış indirim gibi): Hata Claude'a gösterilip bir kez düzelttirilir. Yine geçmezse pazarlamacıya hatasıyla gösterilir, kaydedilmez.
-- **Cevap yarıda kaldı** (metin akmaya başladıktan sonra bağlantı koptu, zaman aşımı doldu veya cevap token sınırında kesildi): Düzelttirilmez, otomatik tekrar denenmez, kaydedilmez. Önceki metin korunur, "yeniden üret" sunulur.
+- **Cevap yarıda kaldı** (metin akmaya başladıktan sonra bağlantı koptu, zaman aşımı doldu veya cevap token sınırında kesildi): Düzelttirilmez, otomatik tekrar denenmez, kaydedilmez. Yarım metin ekrandan silinir, varsa kayıtlı önceki metin geri gelir ve yenisinin kaydedilmediği yazılır. Yoksa pazarlamacı yarım metni kaydedilmiş sanabilir. "Yeniden üret" sunulur.
+- **Claude reddetti** (`refusal`; baştan veya metin akarken): Yarıda kalan cevap gibi ele alınır, ama aynı istek genelde yine reddedildiği için brief'i değiştirmek veya metni elle yazmak önerilir.
 - **Metin akmaya başlamadan hata geldi** (429, 5xx, bağlantı hatası, zaman aşımı): Ekranda henüz metin olmadığı için beklenip en fazla 2 kez tekrar denenir. Claude'un düşünmesi metin sayılmaz. 400 ve 401 tekrar denenmez.
+
+**Elle yazma:** Metin üretilemezse pazarlamacı brief'i değiştirmek zorunda değildir, metni kendisi yazabilir. Bu yalnızca ret için değil, yanlış key veya ulaşılamayan Claude için de geçerlidir. Elle yazılan metin Karar 16'daki kontrollerden geçer. Kitle aşamasında elle yol yoktur (Karar 4).
 
 **Süreler ve tekrar** (iki aşamada da aynı):
 - Tek istek en fazla 45 saniye, üretimin tamamı en fazla 90 saniyedir. Toplama tekrarlar, aradaki beklemeler ve bir düzeltme dahildir. Toplam süre dolunca yeni istek atılmaz.
@@ -187,6 +200,7 @@ Yaş ve cinsiyet koşulları:
 - **Düşünmeyi kapatmak:** En hızlısı, ama birkaç adımlı işte kalite düşer ve hep düşünen modellerde istek hata verir.
 - **Yalnızca istek başına süre:** Tekrarlar üst üste binince toplam uzar ve kilit süresini geçebilir.
 - **Yalnızca sessizlik süresi** (bir süre veri gelmezse kesmek): Çalışan üretimi kesmez, ama toplamın sınırı olmadığı için kilit süresi seçilemez.
+- **Reddedilen isteği başka modele sormak:** Başka model genelde cevap verir, ama ikinci modelin fiyatı ve testi eklenir. Metin elle yazılabildiği için gerek görülmedi.
 - **Yalnızca hazır örnekleri tanıyan mock:** Key olmadan kendi brief'ini yazan kişi ilk adımda takılır.
 
 **Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez.
@@ -344,7 +358,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - Üretim sürerken gelen yeni üretim, düzenleme ve onay istekleri backend'de reddedilir. Butonların kapanması yalnızca kolaylıktır.
 - Üretim kilidi veritabanındadır ve süresi vardır; API üretim ortasında çökerse kampanya kilitli kalmaz. Geç kalan eski üretim yenisinin üzerine yazamaz.
 - Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir. Süreler ve tekrar kuralı Karar 5'tedir.
-- Yarıda kalan üretim kaydedilmez, önceki metin korunur. Otomatik yeniden üretim yapılmaz, "yeniden üret" sunulur.
+- Yarıda kalan veya reddedilen üretim kaydedilmez; yarım metin ekrandan silinir, önceki metin korunur. Otomatik yeniden üretim yapılmaz, "yeniden üret" sunulur.
 
 ### Dashboard
 
@@ -407,6 +421,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 **LLM çıktısı:**
 - Tamamlanmış ama kurala uymayan cevap: bozuk JSON, boş kural, 161 karakterlik SMS, bilinmeyen değişken, değişkene getirilen ek, brief'te olmayan link, brief'tekinden farklı indirim oranı. Bir kez düzelttirilir, yine geçmezse kaydedilmez.
 - Metin akmaya başladıktan sonra yarıda kalan içerik: bağlantı kopması, zaman aşımı, token sınırı. Claude'a ikinci istek gitmez, önceki metin korunur, üretim kilidi açılır.
+- Normal bitmeyen cevap: ret (baştan ve akarken) ve tanınmayan bitiş nedeni. İçindeki JSON geçerli görünse de kullanılmaz, ikinci istek gitmez.
 - Metin akmaya başlamadan gelen hata en fazla 2 kez tekrar denenir; 400 ve 401 denenmez.
 - Aynı kampanyada aynı anda gelen iki üretimden yalnızca biri çalışır.
 

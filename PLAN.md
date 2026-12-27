@@ -1,6 +1,6 @@
 # Plan
 
-**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM.
+**Şu an buradayız:** Kararlar tamam (`DECISIONS.md`). Adım 1 (iskelet), Adım 2 (tablolar ve sahte kullanıcılar), Adım 3 (kitle kuralı), Adım 4 (mock provider), Adım 5 (onay ve kuyruk) ve Adım 6 (worker) bitti. Worker'ın parçaları: `internal/queue` (alma, sıra, son kontrol, sonucu yazma), `internal/provider` (HTTP isteği ve cevabın yorumu), `internal/worker` (hepsini birleştiren döngü). Sıradaki iş: Adım 7, LLM. Kod henüz yazılmadı, kararlar konuşuluyor. Test ajanı bu adım için çalıştı, seçilen testler listede. Biten kararlar: düşünme seviyesi, süreler ve tekrar, Claude'un reddi ve bitiş nedenleri (Karar 5). Sırada, tek tek: (1) "gençler" gibi belirsiz brief ve brief'i yarım anlayan mock; (2) "şu kısmı değiştir" ve üretim isteğinin sürüm taşıması. Ayrıntıları "Konuşulacak fikirler"de.
 
 Kutu, ancak testin gerçek çıktısı görülünce işaretlenir.
 
@@ -93,12 +93,17 @@ Mock LLM, Haiku 5.5, içerik kontrolü, akış.
 - [ ] Brief'te olmayan link reddedilir
 - [ ] Brief %30 derken metinde başka bir indirim oranı reddedilir
 - [ ] İçerik üretiminde metin akmaya başladıktan sonra zaman aşımında, kopmada ve token sınırında ikinci istek gitmez; önceki metin korunur, kilit açılır
+- [ ] Claude baştan veya metin akarken reddederse tek istek gider, kayıtlı metin ve sürüm durur, kilit açılır ve hata olayı reddi belirtir. Kitle aşamasında ret gelirse kural kaydedilmez
+- [ ] Bitiş nedeni JSON'dan önce kontrol edilir: içinde geçerli JSON olsa da `refusal`, `max_tokens` veya tanınmayan nedenle biten cevap kaydedilmez, düzelttirilmez
+- [ ] `schema_enforcement_failed` gelince aynı istek bir kez yeniden gider; ikincisi de geçmezse üçüncü istek gitmez, hiçbir şey kaydedilmez
+- [ ] Hiç metin üretilememiş kampanyanın metni elle yazılıp onaylanabilir
 - [ ] Metin akmaya başlamadan gelen 429, 5xx, kopma ve zaman aşımı en fazla 2 kez tekrar denenir (toplam 3 istek); 400 ve 401'de tek istek gider. Kütüphane gizli tekrar yapmaz, `Retry-After`'dan önce istek gitmez
 - [ ] Toplam süre dolunca üretim biter ve kilit açılır; 30 saniyeden uzun süren sağlıklı üretim kesilmez (süreler testte kısaltılır). `api` kapanırken süren üretimin kilidi açılır
 - [ ] `.env`'deki key ile gerçek Claude, key yokken mock çalışır; ekranda hangisi olduğu yazar. Key yanlışsa (401) hata görünür, tek istek gider, mock metni gelmez
 - [ ] Aynı anda gelen iki üretimden biri çalışır; üretim sürerken gelen onay ve düzenleme reddedilir
 - [ ] Onaydan sonra yeniden üretme reddedilir
-- [ ] Kitle kuralı değişince eski metinler silinir, yenisi üretilmeden onay verilemez
+- [ ] Brief değişip kural başarıyla çıkınca, kural aynı kalsa bile (yalnızca indirim oranı değişse de) eski metinler silinir; yenisi üretilmeden veya elle yazılmadan onay verilemez
+- [ ] 30 günlük kampanyada brief 7 güne çevrilir, Claude reddeder: brief, kural, metinler ve sürüm değişmez. Zaman aşımı, geçersiz kural ve belirsiz istekte de aynıdır
 - [ ] Yalnızca seçilen kanalın metni üretilir
 - [ ] Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir, üretim kilidi hemen açılır, önceki metin durur
 - [ ] SMS'i yeniden üretmek email'i ve kitleyi değiştirmez
@@ -121,6 +126,8 @@ Brief ve kitle, içerik ve onay, dashboard.
 - [ ] Gönderim sürerken ölçülen hız kanal başına 100'ü aşmaz
 - [ ] İki worker çalışırken sayılar ikisinin toplamıdır
 - [ ] Karakter sayacı emojiyi bir sayar
+- [ ] Üretim yarıda kalınca veya reddedilince yarım metin ekrandan silinir, önceki metin geri gelir, kaydedilmediği yazar; metin kutuları elle yazmaya açıktır
+- [ ] Brief değişince metinlerin silineceği önceden uyarılır. Kural çıkmazsa yeni brief kutuda "kaydedilmedi" yazısıyla durur ve onay butonu kapalıdır
 - [ ] Key olmadan brief'ten `completed`'a kadar akış tarayıcıda elle denendi
 
 ### 9. Eval
@@ -140,9 +147,9 @@ Zamanlanmış gönderim, A/B, dile göre içerik, CI, onaydan sonra "Durdur" but
 Yeni fikirler ait olduğu adımla buraya yazılır, o adıma gelince konuşulur.
 
 - **Adım 7, resmi dokümandan bulgular** (27 Aralık 2026'da okundu; karar değil, konuşulacak):
-  - Claude isteği reddedebilir (`stop_reason: refusal`), akışın ortasında da olabilir. [Aynı isteği tekrar atmak genelde yine ret getirir](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5#safeguard-refusals). Karar 4 ve 5'te bu durum yok.
   - Şema [uzunluk ve sayı aralığını zorlamaz](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules), Haiku 5.5'te [seçenek değerlerinin büyük/küçük harfi](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models) farklı gelebilir. 160 karakter, yaş ve gün sınırları bizim kontrolümüzde kalır.
   - Brief'i prompt'a [JSON metni olarak koymak](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks), tırnak veya etiket kapatıp talimat gibi görünmesini zorlaştırır.
+- **Adım 7:** Brief ve kural birlikte kaydedildiği için ilk brief'te, kural çıkana kadar kampanya satırı yoktur. Üretim kilidi o satırda durduğundan çift tıklama iki taslak açabilir. Bu nasıl önlenecek?
 - **Adım 7, test ajanının açık soruları** (karar değil, konuşulacak):
   - Mock, brief'in yalnızca bir kısmını anlarsa ne yapacak? "Ankara dışındaki herkes" için Ankara'yı seçerse kitle tam tersi olur.
   - Üretim isteği de görülen sürümü taşısın mı? Yoksa eski bir sekme, diğerinde elle yapılan düzenlemeyi silebilir.
