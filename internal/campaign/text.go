@@ -157,6 +157,11 @@ func (l *lengthCheck) problem() []string {
 	if l.over == 0 {
 		return nil
 	}
-	return []string{fmt.Sprintf("%s %d kişide %d karakteri aşıyor, en uzunu %d karakter: %s",
-		l.field, l.over, l.limit, utf8.RuneCountInString(l.longest), l.longest)}
+	return []string{l.summary() + ": " + l.longest}
+}
+
+// summary kişinin adını içermez; Claude'a giden düzeltme isteğinde bu kullanılır.
+func (l *lengthCheck) summary() string {
+	return fmt.Sprintf("%s %d kişide %d karakteri aşıyor, en uzunu %d karakter",
+		l.field, l.over, l.limit, utf8.RuneCountInString(l.longest))
 }

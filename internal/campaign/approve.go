@@ -96,13 +96,7 @@ func compose(ctx context.Context, tx pgx.Tx, c Campaign, confirmAll bool, now ti
 		return nil, &Rejection{Code: NeedsConfirmAll, Message: fmt.Sprintf("Bu kural bütün kullanıcıları (%d kişi) seçiyor, ayrıca onaylanmalı", reach.Matched)}
 	}
 
-	where, args := rule.Filter(now)
-	rows, err := tx.Query(ctx, `SELECT u.id, u.first_name, u.city, u.phone, u.email, u.sms_consent, u.email_consent
-		FROM users u WHERE `+where+" ORDER BY u.id", args)
-	if err != nil {
-		return nil, err
-	}
-	people, err := pgx.CollectRows(rows, pgx.RowToStructByPos[recipient])
+	people, err := recipients(ctx, tx, rule, now)
 	if err != nil {
 		return nil, err
 	}
@@ -129,4 +123,15 @@ func compose(ctx context.Context, tx pgx.Tx, c Campaign, confirmAll bool, now ti
 		return nil, notReady("Seçilen kanallarda ulaşılabilen kimse yok")
 	}
 	return messages, nil
+}
+
+// recipients, kurala uyan kişileri izinleriyle döner; izni olmayanı çağıran eler.
+func recipients(ctx context.Context, db queryer, rule audience.Rule, now time.Time) ([]recipient, error) {
+	where, args := rule.Filter(now)
+	rows, err := db.Query(ctx, `SELECT u.id, u.first_name, u.city, u.phone, u.email, u.sms_consent, u.email_consent
+		FROM users u WHERE `+where+" ORDER BY u.id", args)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[recipient])
 }
