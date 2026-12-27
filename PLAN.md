@@ -91,7 +91,7 @@ Sahiplik, hız sınırı, retry, izin (Karar 3, 6, 7). Bekleme süreleri worker'
 ### 7. LLM
 Mock LLM, Haiku 5.5, içerik kontrolü, akış.
 - [ ] Bozuk JSON, 161 karakterlik SMS, bilinmeyen değişken ve `{{first_name}}'e` bir kez düzelttirilir, yine geçmezse kaydedilmez
-- [ ] "Not_in" ile "not_in", "At_most" ile "at_most" aynı kişileri seçer; "City" ile "city" iki ayrı koşul sayılmaz, "notin" reddedilir. Veritabanına düzeltilmiş kural yazılır
+- [x] "Not_in" ile "not_in", "At_most" ile "at_most" aynı kişileri seçer; "City" ile "city" iki ayrı koşul sayılmaz, "notin" reddedilir. Veritabanına düzeltilmiş kural yazılır
 - [ ] Şemadaki her nesnenin bütün alanları zorunludur; yaşın boş sınırı `null` gelir ve kabul edilir. `status` koşullardan önce yazdırılır
 - [ ] Mock LLM şehri kelimenin içinden yakalamaz: "avantajlı", "unutulmuş", "çağrı" Van, Muş ve Ağrı sayılmaz; "Van'daki" doğru bulunur
 - [ ] Mock'ta "gençler" 18-25 olur ve bu aralık `sozluk.md`'dekiyle aynıdır; brief yaş veriyorsa brief'teki yaş kullanılır

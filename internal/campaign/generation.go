@@ -2,9 +2,12 @@ package campaign
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"smart-campaign-composer/internal/audience"
 )
 
 const (
@@ -43,9 +46,14 @@ func (g Generation) SaveText(ctx context.Context, t Text) (Campaign, error) {
 }
 
 // SaveBrief yeni brief'i ve kuralını kaydeder, eski metinleri siler ve kilidi açar.
-func (g Generation) SaveBrief(ctx context.Context, brief string, rule []byte) (Campaign, error) {
+// Kural doğrulanmış tiptedir; Claude'un ham cevabı buraya verilemez.
+func (g Generation) SaveBrief(ctx context.Context, brief string, rule audience.Rule) (Campaign, error) {
+	raw, err := json.Marshal(rule)
+	if err != nil {
+		return Campaign{}, err
+	}
 	empty := ""
-	return g.save(ctx, &brief, rule, Text{&empty, &empty, &empty})
+	return g.save(ctx, &brief, raw, Text{&empty, &empty, &empty})
 }
 
 // save yalnızca kampanya üretimin başladığı haldeyse yazar. Kilidin süresi dolduysa araya

@@ -3,9 +3,11 @@ package api_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 
+	"smart-campaign-composer/internal/audience"
 	"smart-campaign-composer/internal/campaign"
 )
 
@@ -34,6 +36,20 @@ func expectCode(t *testing.T, err error, want campaign.Code) {
 	if !errors.As(err, &rejection) || rejection.Code != want {
 		t.Fatalf("hata %v, beklenen %s", err, want)
 	}
+}
+
+func parseRule(t *testing.T, raw string) audience.Rule {
+	t.Helper()
+	rule, err := audience.Parse([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rule
+}
+
+// shouted, sabit değerleri Haiku'nun yazabileceği gibi büyük harfle yazar.
+func shouted(rule string) string {
+	return strings.NewReplacer(`"filtered"`, `"Filtered"`, `"city"`, `"City"`, `"in"`, `"IN"`).Replace(rule)
 }
 
 func smsText(s string) campaign.Text { return campaign.Text{SMSBody: &s} }
@@ -112,9 +128,13 @@ func TestGenerationNeedsTheSeenDraft(t *testing.T) {
 func TestVersionsChainWithoutRefresh(t *testing.T) {
 	f, _ := setup(t)
 	id := f.draft(cart30)
-	c, err := f.start(id, 1).SaveBrief(t.Context(), "%40 indirim", []byte(inIzmir))
+	c, err := f.start(id, 1).SaveBrief(t.Context(), "%40 indirim", parseRule(t, shouted(inIzmir)))
 	if err != nil || c.Version != 2 || c.Brief != "%40 indirim" || c.SMSBody+c.EmailSubject+c.EmailBody != "" {
 		t.Fatalf("yeni brief: %+v (%v)", c, err)
+	}
+	var clean bool // Claude'un yazdığı değil, düzeltilmiş kural kaydedilir
+	if err := f.db.QueryRow(t.Context(), "SELECT rule = $2::jsonb FROM campaigns WHERE id = $1", id, inIzmir).Scan(&clean); err != nil || !clean {
+		t.Fatalf("kayıtlı kural düzeltilmemiş: %s (%v)", c.Rule, err)
 	}
 	if got := f.approve(id, `{"version":2}`); got.status != 422 {
 		t.Fatalf("metinsiz onay: %+v", got)
@@ -149,7 +169,7 @@ func TestLateGeneration(t *testing.T) {
 			return g.SaveText(ctx, smsText("Geç gelen metin"))
 		},
 		"brief": func(ctx context.Context, g campaign.Generation) (campaign.Campaign, error) {
-			return g.SaveBrief(ctx, "Geç gelen brief", []byte(cart30))
+			return g.SaveBrief(ctx, "Geç gelen brief", parseRule(t, cart30))
 		},
 	}
 	for name, c := range map[string]struct {

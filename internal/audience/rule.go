@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strings"
 
 	"smart-campaign-composer/internal/city"
 )
@@ -62,6 +63,30 @@ type (
 	}
 )
 
+// MarshalJSON düzeltilmiş kuralı yazar. Veritabanına Claude'un ham cevabı değil bu girer.
+func (r Rule) MarshalJSON() ([]byte, error) {
+	if r.audience == "" {
+		return nil, errors.New("doğrulanmamış kural kaydedilemez")
+	}
+	conditions := r.conditions
+	if conditions == nil {
+		conditions = []condition{} // null değil, boş liste
+	}
+	return json.Marshal(struct {
+		Audience   string      `json:"audience"`
+		Conditions []condition `json:"conditions"`
+	}{r.audience, conditions})
+}
+
+// lower sabit değerleri yerinde küçük harfe çevirir: Haiku 5.5 "not_in" yerine "Not_in"
+// yazabilir. Yalnızca karşılaştırırken çevrilseydi, SQL'i kuran kod "Not_in"i tanımaz ve
+// kitle tersine dönerdi. Serbest değerlere (şehir) uygulanmaz.
+func lower(values ...*string) {
+	for _, v := range values {
+		*v = strings.ToLower(*v)
+	}
+}
+
 // Parse kuralı okur ve doğrular. Koşullardaki bütün hataları birlikte döner; Claude'a
 // tek seferde düzelttirebilmek için.
 func Parse(raw []byte) (Rule, error) {
@@ -73,6 +98,7 @@ func Parse(raw []byte) (Rule, error) {
 		return Rule{}, err
 	}
 
+	lower(&input.Audience)
 	switch input.Audience {
 	case everyone:
 		if len(input.Conditions) > 0 {
@@ -115,6 +141,7 @@ func parseCondition(raw json.RawMessage) (kind string, c condition, err error) {
 	if err := json.Unmarshal(raw, &head); err != nil {
 		return "", nil, err
 	}
+	lower(&head.Type)
 	switch head.Type {
 	case "city":
 		c = &cityCondition{}
@@ -147,6 +174,7 @@ func decodeStrict(raw []byte, target any) error {
 }
 
 func (c *cityCondition) validate() error {
+	lower(&c.Type, &c.Op)
 	if c.Op != "in" && c.Op != "not_in" {
 		return fmt.Errorf("city için op %q, in veya not_in olmalı", c.Op)
 	}
@@ -168,6 +196,7 @@ func (c *cityCondition) validate() error {
 }
 
 func (c *eventCondition) validate() error {
+	lower(&c.Type, &c.Event, &c.Op)
 	if c.Event != "cart_add" && c.Event != "purchase" {
 		return fmt.Errorf("bilinmeyen olay %q, cart_add veya purchase olmalı", c.Event)
 	}
@@ -186,6 +215,7 @@ func (c *eventCondition) validate() error {
 }
 
 func (c *ageCondition) validate() error {
+	lower(&c.Type)
 	if c.Min == nil && c.Max == nil {
 		return errors.New("age için min veya max gerekli")
 	}
@@ -203,6 +233,7 @@ func (c *ageCondition) validate() error {
 }
 
 func (c *genderCondition) validate() error {
+	lower(&c.Type, &c.Value)
 	if c.Value != "female" && c.Value != "male" {
 		return fmt.Errorf("bilinmeyen cinsiyet %q, female veya male olmalı", c.Value)
 	}

@@ -1,6 +1,7 @@
 package audience_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -116,6 +117,8 @@ func TestRulesSelectTheRightPeople(t *testing.T) {
 		"erkek":                    {`{"type":"gender","value":"male"}`, "aldi eski gelecek onceden sinirda"},
 		"yalnız min":               {`{"type":"age","min":50}`, "aldi"},
 		"yalnız max":               {`{"type":"age","max":25}`, "hic"},
+		"min null":                 {`{"type":"age","min":null,"max":25}`, "hic"},
+		"max null":                 {`{"type":"age","min":50,"max":null}`, "aldi"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := selected(t, pool, parse(t, c.rule), now); got != c.want {
@@ -194,6 +197,8 @@ func TestBadRulesAreRejected(t *testing.T) {
 		"bilinmeyen cinsiyet":      {filtered(`{"type":"gender","value":"kadın"}`), "bilinmeyen cinsiyet"},
 		"cinsiyete yazılmış yaş":   {filtered(`{"type":"gender","value":"female","min":18}`), "min"},
 		"iki şehir koşulu":         {filtered(city + "," + city), "bir kez"},
+		"iki şehir, harf farkıyla": {filtered(city + `,{"type":"City","op":"In","values":["İzmir"]}`), "bir kez"},
+		"notin yazılmış":           {filtered(`{"type":"city","op":"notin","values":["Ankara"]}`), "in veya not_in"},
 		"iki yaş koşulu":           {filtered(`{"type":"age","min":18},{"type":"age","max":30}`), "bir kez"},
 		"iki cinsiyet koşulu":      {filtered(gender + "," + gender), "bir kez"},
 	} {
@@ -254,6 +259,39 @@ func TestCountOnSeedData(t *testing.T) {
 	if in.Matched == 0 || in.Matched+out.Matched != everyone.Matched || in.SMS+out.SMS != everyone.SMS ||
 		in.Email+out.Email != everyone.Email || out.Everyone {
 		t.Fatalf("yalnızca Ankara %+v, Ankara hariç %+v, toplamları %+v olmalı", in, out, everyone)
+	}
+	// Haiku sabit değerin harfini değiştirebilir. Kabul edilmesi yetmez, aynı kişiler
+	// seçilmelidir: "Not_in" dahil etmeye, "At_most" en az saymaya dönerse kitle tersine döner.
+	for lowercase, changed := range map[string]string{
+		`{"type":"city","op":"not_in","values":["Ankara"]}`:                              `{"type":"City","op":"Not_in","values":["Ankara"]}`,
+		`{"type":"city","op":"in","values":["Ankara"]}`:                                  `{"type":"CITY","op":"In","values":["Ankara"]}`,
+		`{"type":"event","event":"purchase","op":"at_most","count":1,"within_days":90}`:  `{"type":"Event","event":"Purchase","op":"At_most","count":1,"within_days":90}`,
+		`{"type":"event","event":"cart_add","op":"at_least","count":1,"within_days":30}`: `{"type":"event","event":"Cart_Add","op":"AT_LEAST","count":1,"within_days":30}`,
+		`{"type":"age","min":18,"max":25}`:                                               `{"type":"Age","min":18,"max":25}`,
+		`{"type":"gender","value":"female"}`:                                             `{"type":"Gender","value":"Female"}`,
+	} {
+		want, err := audience.Count(t.Context(), pool, parse(t, lowercase), now)
+		if err != nil || want.Matched == 0 || want.Everyone {
+			t.Fatalf("%s: %+v (%v)", lowercase, want, err)
+		}
+		got, err := audience.Count(t.Context(), pool, parse(t, changed), now)
+		if err != nil || got != want {
+			t.Errorf("%s: %+v (%v), beklenen %+v", changed, got, err, want)
+		}
+		clean, err := json.Marshal(parse(t, changed))
+		if err != nil || string(clean) != `{"audience":"filtered","conditions":[`+lowercase+`]}` {
+			t.Errorf("%s kaydedilen hali: %s (%v)", changed, clean, err)
+		}
+	}
+	if raw, err := json.Marshal(audience.Rule{}); err == nil {
+		t.Errorf("doğrulanmamış kural kaydedilebiliyor: %s", raw)
+	}
+	loud, err := audience.Parse([]byte(`{"audience":"All","conditions":[]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := audience.Count(t.Context(), pool, loud, now); err != nil || got != everyone {
+		t.Errorf("All: %+v (%v)", got, err)
 	}
 	old := parse(t, `{"type":"age","min":50},{"type":"event","event":"purchase","op":"at_least","count":3,"within_days":90}`)
 	if got, err := audience.Count(t.Context(), pool, old, now); err != nil || got.Matched == 0 || got.Everyone {
