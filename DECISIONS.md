@@ -503,6 +503,8 @@ Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 g�
 - **Alt çubuk:** "Kaydet" ve "Onayla ve gönder". İkincisine basınca istek gitmez; çubukta "135 SMS ve 153 email gidecek, geri alınamaz" yazar, "Vazgeç" ve "Gönder" çıkar. İstek yalnızca "Gönder" ile gider.
 - Claude'un sorusu brief kutusunun altında çıkar, yazılan brief kutuda kalır.
 - "Sonucu bilinmiyor ne demek?" kartı yalnızca böyle bir mesaj varsa çıkar.
+- **Son kampanyalar:** Adreste kampanya yokken boş brief kutusunun altında son 20 kampanya durur, en yenisi üstte; taslaklar da görünür. Satırda brief'in başı, durum, tarih (taslakta açılış, sonrasında onay) ve kanal başına gönderilen ve toplam mesaj sayısı yazar: "SMS 132 / 135". Taslakta sayı yazmaz. Satır `/?campaign=12` adresine götürür; ne gönderildiği ve diğer sonuçlar oradaki gönderim görünümündedir.
+- Listeyi `GET /api/campaigns` döner. Sayılar ayrıca saklanmaz, `messages`'tan sayılır. Liste sayfa açılınca bir kez okunur, okunamazsa brief kutusu yine çalışır.
 
 **Görünüş:** Renk ve yerleşimde Insider One'ın panelinden esinlenildi; adı, logosu ve görselleri kullanılmadı. Turuncu yalnızca ana butonda, aktif adımda, seçim tikinde ve brief'ten kitleye inen çizgidedir. Başarı, hata ve "sonucu bilinmiyor" renkle birlikte yazıyla da anlatılır. Yazı tipi Figtree'dir ve uygulamanın içinden yüklenir, başka siteye istek gitmez.
 
@@ -512,6 +514,8 @@ Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 g�
 - **Üç ayrı ekran:** Her biri sade olurdu, ama onaylarken brief ve kitle göz önünde olmaz, kaydedilmemiş metin ekranlar arasında taşınırdı.
 - **Gönderim sayılarının taslağın altında durması:** En az kod, ama onaydan sonra asıl bakılacak yer sayfanın dibinde kalırdı.
 - **Tek tıkla gönderim:** Gönderilen mesaj geri alınamaz, yanlış tıklama pahalıdır.
+- **Kampanya listesinin olmaması:** Case istemiyor ve en az kod buydu, ama geçmişte ne gönderildiğine ve kaç mesaj gittiğine ancak adresteki numarayı bilen bakabilirdi.
+- **Yalnızca "son kampanyaya dön" linki:** Numarayı tarayıcı saklardı; daha eski kampanyalar ve başka tarayıcı için işe yaramazdı.
 
 ## 11. Test ve eval
 
