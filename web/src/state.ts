@@ -12,13 +12,22 @@ import {
 } from './api'
 
 /** Bir işin ve hatasının ekrandaki yeri. */
-export type Place = 'page' | 'brief' | 'channels' | Channel
+export type Place = 'page' | 'brief' | 'channels' | 'save' | Channel
+
+const allChannels: Channel[] = ['sms', 'email']
+export const channelFields: Record<Channel, Field[]> = { sms: ['sms_body'], email: ['email_subject', 'email_body'] }
+
+/** Kutudan en son çıkan metin. mine: kaydedilmemişti, "Yenile" yerine başkasını getirdi. */
+export interface Previous {
+  texts: Partial<Record<Field, string>>
+  mine: boolean
+}
 
 const emptyTexts = (): Record<Field, string> => ({ sms_body: '', email_subject: '', email_body: '' })
 
 /**
  * Ekranın bütün durumu. saved veritabanındaki son haldir ve yalnızca API'nin cevabıyla
- * değişir; brief ve channels ise ekrandaki kutulardır, kaydedilene kadar ondan farklı olabilir.
+ * değişir; brief, channels ve texts ise ekrandaki kutulardır, kaydedilene kadar ondan farklı olabilir.
  */
 export class CampaignState {
   saved: Campaign | null = null
@@ -26,6 +35,10 @@ export class CampaignState {
   previews: Record<Channel, Preview> | null = null
   brief = ''
   channels: Record<Channel, boolean> = { sms: true, email: true }
+  texts = emptyTexts()
+  previous: Partial<Record<Channel, Previous>> = {}
+  /** "Ne değişsin?" kutuları. */
+  requests: Record<Channel, string> = { sms: '', email: '' }
   /** Akan metin. saved'dan ayrıdır; üretim başarısız olunca atılır ve kayıtlı metin geri görünür. */
   writing: { channel: Channel; texts: Record<Field, string> } | null = null
   busy: Place | null = null
@@ -37,28 +50,36 @@ export class CampaignState {
 
   /** Metni üretilecek kanallar. */
   get selected(): Channel[] {
-    const channels: Channel[] = ['sms', 'email']
-    return channels.filter((channel) => this.channels[channel])
+    return allChannels.filter((channel) => this.channels[channel])
   }
 
   hasText(channel: Channel): boolean {
-    const { saved } = this
-    if (!saved) return false
-    return (channel === 'sms' ? saved.sms_body : saved.email_subject + saved.email_body) !== ''
+    return channelFields[channel].some((field) => this.texts[field] !== '')
   }
 
   /** Kutuda görünen metin. */
   text(channel: Channel, field: Field): string {
-    if (this.writing?.channel === channel) return this.writing.texts[field]
-    return this.saved?.[field] ?? ''
+    return this.writing?.channel === channel ? this.writing.texts[field] : this.texts[field]
   }
 
-  /** Sayfa açılırken ve "Yenile"de çağrılır; hata, basılan düğmenin yerinde görünür. Yazılan brief silinmez. */
+  /** Kanalın kaydedilmemiş alanları. */
+  unsaved(channel: Channel): Field[] {
+    const { saved } = this
+    return saved ? channelFields[channel].filter((field) => this.texts[field] !== saved[field]) : []
+  }
+
+  get textsChanged(): boolean {
+    return allChannels.some((channel) => this.unsaved(channel).length > 0)
+  }
+
+  /** Sayfa açılırken ve "Yenile"de çağrılır; hata, basılan düğmenin yerinde görünür. Yazılan hiçbir şey silinmez. */
   load(id: number, place: Place = 'page'): Promise<void> {
     return this.run(place, async () => {
       const view = await request<CampaignView>('GET', `/api/campaigns/${id}`)
       const keep = this.briefChanged
+      const mine = allChannels.filter((channel) => this.unsaved(channel).length > 0)
       this.show(view)
+      for (const channel of allChannels) this.fill(channel, view, mine.includes(channel))
       this.reach = view.reach
       this.previews = view.previews
       if (!keep) this.brief = view.brief
@@ -76,7 +97,10 @@ export class CampaignState {
       this.show(reply)
       this.reach = reply.reach
       this.previews = reply.previews
-      this.problems = {} // eski metinlerin hataları da metinlerle birlikte gider
+      // Eski metinler, alttakiler ve hataları birlikte gider; ekran bunu önceden yazar.
+      this.texts = { sms_body: reply.sms_body, email_subject: reply.email_subject, email_body: reply.email_body }
+      this.previous = {}
+      this.problems = {}
       history.replaceState(null, '', `/?campaign=${reply.id}`) // sayfa yenilenince aynı kampanya açılır
     })
   }
@@ -94,6 +118,30 @@ export class CampaignState {
     })
   }
 
+  /** "Kaydet": iki kanalın kaydedilmemiş metni tek istekle gider. */
+  save(): Promise<void> {
+    return this.run('save', () => this.saveTexts(allChannels))
+  }
+
+  /** Alttaki metni kutuya alıp kaydeder, kutudaki alta iner. */
+  restore(channel: Channel): Promise<void> {
+    return this.run(channel, async () => {
+      const previous = this.previous[channel]
+      if (!previous) return
+      delete this.previous[channel]
+      this.fill(channel, previous.texts, false)
+      await this.saveTexts([channel])
+    })
+  }
+
+  /** "Ne değişsin?": metnin tamamı yeniden yazılır, istek başarısız olursa kutusunda kalır. */
+  change(channel: Channel): Promise<void> {
+    return this.run(channel, async () => {
+      await this.write(channel, this.requests[channel])
+      this.requests[channel] = ''
+    })
+  }
+
   /** Metinleri sırayla yazdırır; her istek bir öncekinden dönen sürümle gider. */
   async generate(channels: Channel[]): Promise<void> {
     for (const channel of channels) {
@@ -103,7 +151,9 @@ export class CampaignState {
     }
   }
 
-  private async write(channel: Channel): Promise<void> {
+  /** Kaydedilmemiş metni önce kaydeder; yoksa Claude eskisini görür, yazılan da ezilirdi. */
+  private async write(channel: Channel, request?: string): Promise<void> {
+    await this.saveTexts(allChannels)
     const { saved } = this
     if (!saved) return
     const restart = () => {
@@ -111,16 +161,35 @@ export class CampaignState {
     }
     restart()
     try {
-      const done = await generate(saved.id, { version: saved.version, channel }, {
+      const done = await generate(saved.id, { version: saved.version, channel, ...(request !== undefined && { request }) }, {
         text: (field, text) => {
           if (this.writing) this.writing.texts[field] += text
         },
         restart,
       })
       this.show(done)
+      this.fill(channel, done, false)
     } finally {
       this.writing = null
     }
+  }
+
+  private async saveTexts(channels: Channel[]): Promise<void> {
+    const { saved } = this
+    const edit = Object.fromEntries(channels.flatMap((channel) => this.unsaved(channel)).map((field) => [field, this.texts[field]]))
+    if (!saved || Object.keys(edit).length === 0) return
+    // Kutulara dokunulmaz: istek giderken yazılanlar kaydedilmemiş olarak kalır.
+    this.show(await request<Campaign>('PATCH', `/api/campaigns/${saved.id}`, { version: saved.version, ...edit }))
+  }
+
+  /** Kutuya yeni metin koyar; içindeki kaybolmaz, alta iner. */
+  private fill(channel: Channel, next: Previous['texts'], mine: boolean): void {
+    const fields = channelFields[channel]
+    if (fields.every((field) => this.texts[field] === next[field])) return
+    if (this.hasText(channel)) {
+      this.previous[channel] = { texts: Object.fromEntries(fields.map((field) => [field, this.texts[field]])), mine }
+    }
+    for (const field of fields) this.texts[field] = next[field] ?? ''
   }
 
   private show(campaign: Campaign): void {

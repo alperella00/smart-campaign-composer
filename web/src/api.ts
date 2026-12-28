@@ -169,8 +169,8 @@ export interface Progress {
   restart(): void
 }
 
-/** Tek kanalın metnini yazdırır ve kaydedilen kampanyayı döner. */
-export async function generate(id: number, body: { version: number; channel: Channel }, progress: Progress): Promise<Campaign> {
+/** Tek kanalın metnini yazdırır ve kaydedilen kampanyayı döner. request "Ne değişsin?" isteğidir. */
+export async function generate(id: number, body: { version: number; channel: Channel; request?: string }, progress: Progress): Promise<Campaign> {
   const response = await send('POST', `/api/campaigns/${id}/generate`, body)
   try {
     if (response.body) {

@@ -2,7 +2,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { vi } from 'vitest'
 import { replies, type Reply } from '../testdata'
-import type { CampaignView } from './api'
+import type { CampaignView, Field } from './api'
 import App from './App.vue'
 
 /** Metni olmayan taslağın GET ile okunan hali. Numarası, akan metin örneklerinin kampanyasıdır. */
@@ -69,6 +69,11 @@ export function channel(page: VueWrapper, name: string) {
   if (!label) throw new Error(`${name} kutusu yok`)
   return label.get<HTMLInputElement>('input')
 }
+
+/** Kanalın kartı. */
+export const card = (page: VueWrapper, name: 'SMS' | 'Email') => page.get(`[aria-label="${name} metni"]`)
+/** Metin kutusu. */
+export const box = (page: VueWrapper, field: Field) => page.get<HTMLTextAreaElement>(`#${field}`)
 
 /** Kayıtlı taslağı adresindeki numarayla açar. */
 export async function open(reply: Reply<CampaignView> = opened) {

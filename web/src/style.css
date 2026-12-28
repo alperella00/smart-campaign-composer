@@ -98,6 +98,12 @@ input[type='text'] {
   resize: vertical;
 }
 
+input:disabled {
+  color: #6d6963;
+  background: #e3dfd8;
+  cursor: not-allowed;
+}
+
 :focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;

@@ -2,6 +2,7 @@
 import { computed, reactive } from 'vue'
 import AudienceCard from './AudienceCard.vue'
 import BriefCard from './BriefCard.vue'
+import SaveBar from './SaveBar.vue'
 import { CampaignState } from './state'
 import StepBar from './StepBar.vue'
 import TextsSection from './TextsSection.vue'
@@ -15,7 +16,7 @@ const drafting = computed(() => campaign.saved?.status === 'draft')
 
 <template>
   <StepBar :active="drafting ? 'Metinler' : 'Kitle'" :links="drafting ? { Kitle: '#kitle', Metinler: '#metinler' } : {}" />
-  <main>
+  <main :class="{ drafting }">
     <div v-if="id && !campaign.saved" class="card" role="status">
       <p v-if="campaign.problems.page">{{ campaign.problems.page.message }}</p>
       <p v-else>Kampanya açılıyor…</p>
@@ -31,6 +32,7 @@ const drafting = computed(() => campaign.saved?.status === 'draft')
       </template>
     </template>
   </main>
+  <SaveBar v-if="drafting" :campaign="campaign" />
 </template>
 
 <style scoped>
@@ -38,6 +40,10 @@ main {
   max-width: 1200px;
   margin: 24px auto;
   padding: 0 24px;
+}
+
+.drafting {
+  padding-bottom: 168px; /* alttaki sabit çubuk, uyarı çıkınca da son kartı örtmesin */
 }
 
 .line {

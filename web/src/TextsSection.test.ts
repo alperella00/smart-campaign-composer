@@ -1,8 +1,8 @@
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { replies } from '../testdata'
-import type { CampaignView } from './api'
-import { brief, button, channel, open, opened } from './test-helpers'
+import type { CampaignView, Field } from './api'
+import { box, brief, button, card, channel, open, opened } from './test-helpers'
 
 enableAutoUnmount(afterEach)
 beforeEach(() => history.replaceState(null, '', '/'))
@@ -15,8 +15,7 @@ const half = streams.sms.slice(0, streams.sms.indexOf('event: done'))
 const failed = (body: object) => `event: error\ndata: ${JSON.stringify(body)}\n\n`
 const done = (body: Partial<CampaignView>) => `event: done\ndata: ${JSON.stringify({ ...opened.body, ...body })}\n\n`
 
-const card = (page: VueWrapper, name: 'SMS' | 'Email') => page.get(`[aria-label="${name} metni"]`)
-const box = (page: VueWrapper, id: string) => page.get<HTMLTextAreaElement>(`#${id}`).element.value
+const text = (page: VueWrapper, field: Field) => box(page, field).element.value
 const withBody = (body: Partial<CampaignView>) => ({ status: 200, body: { ...opened.body, ...body } })
 
 test('metinler sırayla yazılır, email SMS\'ten dönen sürümle başlar', async () => {
@@ -28,7 +27,7 @@ test('metinler sırayla yazılır, email SMS\'ten dönen sürümle başlar', asy
 
   const sms = api.stream()
   await sms.push(half)
-  expect(box(page, 'sms_body')).toContain('Merhaba {{first_name}}')
+  expect(text(page, 'sms_body')).toContain('Merhaba {{first_name}}')
   expect(page.text()).toContain('SMS yazılıyor…')
   expect(channel(page, 'SMS').element.closest('fieldset')?.disabled).toBe(true)
   await sms.push(streams.sms.slice(half.length))
@@ -37,9 +36,9 @@ test('metinler sırayla yazılır, email SMS\'ten dönen sürümle başlar', asy
   expect(page.text()).toContain('Email yazılıyor…')
 
   await api.stream().push(streams.email)
-  expect(box(page, 'email_subject')).toBe(replies.ready.body.email_subject)
-  expect(box(page, 'email_body')).toBe(replies.ready.body.email_body)
-  expect(box(page, 'sms_body')).toBe(replies.ready.body.sms_body)
+  expect(text(page, 'email_subject')).toBe(replies.ready.body.email_subject)
+  expect(text(page, 'email_body')).toBe(replies.ready.body.email_body)
+  expect(text(page, 'sms_body')).toBe(replies.ready.body.sms_body)
   expect(card(page, 'Email').text()).toContain('Mock LLM yazdı')
   expect(api.calls).toHaveLength(3)
 })
@@ -50,9 +49,9 @@ test('metin baştan yazılınca önceki parçalar silinir', async () => {
   const sms = api.stream()
   const restart = streams.corrected.indexOf('event: restart')
   await sms.push(streams.corrected.slice(0, restart))
-  expect(box(page, 'sms_body')).toContain('{{kupon}}')
+  expect(text(page, 'sms_body')).toContain('{{kupon}}')
   await sms.push(streams.corrected.slice(restart, streams.corrected.indexOf('event: done')))
-  expect(box(page, 'sms_body')).toBe('Selam {{first_name}}, %30 indirim')
+  expect(text(page, 'sms_body')).toBe('Selam {{first_name}}, %30 indirim')
 })
 
 test('yarıda kalan metin silinir, önceki geri gelir ve kaydedilmediği yazar', async () => {
@@ -60,9 +59,9 @@ test('yarıda kalan metin silinir, önceki geri gelir ve kaydedilmediği yazar',
   await button(page, 'Yeniden üret').trigger('click')
   const sms = api.stream()
   await sms.push(streams.cut.slice(0, streams.cut.indexOf('event: error')))
-  expect(box(page, 'sms_body')).toBe('Selam {{first_name}}, %30 indirim')
+  expect(text(page, 'sms_body')).toBe('Selam {{first_name}}, %30 indirim')
   await sms.push(streams.cut.slice(streams.cut.indexOf('event: error')))
-  expect(box(page, 'sms_body')).toBe(replies.ready.body.sms_body)
+  expect(text(page, 'sms_body')).toBe(replies.ready.body.sms_body)
   expect(card(page, 'SMS').get('[role=alert]').text()).toContain('kaydedilmedi')
   expect(button(card(page, 'SMS'), 'Yeniden üret').element.disabled).toBe(false)
   expect(card(page, 'Email').find('[role=alert]').exists()).toBe(false)
@@ -74,7 +73,7 @@ test('SMS kontrolden geçmezse nedeni yanında yazar, email yine denenir', async
   await button(page, 'Metinleri üret').trigger('click')
   await api.stream().push(streams.invalid)
   expect(card(page, 'SMS').get('[role=alert]').text()).toContain('bilinmeyen değişken {{kupon}}')
-  expect(box(page, 'sms_body')).toBe('')
+  expect(text(page, 'sms_body')).toBe('')
   expect(api.calls.at(-1)?.body).toEqual({ version: 1, channel: 'email' }) // SMS kaydedilmedi, sürüm aynı
   await api.stream().push(done({ email_subject: 'Konu', email_body: 'Metin', version: 2 }))
   expect(card(page, 'Email').find('[role=alert]').exists()).toBe(false)
@@ -132,12 +131,12 @@ test.each(['drop', 'close'] as const)('bağlantı üretim ortasında koparsa (%s
   const sms = api.stream()
   await sms.push(half)
   await sms[end]()
-  expect(box(page, 'sms_body')).toBe('')
+  expect(text(page, 'sms_body')).toBe('')
   expect(card(page, 'SMS').get('[role=alert]').text()).toContain('Bağlantı koptu')
   expect(api.calls).toHaveLength(2)
   await button(page, 'Yenile').trigger('click')
   await api.answer(replies.ready) // metin aslında kaydedilmiş
-  expect(box(page, 'sms_body')).toBe(replies.ready.body.sms_body)
+  expect(text(page, 'sms_body')).toBe(replies.ready.body.sms_body)
   expect(page.find('[role=alert]').exists()).toBe(false)
 })
 
@@ -145,7 +144,7 @@ test('sayfa yeniden açılınca SMS durur, üretim kendiliğinden başlamaz, bo�
   const { sms_body, sms_source } = replies.ready.body
   const { api, page } = await open(withBody({ sms_body, sms_source, version: 2 }))
   expect(api.calls).toHaveLength(1)
-  expect(box(page, 'sms_body')).toBe(sms_body)
+  expect(text(page, 'sms_body')).toBe(sms_body)
   expect(card(page, 'SMS').text()).toContain('Mock LLM yazdı')
   expect(card(page, 'Email').text()).not.toMatch(/yazdı|Kaynağı/)
   await button(card(page, 'Email'), "Email'i üret").trigger('click')
@@ -179,7 +178,7 @@ test('yeni brief kaydedilince eski metinler ve hataları gider', async () => {
   await brief(page).setValue('Ankara dışındakilere %20 indirim')
   await page.get('form').trigger('submit')
   await api.answer({ status: 200, body: { ...replies.created.body, id: replies.ready.body.id, version: 4, brief: 'Ankara dışındakilere %20 indirim' } })
-  expect(box(page, 'sms_body') + box(page, 'email_body')).toBe('')
+  expect(text(page, 'sms_body') + text(page, 'email_body')).toBe('')
   expect(page.find('[role=alert]').exists()).toBe(false)
 })
 
