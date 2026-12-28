@@ -1,0 +1,73 @@
+package campaign
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"smart-campaign-composer/internal/audience"
+)
+
+// MessageStatuses, tablodaki bütün mesaj durumlarıdır (Postgres dizisi olarak). Hiç mesajı
+// olmayan durum da 0 olarak görünsün diye yazılıdır.
+const MessageStatuses = `{queued,retry_wait,sending,sent,failed,unknown,skipped}`
+
+// View, ekranın ihtiyacı olan her şeydir: sayfa yalnızca bununla baştan kurulabilir.
+type View struct {
+	Edited
+	// Reach yalnızca taslakta vardır. Onaydan sonra kişiler bellidir, Messages'tan okunur.
+	Reach *audience.Reach `json:"reach"`
+	// Messages: kanal → durum → mesaj sayısı.
+	Messages map[string]map[string]int `json:"messages"`
+}
+
+// Load kampanyanın güncel halini okur. Bütün sorgular veritabanının aynı anını görür; yoksa
+// arada biten kampanya "gönderiliyor" yazarken bekleyen mesajı kalmamış görünebilirdi.
+func Load(ctx context.Context, db *pgxpool.Pool, id int64, now time.Time) (View, error) {
+	var view View
+	err := pgx.BeginTxFunc(ctx, db, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		c, err := one(ctx, tx, "SELECT "+columns+" FROM campaigns WHERE id = $1", id)
+		if err != nil {
+			return err
+		}
+		view.Edited = c.Checked()
+		if view.Messages, err = countMessages(ctx, tx, id); err != nil {
+			return err
+		}
+		if c.Status != "draft" || c.Rule == nil {
+			return nil
+		}
+		rule, err := audience.Parse(c.Rule)
+		if err != nil {
+			return err
+		}
+		reach, err := audience.Count(ctx, tx, rule, now)
+		view.Reach = &reach
+		return err
+	})
+	return view, err
+}
+
+func countMessages(ctx context.Context, tx pgx.Tx, id int64) (map[string]map[string]int, error) {
+	rows, err := tx.Query(ctx, `SELECT c.name, s.status, count(m.id)
+		FROM channels c
+		CROSS JOIN unnest($2::text[]) AS s (status)
+		LEFT JOIN messages m ON m.campaign_id = $1 AND m.channel = c.name AND m.status = s.status
+		GROUP BY 1, 2`, id, MessageStatuses)
+	if err != nil {
+		return nil, err
+	}
+	counts := map[string]map[string]int{}
+	var channel, status string
+	var n int
+	_, err = pgx.ForEachRow(rows, []any{&channel, &status, &n}, func() error {
+		if counts[channel] == nil {
+			counts[channel] = map[string]int{}
+		}
+		counts[channel][status] = n
+		return nil
+	})
+	return counts, err
+}

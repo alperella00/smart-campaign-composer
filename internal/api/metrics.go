@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"smart-campaign-composer/internal/campaign"
 	"smart-campaign-composer/internal/llm"
 )
 
@@ -32,7 +33,7 @@ var metrics = []metric{
 	{"composer_messages", "gauge", "Kanal ve duruma göre mesaj sayısı.", []string{"channel", "status"}, `
 		SELECT c.name, s.status, count(m.id)::float8
 		FROM channels c
-		CROSS JOIN unnest('{queued,retry_wait,sending,sent,failed,unknown,skipped}'::text[]) AS s (status)
+		CROSS JOIN unnest('` + campaign.MessageStatuses + `'::text[]) AS s (status)
 		LEFT JOIN messages m ON m.channel = c.name AND m.status = s.status
 		GROUP BY 1, 2 ORDER BY 1, 2`},
 	{"composer_send_attempts_total", "counter", "Biten gönderim denemeleri, provider'ın cevap koduna göre. Cevap gelmediyse none.", []string{"channel", "code"}, `

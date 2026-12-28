@@ -46,6 +46,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/campaigns", handle(s.generation, s.create))
 	mux.HandleFunc("PUT /api/campaigns/{id}/brief", handle(s.generation, s.changeBrief))
 	mux.HandleFunc("POST /api/campaigns/{id}/generate", s.generate)
+	mux.HandleFunc("GET /api/campaigns/{id}", s.show)
 	mux.HandleFunc("PATCH /api/campaigns/{id}", handle(s.quick, s.edit))
 	mux.HandleFunc("POST /api/campaigns/{id}/approve", handle(s.quick, s.approve))
 	mux.HandleFunc("GET /metrics", s.metrics)
@@ -67,6 +68,31 @@ func (s *Server) generation(ctx context.Context) (context.Context, context.Cance
 	return ctx, func() { stop(); cancel() }
 }
 
+// show kampanyanın güncel halini döner. Sayfa açılırken, "Yenile"de ve gönderim sürerken
+// saniyede bir istenir.
+func (s *Server) show(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := s.quick(r.Context())
+	defer cancel()
+	view, err := s.load(ctx, r)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	write(w, http.StatusOK, view)
+}
+
+func (s *Server) load(ctx context.Context, r *http.Request) (campaign.View, error) {
+	id, err := campaignID(r)
+	if err != nil {
+		return campaign.View{}, err
+	}
+	now, err := s.Now(ctx)
+	if err != nil {
+		return campaign.View{}, err
+	}
+	return campaign.Load(ctx, s.DB, id, now)
+}
+
 func (s *Server) edit(ctx context.Context, id int64, e campaign.Edit) (any, error) {
 	return campaign.Update(ctx, s.DB, id, e)
 }
@@ -84,15 +110,26 @@ func (s *Server) approve(ctx context.Context, id int64, r approveRequest) (any, 
 	return campaign.Approve(ctx, s.DB, id, r.Version, r.ConfirmAll, now)
 }
 
+// campaignID adresteki numaradır. Adresinde numara olmayan yeni kampanyada 0'dır.
+func campaignID(r *http.Request) (int64, error) {
+	text := r.PathValue("id")
+	if text == "" {
+		return 0, nil
+	}
+	id, err := strconv.ParseInt(text, 10, 64)
+	if err != nil {
+		return 0, &campaign.Rejection{Code: campaign.NotFound, Message: "Kampanya bulunamadı"}
+	}
+	return id, nil
+}
+
 // read adresteki numarayı ve JSON gövdeyi okur; okuyamazsa hatayı kendi yazar. T, isteğin
-// tipidir. Yeni kampanyada numara 0'dır.
+// tipidir.
 func read[T any](w http.ResponseWriter, r *http.Request) (id int64, request T, ok bool) {
-	if text := r.PathValue("id"); text != "" {
-		var err error
-		if id, err = strconv.ParseInt(text, 10, 64); err != nil {
-			fail(w, &campaign.Rejection{Code: campaign.NotFound, Message: "Kampanya bulunamadı"})
-			return 0, request, false
-		}
+	id, err := campaignID(r)
+	if err != nil {
+		fail(w, err)
+		return 0, request, false
 	}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
 	decoder.DisallowUnknownFields()
@@ -171,6 +208,7 @@ func llmFailure(f *llm.Failure, advice map[llm.Problem]string) (int, *campaign.R
 
 func write(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store") // tarayıcı eski sayıları saklayıp göstermesin
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(body); err != nil {
 		slog.Debug("cevap yazılamadı", "hata", err)

@@ -460,6 +460,8 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 
 **Neden:** Bağlantı kopsa da bir sonraki istek doğru sayıyı getirir. Yaklaşık 1 saniyelik gecikme yeterli.
 
+Adres `GET /api/campaigns/{id}`'dir; sayfa açılırken ve "Yenile"de de aynı adres kullanılır. Kampanyayı, sorun ve uyarıları, üretimin sürüp sürmediğini, kanal ve duruma göre mesaj sayılarını döner. Kitlenin kişi sayısı yalnızca taslakta vardır; onaydan sonra kişiler bellidir, mesajlardan sayılır. Hepsi veritabanının aynı anından okunur, yoksa ekranda "gönderiliyor" yazarken bekleyen mesaj kalmamış görünebilirdi.
+
 Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 göstermek "hiçbir şey gitmedi" gibi okunurdu.
 
 **Elenen alternatifler:**

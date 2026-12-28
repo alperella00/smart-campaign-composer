@@ -31,7 +31,7 @@ type Campaign struct {
 	Status       string     `json:"status"`
 	ApprovedAt   *time.Time `json:"approved_at"`
 	GenerationNo int        `json:"-"`
-	Generating   bool       `json:"-"` // Claude şu an bu kampanya için çalışıyor
+	Generating   bool       `json:"generating"` // Claude şu an bu kampanya için çalışıyor
 }
 
 const (
