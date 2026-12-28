@@ -45,6 +45,8 @@ export interface Reach {
   matched: number
   sms: number
   email: number
+  /** Bütün kullanıcılar. */
+  total: number
   everyone: boolean
 }
 
@@ -72,7 +74,7 @@ export interface RejectionBody {
   problems?: string[]
 }
 
-/** API'nin reddi. message pazarlamacıya olduğu gibi gösterilir. */
+/** API'nin reddi; ulaşılamıyorsa code 'offline'dır. message pazarlamacıya olduğu gibi gösterilir. */
 export class Rejection extends Error {
   readonly code: string
   readonly problems: string[]
@@ -85,13 +87,21 @@ export class Rejection extends Error {
 }
 
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(path, {
-    method,
-    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-    body: body === undefined ? null : JSON.stringify(body),
-  })
-  const reply: unknown = await response.json()
-  if (!response.ok) throw new Rejection(reply as RejectionBody)
+  let ok: boolean
+  let reply: unknown
+  try {
+    const response = await fetch(path, {
+      method,
+      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      body: body === undefined ? null : JSON.stringify(body),
+    })
+    ok = response.ok
+    reply = await response.json()
+  } catch {
+    // Bağlantı kurulamadı veya cevap yarıda kaldı.
+    throw new Rejection({ code: 'offline', error: 'Sunucuya ulaşılamadı, tekrar deneyin' })
+  }
+  if (!ok) throw new Rejection(reply as RejectionBody)
   return reply as T
 }
 

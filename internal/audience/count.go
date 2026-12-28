@@ -86,6 +86,7 @@ type Reach struct {
 	Matched int `json:"matched"` // kurala uyan, izinler düşülmeden
 	SMS     int `json:"sms"`     // kurala uyan ve SMS izni olan
 	Email   int `json:"email"`
+	Total   int `json:"total"` // bütün kullanıcılar
 	// Everyone: kural bütün kullanıcıları seçiyor, onayda confirm_all gerekir.
 	Everyone bool `json:"everyone"`
 }
@@ -101,8 +102,9 @@ func Count(ctx context.Context, db Queryer, rule Rule, now time.Time) (Reach, er
 	var reach Reach
 	err := db.QueryRow(ctx, `
 		SELECT count(*), count(*) FILTER (WHERE u.sms_consent), count(*) FILTER (WHERE u.email_consent),
-		       count(*) = (SELECT count(*) FROM users)
+		       (SELECT count(*) FROM users)
 		FROM users u WHERE `+where, args).
-		Scan(&reach.Matched, &reach.SMS, &reach.Email, &reach.Everyone)
+		Scan(&reach.Matched, &reach.SMS, &reach.Email, &reach.Total)
+	reach.Everyone = reach.Matched == reach.Total
 	return reach, err
 }

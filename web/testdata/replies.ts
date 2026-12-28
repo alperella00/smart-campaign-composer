@@ -85,7 +85,8 @@ export const replies: Samples = {
         "email": 2,
         "everyone": false,
         "matched": 4,
-        "sms": 2
+        "sms": 2,
+        "total": 5
       },
       "rule": {
         "audience": "filtered",
@@ -129,7 +130,8 @@ export const replies: Samples = {
         "email": 3,
         "everyone": true,
         "matched": 5,
-        "sms": 3
+        "sms": 3,
+        "total": 5
       },
       "rule": {
         "audience": "all",
@@ -165,7 +167,8 @@ export const replies: Samples = {
         "email": 0,
         "everyone": false,
         "matched": 0,
-        "sms": 0
+        "sms": 0,
+        "total": 5
       },
       "rule": {
         "audience": "filtered",
@@ -287,7 +290,8 @@ export const replies: Samples = {
         "email": 2,
         "everyone": false,
         "matched": 4,
-        "sms": 2
+        "sms": 2,
+        "total": 5
       },
       "rule": {
         "audience": "filtered",

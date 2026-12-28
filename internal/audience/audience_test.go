@@ -227,17 +227,17 @@ func TestCountOnSeedData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	everyone := audience.Reach{Matched: 5000, SMS: 3500, Email: 3750, Everyone: true}
+	everyone := audience.Reach{Matched: 5000, SMS: 3500, Email: 3750, Total: 5000, Everyone: true}
 	for name, c := range map[string]struct {
 		rule audience.Rule
 		want audience.Reach
 	}{
 		"örnek brief": {parse(t, `{"type":"city","op":"in","values":["İstanbul"]},
 			{"type":"event","event":"cart_add","op":"at_least","count":1,"within_days":30},
-			{"type":"event","event":"purchase","op":"at_most","count":0,"within_days":30}`), audience.Reach{Matched: 200, SMS: 135, Email: 153}},
+			{"type":"event","event":"purchase","op":"at_most","count":0,"within_days":30}`), audience.Reach{Matched: 200, SMS: 135, Email: 153, Total: 5000}},
 		"herkes":                  {all, everyone},
 		"en fazla 100 alışveriş":  {parse(t, `{"type":"event","event":"purchase","op":"at_most","count":100,"within_days":365}`), everyone},
-		"doğrulanmamış boş kural": {audience.Rule{}, audience.Reach{}},
+		"doğrulanmamış boş kural": {audience.Rule{}, audience.Reach{Total: 5000}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			got, err := audience.Count(t.Context(), pool, c.rule, now)
