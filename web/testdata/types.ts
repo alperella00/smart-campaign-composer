@@ -14,6 +14,7 @@ export interface Samples {
   ready: Reply<CampaignView>
   approved: Reply<Approval>
   sending: Reply<CampaignView>
+  paused: Reply<CampaignView>
   completed: Reply<CampaignView>
   rejected: Record<
     | 'already_approved'

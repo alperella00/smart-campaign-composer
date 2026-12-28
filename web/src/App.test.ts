@@ -144,7 +144,7 @@ test('sürüm eskiyse "Yenile" güncel kampanyayı getirir, yazılan brief silin
 test('onaylanmış kampanyada brief ve kanal değiştirilemez', async () => {
   for (const reply of [replies.sending, replies.completed]) {
     const { page } = await open(reply)
-    expect(page.text()).toContain('onaylandı')
-    expect(page.find('textarea, input').exists()).toBe(false)
+    expect(page.get('[aria-current]').text()).toBe('Gönderim')
+    expect(page.find('textarea, input, footer').exists()).toBe(false)
   }
 })

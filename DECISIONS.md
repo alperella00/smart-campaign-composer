@@ -469,9 +469,9 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 
 **Neden:** Bağlantı kopsa da bir sonraki istek doğru sayıyı getirir. Yaklaşık 1 saniyelik gecikme yeterli.
 
-Adres `GET /api/campaigns/{id}`'dir; sayfa açılırken ve "Yenile"de de aynı adres kullanılır. Kampanyayı, sorun ve uyarıları, üretimin sürüp sürmediğini, kanal ve duruma göre mesaj sayılarını döner. Kitlenin kişi sayısı ve önizleme kişileri (Karar 8) yalnızca taslakta vardır; onaydan sonra kişiler bellidir, mesajlardan sayılır. Hepsi veritabanının aynı anından okunur, yoksa ekranda "gönderiliyor" yazarken bekleyen mesaj kalmamış görünebilirdi.
+Adres `GET /api/campaigns/{id}`'dir; sayfa açılırken ve "Yenile"de de aynı adres kullanılır. Kampanyayı, sorun ve uyarıları, üretimin sürüp sürmediğini, kanal ve duruma göre mesaj sayılarını ve duran kanalları (bitiş zamanı ve provider'ın cevabıyla, Karar 6) döner. Kitlenin kişi sayısı ve önizleme kişileri (Karar 8) yalnızca taslakta vardır; onaydan sonra kişiler bellidir, mesajlardan sayılır. Hepsi veritabanının aynı anından okunur, yoksa ekranda "gönderiliyor" yazarken bekleyen mesaj kalmamış görünebilirdi.
 
-Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 göstermek "hiçbir şey gitmedi" gibi okunurdu.
+Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 göstermek "hiçbir şey gitmedi" gibi okunurdu. Hata dönen veya 5 saniye cevap vermeyen sunucu da kopmuş sayılır; yoksa donan sunucuda eski sayılar güncelmiş gibi dururdu. Sonraki istek öncekinin cevabından 1 saniye sonra gider, böylece yavaş sunucuda istekler birikmez. Kampanya bitince sorulmaz.
 
 **Elenen alternatifler:**
 - **SMS'i düz metin istemek:** Akar, ama JSON çıktı şartından sapar.

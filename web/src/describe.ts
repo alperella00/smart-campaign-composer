@@ -1,7 +1,18 @@
 // Kuralı ve kaynağı pazarlamacının okuyacağı yazıya çevirir.
-import type { Channel, Condition, Rule } from './api'
+import type { Channel, Condition, MessageStatus, Rule } from './api'
 
 export const channelNames: Record<Channel, string> = { sms: 'SMS', email: 'Email' }
+
+/** Ekrandaki sırasıyla mesaj durumları. */
+export const statusNames: Record<MessageStatus, string> = {
+  sent: 'Gönderildi',
+  queued: 'Sırada',
+  sending: 'Gönderiliyor',
+  retry_wait: 'Tekrar denenecek',
+  failed: 'Başarısız',
+  unknown: 'Sonucu bilinmiyor',
+  skipped: 'Atlandı, izin geri çekilmiş',
+}
 
 export interface Label {
   name: string

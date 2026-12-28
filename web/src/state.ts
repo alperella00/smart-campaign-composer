@@ -45,6 +45,10 @@ export class CampaignState {
   everyoneConfirmed = false
   /** Akan metin. saved'dan ayrıdır; üretim başarısız olunca atılır ve kayıtlı metin geri görünür. */
   writing: { channel: Channel; texts: Record<Field, string> } | null = null
+  /** Onaydan sonraki sayılar ve duran kanallar; onaydan hemen sonra henüz bilinmez. */
+  sending: Pick<CampaignView, 'messages' | 'paused'> | null = null
+  /** Son sayılar alınamadı, ekrandakiler eski. */
+  disconnected = false
   busy: Place | null = null
   problems: Partial<Record<Place, Rejection>> = {}
 
@@ -91,6 +95,7 @@ export class CampaignState {
       for (const channel of allChannels) this.fill(channel, view, mine.includes(channel))
       this.reach = view.reach
       this.previews = view.previews
+      this.sending = view
       this.everyoneConfirmed = false
       if (!keep) this.brief = view.brief
       this.problems = {}
@@ -146,8 +151,26 @@ export class CampaignState {
         version: saved.version,
         confirm_all: this.everyoneConfirmed,
       })
+      this.sending = null // taslakken okunan sayılar 0'dı
       this.show({ ...saved, status: 'sending', approved_at })
     })
+  }
+
+  /**
+   * Gönderim sürerken saniyede bir çağrılır. Başarısız olursa son sayılar ekranda kalır, çünkü
+   * 0 "hiçbir şey gitmedi" gibi okunurdu. Cevap vermeyen sunucu da 5 saniyede kopmuş sayılır.
+   */
+  async refresh(): Promise<void> {
+    if (!this.saved) return
+    try {
+      const view = await request<CampaignView>('GET', `/api/campaigns/${this.saved.id}`, undefined, AbortSignal.timeout(5000))
+      this.show(view)
+      this.sending = view
+      this.disconnected = false
+    } catch (error) {
+      if (!(error instanceof Rejection)) throw error
+      this.disconnected = true
+    }
   }
 
   /** Alttaki metni kutuya alıp kaydeder, kutudaki alta iner. */

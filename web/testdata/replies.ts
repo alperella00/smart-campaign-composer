@@ -41,6 +41,7 @@ export const replies: Samples = {
         }
       },
       "notice": "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır.",
+      "paused": {},
       "previews": null,
       "problems": [],
       "reach": null,
@@ -409,6 +410,68 @@ export const replies: Samples = {
       "text": "Selam Can, Ankara mağazasında %30 indirim 🎉"
     }
   ],
+  "paused": {
+    "body": {
+      "approved_at": "2018-06-15T12:00:00Z",
+      "brief": "İzmir'deki müşterilere %30 indirim",
+      "email_body": "Merhaba {{first_name}},\n\nSana özel bir fırsatımız var.\n\n%30 indirimi kaçırma!",
+      "email_source": "mock",
+      "email_subject": "{{first_name}}, sana özel bir fırsatımız var",
+      "generating": false,
+      "id": 6,
+      "messages": {
+        "email": {
+          "failed": 0,
+          "queued": 2,
+          "retry_wait": 0,
+          "sending": 0,
+          "sent": 0,
+          "skipped": 0,
+          "unknown": 0
+        },
+        "sms": {
+          "failed": 0,
+          "queued": 2,
+          "retry_wait": 0,
+          "sending": 0,
+          "sent": 0,
+          "skipped": 0,
+          "unknown": 0
+        }
+      },
+      "notice": "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır.",
+      "paused": {
+        "sms": {
+          "reason": "Unauthorized",
+          "until": "2100-01-01T00:00:00Z"
+        }
+      },
+      "previews": null,
+      "problems": [],
+      "reach": null,
+      "rule": {
+        "audience": "filtered",
+        "conditions": [
+          {
+            "op": "in",
+            "type": "city",
+            "values": [
+              "İzmir"
+            ]
+          }
+        ]
+      },
+      "rule_source": "mock",
+      "send_email": true,
+      "send_sms": true,
+      "sms_body": "Merhaba {{first_name}}, sana özel bir fırsatımız var. %30 indirimi kaçırma!",
+      "sms_source": "mock",
+      "status": "sending",
+      "version": 3,
+      "warnings": []
+    },
+    "status": 200
+  },
   "ready": {
     "body": {
       "approved_at": null,
@@ -439,6 +502,7 @@ export const replies: Samples = {
         }
       },
       "notice": "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır.",
+      "paused": {},
       "previews": {
         "email": {
           "example": {
@@ -601,6 +665,7 @@ export const replies: Samples = {
         }
       },
       "notice": "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır.",
+      "paused": {},
       "previews": null,
       "problems": [],
       "reach": null,

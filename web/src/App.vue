@@ -6,6 +6,7 @@ import BeforeSending from './BeforeSending.vue'
 import BriefCard from './BriefCard.vue'
 import PreviewCard from './PreviewCard.vue'
 import SaveBar from './SaveBar.vue'
+import SendingView from './SendingView.vue'
 import { CampaignState } from './state'
 import StepBar, { type Step } from './StepBar.vue'
 import TextsSection from './TextsSection.vue'
@@ -30,7 +31,7 @@ const step = computed((): Step => {
       <p v-else>Kampanya açılıyor…</p>
       <button v-if="campaign.problems.page?.code === 'offline'" type="button" @click="campaign.load(id)">Tekrar dene</button>
     </div>
-    <p v-else-if="campaign.saved && campaign.saved.status !== 'draft'" class="card">Bu kampanya onaylandı. Gönderim ekranı hazırlanıyor.</p>
+    <SendingView v-else-if="campaign.saved && !drafting" :campaign="campaign" :saved="campaign.saved" />
     <template v-else>
       <div>
         <BriefCard id="kitle" :campaign="campaign" />

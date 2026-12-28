@@ -177,3 +177,19 @@ func TestShowReadsOneMoment(t *testing.T) {
 		})
 	}
 }
+
+// Süresi dolmuş duraklama tabloda kalır, ama kanal artık durmuyordur.
+func TestShowTellsWhichChannelIsPaused(t *testing.T) {
+	f, _ := setup(t)
+	id := f.draft(inIzmir)
+	f.approve(id, `{"version":1}`)
+	if view := f.show(id); !reflect.DeepEqual(view["paused"], map[string]any{}) {
+		t.Errorf("hiçbir kanal durmuyorken: %v", view["paused"])
+	}
+	f.exec(`UPDATE channels SET pause_reason = name || ' durdu',
+		paused_until = CASE name WHEN 'sms' THEN timestamptz '2100-01-01T00:00:00Z' ELSE now() - interval '1 second' END`)
+	want := map[string]any{"sms": map[string]any{"until": "2100-01-01T00:00:00Z", "reason": "sms durdu"}}
+	if view := f.show(id); !reflect.DeepEqual(view["paused"], want) {
+		t.Errorf("SMS dururken: %v", view["paused"])
+	}
+}

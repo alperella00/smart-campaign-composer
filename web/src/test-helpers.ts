@@ -17,7 +17,10 @@ export function server() {
   const waiting: { resolve: (r: Response) => void; reject: (e: Error) => void }[] = []
   vi.stubGlobal('fetch', (path: string, init: RequestInit) => {
     calls.push({ method: init.method ?? '', path, body: init.body ? JSON.parse(init.body as string) : undefined })
-    return new Promise<Response>((resolve, reject) => waiting.push({ resolve, reject }))
+    return new Promise<Response>((resolve, reject) => {
+      waiting.push({ resolve, reject })
+      init.signal?.addEventListener('abort', () => reject(new DOMException('süre doldu', 'TimeoutError')))
+    })
   })
   const next = () => {
     const request = waiting.shift()

@@ -45,7 +45,7 @@ describe('iki adımlı onay', () => {
     await api.answer(approved)
     expect(page.find('#brief').exists()).toBe(false)
     expect(page.get('[aria-current]').text()).toBe('Gönderim')
-    expect(page.text()).toContain('Bu kampanya onaylandı')
+    expect(page.text()).toContain('Ne gönderildi?')
   })
 
   test('"Vazgeç" istek atmadan geri döner', async () => {
@@ -95,7 +95,7 @@ describe('iki adımlı onay', () => {
       if (calls === 2) await api.drop()
     }
     await api.answer(approved)
-    expect(page.text()).toContain('Bu kampanya onaylandı')
+    expect(page.text()).toContain('Ne gönderildi?')
   })
 })
 

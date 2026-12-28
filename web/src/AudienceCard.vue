@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Campaign, Channel, Reach } from './api'
-import { channelNames, describeRule, describeSource, formatNumber } from './describe'
+import { channelNames, describeSource, formatNumber } from './describe'
 import ProblemNote from './ProblemNote.vue'
+import RuleList from './RuleList.vue'
 import type { CampaignState } from './state'
 
 const { campaign, saved, reach } = defineProps<{ campaign: CampaignState; saved: Campaign; reach: Reach }>()
@@ -29,12 +30,7 @@ function toggle(channel: Channel, event: Event) {
       </p>
     </div>
     <p v-if="saved.notice" class="notice">{{ saved.notice }}</p>
-    <dl>
-      <div v-for="(label, i) in describeRule(saved.rule)" :key="i">
-        <dt class="muted">{{ label.name }}</dt>
-        <dd>{{ label.value }}</dd>
-      </div>
-    </dl>
+    <RuleList :rule="saved.rule" />
     <fieldset :disabled="campaign.busy !== null">
       <legend class="muted">Hangi kanallardan gitsin?</legend>
       <label v-for="c in channels" :key="c.key">
@@ -49,17 +45,6 @@ function toggle(channel: Channel, event: Event) {
 <style scoped>
 strong {
   font-size: 28px;
-  font-weight: 500;
-}
-
-dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 40px;
-  margin: 18px 0;
-}
-
-dd {
   font-weight: 500;
 }
 

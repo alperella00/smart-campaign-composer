@@ -23,6 +23,14 @@ type View struct {
 	Previews map[string]Preview `json:"previews"`
 	// Messages: kanal → durum → mesaj sayısı.
 	Messages map[string]map[string]int `json:"messages"`
+	// Paused: şu an duran kanallar (Karar 6). Duran kanal yoksa boştur.
+	Paused map[string]Pause `json:"paused"`
+}
+
+// Pause süresince kanaldan yeni istek atılmaz, süre dolunca gönderim kendiliğinden sürer.
+type Pause struct {
+	Until  time.Time `json:"until"`
+	Reason string    `json:"reason"` // provider'ın cevabı
 }
 
 // Load kampanyanın güncel halini okur. Bütün sorgular veritabanının aynı anını görür; yoksa
@@ -36,6 +44,9 @@ func Load(ctx context.Context, db *pgxpool.Pool, id int64, now time.Time) (View,
 		}
 		view.Edited = c.Checked()
 		if view.Messages, err = countMessages(ctx, tx, id); err != nil {
+			return err
+		}
+		if view.Paused, err = pauses(ctx, tx); err != nil {
 			return err
 		}
 		if c.Status != "draft" || c.Rule == nil {
@@ -54,6 +65,21 @@ func Load(ctx context.Context, db *pgxpool.Pool, id int64, now time.Time) (View,
 		return err
 	})
 	return view, err
+}
+
+func pauses(ctx context.Context, tx pgx.Tx) (map[string]Pause, error) {
+	rows, err := tx.Query(ctx, "SELECT name, paused_until, pause_reason FROM channels WHERE paused_until > now()")
+	if err != nil {
+		return nil, err
+	}
+	found := map[string]Pause{}
+	var channel string
+	var p Pause
+	_, err = pgx.ForEachRow(rows, []any{&channel, &p.Until, &p.Reason}, func() error {
+		found[channel] = p
+		return nil
+	})
+	return found, err
 }
 
 func countMessages(ctx context.Context, tx pgx.Tx, id int64) (map[string]map[string]int, error) {

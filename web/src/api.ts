@@ -73,6 +73,14 @@ export interface CampaignView extends Campaign {
   reach: Reach | null
   previews: Record<Channel, Preview> | null
   messages: Record<Channel, Record<MessageStatus, number>>
+  /** Şu an duran kanallar; süre dolunca gönderim kendiliğinden sürer. */
+  paused: Partial<Record<Channel, Pause>>
+}
+
+export interface Pause {
+  until: string
+  /** Provider'ın cevabı. */
+  reason: string
 }
 
 export interface Approval {
@@ -103,13 +111,14 @@ export class Rejection extends Error {
 const offline = () => new Rejection({ code: 'offline', error: 'Sunucuya ulaşılamadı, tekrar deneyin' })
 
 /** Başarısız her cevabı ve bağlantı hatasını Rejection olarak fırlatır. */
-async function send(method: string, path: string, body?: unknown): Promise<Response> {
+async function send(method: string, path: string, body?: unknown, signal: AbortSignal | null = null): Promise<Response> {
   let rejection: RejectionBody
   try {
     const response = await fetch(path, {
       method,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? null : JSON.stringify(body),
+      signal,
     })
     if (response.ok) return response
     rejection = await response.json()
@@ -119,8 +128,9 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   throw new Rejection(rejection)
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await send(method, path, body)
+/** signal iptal olursa bağlantı kopmuş sayılır. */
+export async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const response = await send(method, path, body, signal)
   try {
     return await response.json()
   } catch {
