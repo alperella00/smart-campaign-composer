@@ -463,7 +463,7 @@ Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 g�
 
 **Karar:** Arayüz Vue 3 ve TypeScript ile yazılacak, Vite ile derlenecek. Hazır bileşen kütüphanesi ve ek durum yönetimi kütüphanesi kullanılmayacak.
 
-**Neden:** Case Vue istiyor. Akan metin ve saniyede bir güncellenen sayaçlar Vue'da az kodla yazılıyor. TypeScript, API verisini yanlış alan adıyla kullanmak gibi hataları derlemede yakalamaya yardım ediyor.
+**Neden:** Case Vue istiyor. Akan metin ve saniyede bir güncellenen sayaçlar Vue'da az kodla yazılıyor. TypeScript, API verisini yanlış alan adıyla kullanmak gibi hataları tip kontrolünde (`vue-tsc`, Karar 11) yakalamaya yardım ediyor.
 
 **Kurallar:**
 - Frontend yalnızca Go API ile konuşur, API key frontend'e hiç girmez.
@@ -478,9 +478,16 @@ Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 g�
 
 **Tarih:** 27 Aralık 2026
 
-**Karar:** Küçük kurallar birim testiyle, gönderim akışı gerçek Postgres ve HTTP üzerinden konuşan mock provider ile entegrasyon testiyle sınanır. Claude'un doğruluğu ayrı bir eval ile ölçülür. `make test` yalnızca Docker ister, API key istemez.
+**Karar:** Küçük kurallar birim testiyle, gönderim akışı gerçek Postgres ve HTTP üzerinden konuşan mock provider ile entegrasyon testiyle sınanır. Ekranın sıra ve durum kuralları Vitest ile, gerçek API'den alınmış örnek cevaplarla sınanır. Görünüş ve baştan sona akış elle denenir. Claude'un doğruluğu ayrı bir eval ile ölçülür. `make test` yalnızca Docker ister, API key istemez.
 
-**Neden:** Çift gönderim ve worker çökmesine karşı korumayı gerçek Postgres kilitleri ve provider anahtarı sağlıyor; taklit veritabanı bunu kanıtlayamaz.
+**Neden:** Çift gönderim ve worker çökmesine karşı korumayı gerçek Postgres kilitleri ve provider anahtarı sağlıyor; taklit veritabanı bunu kanıtlayamaz. Ekrandaki kuralların çoğu da sırayla ilgilidir ("kayıt reddedilirse üretim isteği gitmez" gibi); bunları her değişiklikten sonra elle yeniden denemek gerçekçi değildir.
+
+### Ekran testleri
+
+- **Örnek cevaplar elle yazılmaz:** Vitest'in kullandığı cevapları Go testi gerçek API'den üretir. Başarılı cevapların yanında ret cevapları ve akan metnin ham hali de vardır. Aynı test, API'nin bugünkü cevabını dosyayla karşılaştırır: alan adı veya tipi değişirse düşer. Numara ve saat her seferinde değiştiği için değerlere bakılmaz.
+- **Tip kontrolü:** `make test` `vue-tsc`'yi de çalıştırır, çünkü Vite ve Vitest TypeScript tiplerini kontrol etmez, yalnızca siler.
+- **Sıra:** Önce ekran testleri, sonra Go testleri çalışır; böylece Vitest çalışırken Postgres açık olmaz. İlki düşse de ikincisi çalışır, biri düşerse `make test` hata döner.
+- **Görünüş test edilmez:** Testler ekrandaki parçayı CSS sınıfıyla değil yazısıyla bulur, tasarım değişince düşmezler.
 
 ### Kanıtlanacak senaryolar
 
@@ -511,7 +518,7 @@ Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 g�
 - Aynı kampanyada aynı anda gelen iki üretimden yalnızca biri çalışır.
 - Eski sürümle gelen üretim ve brief değiştirme reddedilir, Claude'a istek gitmez.
 
-**Elle denenip README'ye yazılacaklar:** tarayıcıda uçtan uca akış, worker'ı `SIGKILL` ile öldürme, provider ve veritabanını yeniden başlatma, temiz klonda `.env` olmadan kurulum.
+**Elle denenip README'ye yazılacaklar:** tarayıcıda uçtan uca akış ve görünüş, worker'ı `SIGKILL` ile öldürme, provider ve veritabanını yeniden başlatma, temiz klonda `.env` olmadan kurulum.
 
 ### Eval
 
@@ -519,7 +526,9 @@ Yaklaşık 12 brief ve beklenen kurallar. `make eval` üretilen kuralı ve seçt
 
 **Elenen alternatifler:**
 - **Yalnızca birim testleri:** Eşzamanlılık ve çökme senaryolarını kanıtlayamaz.
-- **Otomatik tarayıcı testi:** Ağır imaj ve bakım yükü getirir. Ekran akışı elle denenir.
+- **Otomatik tarayıcı testi:** Gerçeğe en yakını, ama ağır imaj ve bakım yükü getirir. Baştan sona akış elle denenir.
+- **Bütün ekranı elle denemek:** Ek araç istemez, ama her değişiklikte bütün listeyi yeniden denemek gerekir ve "tam o anda bağlantı koptu" gibi durumlar elle yakalanamaz.
+- **Örnek cevapları elle yazmak:** Daha az iş, ama API değişince ekran testleri geçmeye devam eder, uygulama bozulur.
 
 **Not:** İçerik onaydan sonra kilitlidir (Karar 7). Zamanlanmış gönderim eklenirse, hiçbir mesaj gitmeden taslağa geri çekme yeniden değerlendirilecek.
 
