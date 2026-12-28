@@ -560,6 +560,112 @@ export const replies: Samples = {
     },
     "status": 200
   },
+  "recent": {
+    "body": {
+      "campaigns": [
+        {
+          "approved_at": null,
+          "brief": "%30 indirim hatırlat",
+          "created_at": "2018-06-15T09:00:00Z",
+          "email_sent": 0,
+          "email_total": 0,
+          "id": 9,
+          "sms_sent": 0,
+          "sms_total": 0,
+          "status": "draft"
+        },
+        {
+          "approved_at": null,
+          "brief": "%30 indirim hatırlat",
+          "created_at": "2018-06-15T09:00:00Z",
+          "email_sent": 0,
+          "email_total": 0,
+          "id": 8,
+          "sms_sent": 0,
+          "sms_total": 0,
+          "status": "draft"
+        },
+        {
+          "approved_at": null,
+          "brief": "%30 indirim hatırlat",
+          "created_at": "2018-06-15T09:00:00Z",
+          "email_sent": 0,
+          "email_total": 0,
+          "id": 7,
+          "sms_sent": 0,
+          "sms_total": 0,
+          "status": "draft"
+        },
+        {
+          "approved_at": "2018-06-15T12:00:00Z",
+          "brief": "İzmir'deki müşterilere %30 indirim",
+          "created_at": "2018-06-15T09:00:00Z",
+          "email_sent": 2,
+          "email_total": 2,
+          "id": 6,
+          "sms_sent": 2,
+          "sms_total": 2,
+          "status": "completed"
+        },
+        {
+          "approved_at": null,
+          "brief": "%30 indirim hatırlat",
+          "created_at": "2018-06-15T09:00:00Z",
+          "email_sent": 0,
+          "email_total": 0,
+          "id": 5,
+          "sms_sent": 0,
+          "sms_total": 0,
+          "status": "draft"
+        },
+        {
+          "approved_at": null,
+          "brief": "%30 indirim hatırlat",
+          "created_at": "2018-06-15T09:00:00Z",
+          "email_sent": 0,
+          "email_total": 0,
+          "id": 4,
+          "sms_sent": 0,
+          "sms_total": 0,
+          "status": "draft"
+        },
+        {
+          "approved_at": null,
+          "brief": "İzmir'deki müşterilere %30 indirim",
+          "created_at": "2018-06-15T09:00:00Z",
+          "email_sent": 0,
+          "email_total": 0,
+          "id": 3,
+          "sms_sent": 0,
+          "sms_total": 0,
+          "status": "draft"
+        },
+        {
+          "approved_at": null,
+          "brief": "Herkese %30 indirim",
+          "created_at": "2018-06-15T09:00:00Z",
+          "email_sent": 0,
+          "email_total": 0,
+          "id": 2,
+          "sms_sent": 0,
+          "sms_total": 0,
+          "status": "draft"
+        },
+        {
+          "approved_at": null,
+          "brief": "İzmir'deki müşterilere %30 indirim",
+          "created_at": "2018-06-15T09:00:00Z",
+          "email_sent": 0,
+          "email_total": 0,
+          "id": 1,
+          "sms_sent": 0,
+          "sms_total": 0,
+          "status": "draft"
+        }
+      ]
+    },
+    "status": 200
+  },
   "rejected": {
     "already_approved": {
       "body": {

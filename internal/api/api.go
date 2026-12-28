@@ -46,6 +46,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/campaigns", handle(s.generation, s.create))
 	mux.HandleFunc("PUT /api/campaigns/{id}/brief", handle(s.generation, s.changeBrief))
 	mux.HandleFunc("POST /api/campaigns/{id}/generate", s.generate)
+	mux.HandleFunc("GET /api/campaigns", s.recent)
 	mux.HandleFunc("GET /api/campaigns/{id}", s.show)
 	mux.HandleFunc("PATCH /api/campaigns/{id}", handle(s.quick, s.edit))
 	mux.HandleFunc("POST /api/campaigns/{id}/approve", handle(s.quick, s.approve))
@@ -79,6 +80,18 @@ func (s *Server) show(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	write(w, http.StatusOK, view)
+}
+
+// recent, açılış sayfasındaki "Son kampanyalar" listesidir.
+func (s *Server) recent(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := s.quick(r.Context())
+	defer cancel()
+	campaigns, err := campaign.ListRecent(ctx, s.DB)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	write(w, http.StatusOK, map[string]any{"campaigns": campaigns})
 }
 
 func (s *Server) load(ctx context.Context, r *http.Request) (campaign.View, error) {

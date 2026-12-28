@@ -1,4 +1,4 @@
-import type { Approval, Campaign, CampaignView, CampaignWithReach, Person, RejectionBody } from '../src/api'
+import type { Approval, Campaign, CampaignView, CampaignWithReach, Person, RecentCampaign, RejectionBody } from '../src/api'
 
 export interface Reply<T> {
   status: number
@@ -16,6 +16,7 @@ export interface Samples {
   sending: Reply<CampaignView>
   paused: Reply<CampaignView>
   completed: Reply<CampaignView>
+  recent: Reply<{ campaigns: RecentCampaign[] }>
   rejected: Record<
     | 'already_approved'
     | 'bad_input'

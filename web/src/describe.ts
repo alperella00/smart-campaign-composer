@@ -1,7 +1,9 @@
 // Kuralı ve kaynağı pazarlamacının okuyacağı yazıya çevirir.
-import type { Channel, Condition, MessageStatus, Rule } from './api'
+import type { CampaignStatus, Channel, Condition, MessageStatus, Rule } from './api'
 
 export const channelNames: Record<Channel, string> = { sms: 'SMS', email: 'Email' }
+
+export const campaignStatusNames: Record<CampaignStatus, string> = { draft: 'Taslak', sending: 'Gönderiliyor', completed: 'Tamamlandı' }
 
 /** Ekrandaki sırasıyla mesaj durumları. */
 export const statusNames: Record<MessageStatus, string> = {
@@ -59,6 +61,11 @@ export function describeSource(source: string, did: string): string {
   if (source === '') return 'Kaynağı bilinmiyor'
   if (source === 'human') return 'Elle düzenlendi'
   return `${source === 'mock' ? 'Mock LLM' : source} ${did}`
+}
+
+/** "29 Ara 2026 14:20" */
+export function formatDate(date: string): string {
+  return new Date(date).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 export function formatNumber(n: number): string {

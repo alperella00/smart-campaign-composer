@@ -16,6 +16,8 @@ export interface Rule {
   conditions: Condition[]
 }
 
+export type CampaignStatus = 'draft' | 'sending' | 'completed'
+
 /** Kampanyayı değiştiren her cevap. */
 export interface Campaign {
   id: number
@@ -31,7 +33,7 @@ export interface Campaign {
   sms_source: string
   email_source: string
   version: number
-  status: 'draft' | 'sending' | 'completed'
+  status: CampaignStatus
   approved_at: string | null
   generating: boolean
   /** Onayı durduran sorunlar. */
@@ -81,6 +83,20 @@ export interface Pause {
   until: string
   /** Provider'ın cevabı. */
   reason: string
+}
+
+/** GET /api/campaigns: son 20 kampanya, en yenisi üstte. */
+export interface RecentCampaign {
+  id: number
+  /** Yalnızca başı. */
+  brief: string
+  status: CampaignStatus
+  created_at: string
+  approved_at: string | null
+  sms_sent: number
+  sms_total: number
+  email_sent: number
+  email_total: number
 }
 
 export interface Approval {

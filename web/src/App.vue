@@ -5,6 +5,7 @@ import AudienceCard from './AudienceCard.vue'
 import BeforeSending from './BeforeSending.vue'
 import BriefCard from './BriefCard.vue'
 import PreviewCard from './PreviewCard.vue'
+import RecentCampaigns from './RecentCampaigns.vue'
 import SaveBar from './SaveBar.vue'
 import SendingView from './SendingView.vue'
 import { CampaignState } from './state'
@@ -35,6 +36,7 @@ const step = computed((): Step => {
     <template v-else>
       <div>
         <BriefCard id="kitle" :campaign="campaign" />
+        <RecentCampaigns v-if="!campaign.saved" />
         <template v-if="campaign.saved && campaign.reach">
           <div class="line" aria-hidden="true"></div>
           <AudienceCard :campaign="campaign" :saved="campaign.saved" :reach="campaign.reach" />

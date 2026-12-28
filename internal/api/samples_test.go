@@ -208,6 +208,8 @@ func (f fixture) samples() map[string]any {
 	f.exec("UPDATE messages SET status = 'sent', first_claimed_at = now(), finish_reason = 'accepted' WHERE campaign_id = $1", written)
 	f.exec("UPDATE campaigns SET status = 'completed', completed_at = now() WHERE id = $1", written)
 	all["completed"] = reply(f, "GET", path(written), "")
+	f.exec("UPDATE campaigns SET created_at = '2018-06-15T09:00:00Z'") // dosya her yazılışta değişmesin
+	all["recent"] = reply(f, "GET", "/api/campaigns", "")
 	all["fills"] = f.fills()
 	return all
 }

@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import type { Campaign } from './api'
 import ChannelProgress from './ChannelProgress.vue'
+import { campaignStatusNames, formatDate } from './describe'
 import SentCard from './SentCard.vue'
 import type { CampaignState } from './state'
 
@@ -9,9 +10,6 @@ const { campaign, saved } = defineProps<{ campaign: CampaignState; saved: Campai
 
 const completed = computed(() => saved.status === 'completed')
 const unknown = computed(() => campaign.selected.some((channel) => (campaign.sending?.messages[channel].unknown ?? 0) > 0))
-const approvedAt = computed(() =>
-  saved.approved_at ? new Date(saved.approved_at).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : '',
-)
 
 let timer: number | undefined
 let left = false
@@ -34,8 +32,8 @@ onUnmounted(() => {
 <template>
   <section class="card" aria-labelledby="sending">
     <div class="row">
-      <h2 id="sending" role="status">{{ completed ? 'Tamamlandı' : 'Gönderiliyor' }}</h2>
-      <p class="muted">Onay: {{ approvedAt }}</p>
+      <h2 id="sending" role="status">{{ campaignStatusNames[saved.status] }}</h2>
+      <p v-if="saved.approved_at" class="muted">Onay: {{ formatDate(saved.approved_at) }}</p>
     </div>
     <p v-if="campaign.disconnected" class="notice lost" role="alert">
       Bağlantı koptu, {{ campaign.sending ? 'son bilinen sayılar gösteriliyor' : 'sayılar henüz alınamadı' }}. Kendiliğinden yeniden deneniyor.

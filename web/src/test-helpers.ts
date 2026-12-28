@@ -11,11 +11,21 @@ export const opened: Reply<CampaignView> = {
   body: { ...replies.ready.body, ...replies.created.body, id: replies.ready.body.id },
 }
 
-/** Ağın yerine geçer: istekler calls'ta birikir, cevabı test answer ile verir. */
-export function server() {
+const noCampaigns: Reply<unknown> = { status: 200, body: { campaigns: [] } }
+
+/**
+ * Ağın yerine geçer: istekler calls'ta birikir, cevabı test answer ile verir. Son kampanyalar
+ * listesi ayrıdır, calls'a girmez: cevabı recent'tir ve hemen gelir, 'offline' ise ulaşılamaz.
+ */
+export function server(recent: Reply<unknown> | 'offline' = noCampaigns) {
   const calls: { method: string; path: string; body: unknown }[] = []
   const waiting: { resolve: (r: Response) => void; reject: (e: Error) => void }[] = []
+  const listed = vi.fn(async () => {
+    if (recent === 'offline') throw new TypeError('Failed to fetch')
+    return new Response(JSON.stringify(recent.body), { status: recent.status })
+  })
   vi.stubGlobal('fetch', (path: string, init: RequestInit) => {
+    if (init.method === 'GET' && path === '/api/campaigns') return listed()
     calls.push({ method: init.method ?? '', path, body: init.body ? JSON.parse(init.body as string) : undefined })
     return new Promise<Response>((resolve, reject) => {
       waiting.push({ resolve, reject })
@@ -29,6 +39,7 @@ export function server() {
   }
   return {
     calls,
+    listed,
     async answer(reply: Reply<unknown>) {
       next().resolve(new Response(JSON.stringify(reply.body), { status: reply.status }))
       await flushPromises()
