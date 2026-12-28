@@ -7,9 +7,13 @@ import (
 	"maps"
 	"net/http"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -61,6 +65,10 @@ func TestSamples(t *testing.T) {
 		} else if !slices.Equal(got, want) {
 			t.Errorf("%s: API'de %v, dosyada %v", path, got, want)
 		}
+	}
+	// Doldurma iki yerde yazılıdır (Go ve ekran); burada değerler de aynı olmalıdır.
+	if !reflect.DeepEqual(now["fills"], saved["fills"]) {
+		t.Errorf("doldurulmuş metinler: API'de %v, dosyada %v", now["fills"], saved["fills"])
 	}
 	if t.Failed() {
 		t.Log("API bilerek değiştiyse: make samples")
@@ -197,5 +205,48 @@ func (f fixture) samples() map[string]any {
 	f.exec("UPDATE messages SET status = 'sent', first_claimed_at = now(), finish_reason = 'accepted' WHERE campaign_id = $1", written)
 	f.exec("UPDATE campaigns SET status = 'completed', completed_at = now() WHERE id = $1", written)
 	all["completed"] = reply(f, "GET", path(written), "")
+	all["fills"] = f.fills()
 	return all
+}
+
+// fills, onayın gerçekten yazdığı mesajlardır: şablon, kişi, doldurulmuş hali ve uzunluğu.
+// Ekranın doldurması aynı sonucu vermelidir.
+func (f fixture) fills() []any {
+	f.t.Helper()
+	templates := map[string]string{
+		"sms_body":      "Selam {{first_name}}, {{city}} mağazasında %30 indirim 🎉",
+		"email_subject": "{{first_name}}, {{city}} seni bekliyor",
+		"email_body":    "\n {{first_name}} 👋 Bu metin isimle başlıyor.\n{{first_name}}, {{city}} ve {{city}}!",
+	}
+	id := f.draft(everyone)
+	raw, _ := json.Marshal(map[string]any{"version": 1, "sms_body": templates["sms_body"],
+		"email_subject": templates["email_subject"], "email_body": templates["email_body"]})
+	if status, got := f.fetch("PATCH", fmt.Sprintf("/api/campaigns/%d", id), string(raw)); status != 200 {
+		f.t.Fatal(got)
+	}
+	if got := f.approve(id, `{"version":2,"confirm_all":true}`); got.SMS != 3 || got.Email != 3 {
+		f.t.Fatalf("onay: %+v", got)
+	}
+	rows, err := f.db.Query(f.t.Context(), `SELECT t.field, u.first_name, u.city, t.text
+		FROM messages m JOIN users u ON u.id = m.user_id
+		CROSS JOIN LATERAL (VALUES ('sms_body', 'sms', m.body), ('email_subject', 'email', m.subject), ('email_body', 'email', m.body)) AS t (field, channel, text)
+		WHERE m.campaign_id = $1 AND t.channel = m.channel ORDER BY t.field, u.id`, id)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	var found []any
+	var field, city, text string
+	var name *string
+	if _, err := pgx.ForEachRow(rows, []any{&field, &name, &city, &text}, func() error {
+		person := map[string]any{"first_name": nil, "city": city}
+		if name != nil {
+			person["first_name"] = *name
+		}
+		found = append(found, map[string]any{"template": templates[field], "person": person,
+			"text": text, "length": float64(utf8.RuneCountInString(text))})
+		return nil
+	}); err != nil {
+		f.t.Fatal(err)
+	}
+	return found
 }

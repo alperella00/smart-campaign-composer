@@ -39,7 +39,7 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `internal/mockprovider`: mock provider'ın HTTP cevabı, hata planı, kendi hız sınırı
 - `internal/api`: tarayıcının konuştuğu HTTP adresleri, `/metrics` ve derlenmiş ekran (`web.go`)
 - `internal/audience`: kitle kuralını doğrular, SQL'e çevirir, kanal başına kişi sayar
-- `internal/campaign`: taslağı düzenler, üretim kilidini alıp bırakır, metni kontrol edip doldurur, onayda mesajları yazar, ekranın okuduğu güncel hali döner (`view.go`)
+- `internal/campaign`: taslağı düzenler, üretim kilidini alıp bırakır, metni kontrol edip doldurur, onayda mesajları yazar, ekranın okuduğu güncel hali (`view.go`) ve önizleme kişilerini (`preview.go`) döner
 - `internal/llm`: Claude'a isteği kurup gönderir, geçici hatada tekrar dener, cevabı okuyup doğrular; key yokken yerine geçen mock (`mock.go`, `mock_text.go`); talimatlar (`kitle.md`, `metin.md`), sözlük (`sozluk.md`) ve cevap şemaları ayrı dosyalardadır; Claude işlerini ve sürelerini sayar (`stats.go`)
 - `internal/claudetest`: testlerdeki sahte Claude'un akan cevabı
 - `internal/queue`: mesajı kuyruktan alır, hız sınırından yer ayırır, göndermeden önceki son kontrolü yapar, sonucu yazar, gönderilmeyeni geri bırakır

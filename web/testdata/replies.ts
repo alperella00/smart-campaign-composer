@@ -41,6 +41,7 @@ export const replies: Samples = {
         }
       },
       "notice": "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır.",
+      "previews": null,
       "problems": [],
       "reach": null,
       "rule": {
@@ -76,6 +77,32 @@ export const replies: Samples = {
       "generating": false,
       "id": 1,
       "notice": "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır.",
+      "previews": {
+        "email": {
+          "example": {
+            "city": "İzmir",
+            "first_name": "Ayşe"
+          },
+          "longest": [
+            {
+              "city": "İzmir",
+              "first_name": null
+            }
+          ]
+        },
+        "sms": {
+          "example": {
+            "city": "İzmir",
+            "first_name": "Ayşe"
+          },
+          "longest": [
+            {
+              "city": "İzmir",
+              "first_name": "Mehmet"
+            }
+          ]
+        }
+      },
       "problems": [
         "SMS boş",
         "Email konusu boş",
@@ -121,6 +148,40 @@ export const replies: Samples = {
       "generating": false,
       "id": 2,
       "notice": "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır.",
+      "previews": {
+        "email": {
+          "example": {
+            "city": "İzmir",
+            "first_name": "Ayşe"
+          },
+          "longest": [
+            {
+              "city": "İzmir",
+              "first_name": null
+            },
+            {
+              "city": "Ankara",
+              "first_name": "Can"
+            }
+          ]
+        },
+        "sms": {
+          "example": {
+            "city": "İzmir",
+            "first_name": "Ayşe"
+          },
+          "longest": [
+            {
+              "city": "İzmir",
+              "first_name": "Mehmet"
+            },
+            {
+              "city": "Ankara",
+              "first_name": "Can"
+            }
+          ]
+        }
+      },
       "problems": [
         "SMS boş",
         "Email konusu boş",
@@ -158,6 +219,16 @@ export const replies: Samples = {
       "generating": false,
       "id": 3,
       "notice": "",
+      "previews": {
+        "email": {
+          "example": null,
+          "longest": []
+        },
+        "sms": {
+          "example": null,
+          "longest": []
+        }
+      },
       "problems": [
         "SMS boş",
         "Email konusu boş",
@@ -255,6 +326,89 @@ export const replies: Samples = {
     },
     "status": 200
   },
+  "fills": [
+    {
+      "length": 56,
+      "person": {
+        "city": "İzmir",
+        "first_name": "Ayşe"
+      },
+      "template": "\n {{first_name}} 👋 Bu metin isimle başlıyor.\n{{first_name}}, {{city}} ve {{city}}!",
+      "text": "\n Ayşe 👋 Bu metin isimle başlıyor.\nAyşe, İzmir ve İzmir!"
+    },
+    {
+      "length": 84,
+      "person": {
+        "city": "İzmir",
+        "first_name": null
+      },
+      "template": "\n {{first_name}} 👋 Bu metin isimle başlıyor.\n{{first_name}}, {{city}} ve {{city}}!",
+      "text": "\n Değerli müşterimiz 👋 Bu metin isimle başlıyor.\nDeğerli müşterimiz, İzmir ve İzmir!"
+    },
+    {
+      "length": 56,
+      "person": {
+        "city": "Ankara",
+        "first_name": "Can"
+      },
+      "template": "\n {{first_name}} 👋 Bu metin isimle başlıyor.\n{{first_name}}, {{city}} ve {{city}}!",
+      "text": "\n Can 👋 Bu metin isimle başlıyor.\nCan, Ankara ve Ankara!"
+    },
+    {
+      "length": 25,
+      "person": {
+        "city": "İzmir",
+        "first_name": "Ayşe"
+      },
+      "template": "{{first_name}}, {{city}} seni bekliyor",
+      "text": "Ayşe, İzmir seni bekliyor"
+    },
+    {
+      "length": 39,
+      "person": {
+        "city": "İzmir",
+        "first_name": null
+      },
+      "template": "{{first_name}}, {{city}} seni bekliyor",
+      "text": "Değerli müşterimiz, İzmir seni bekliyor"
+    },
+    {
+      "length": 25,
+      "person": {
+        "city": "Ankara",
+        "first_name": "Can"
+      },
+      "template": "{{first_name}}, {{city}} seni bekliyor",
+      "text": "Can, Ankara seni bekliyor"
+    },
+    {
+      "length": 43,
+      "person": {
+        "city": "İzmir",
+        "first_name": "Ayşe"
+      },
+      "template": "Selam {{first_name}}, {{city}} mağazasında %30 indirim 🎉",
+      "text": "Selam Ayşe, İzmir mağazasında %30 indirim 🎉"
+    },
+    {
+      "length": 45,
+      "person": {
+        "city": "İzmir",
+        "first_name": "Mehmet"
+      },
+      "template": "Selam {{first_name}}, {{city}} mağazasında %30 indirim 🎉",
+      "text": "Selam Mehmet, İzmir mağazasında %30 indirim 🎉"
+    },
+    {
+      "length": 43,
+      "person": {
+        "city": "Ankara",
+        "first_name": "Can"
+      },
+      "template": "Selam {{first_name}}, {{city}} mağazasında %30 indirim 🎉",
+      "text": "Selam Can, Ankara mağazasında %30 indirim 🎉"
+    }
+  ],
   "ready": {
     "body": {
       "approved_at": null,
@@ -285,6 +439,32 @@ export const replies: Samples = {
         }
       },
       "notice": "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır.",
+      "previews": {
+        "email": {
+          "example": {
+            "city": "İzmir",
+            "first_name": "Ayşe"
+          },
+          "longest": [
+            {
+              "city": "İzmir",
+              "first_name": null
+            }
+          ]
+        },
+        "sms": {
+          "example": {
+            "city": "İzmir",
+            "first_name": "Ayşe"
+          },
+          "longest": [
+            {
+              "city": "İzmir",
+              "first_name": "Mehmet"
+            }
+          ]
+        }
+      },
       "problems": [],
       "reach": {
         "email": 2,
@@ -421,6 +601,7 @@ export const replies: Samples = {
         }
       },
       "notice": "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır.",
+      "previews": null,
       "problems": [],
       "reach": null,
       "rule": {

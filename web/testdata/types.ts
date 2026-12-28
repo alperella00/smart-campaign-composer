@@ -1,4 +1,4 @@
-import type { Approval, Campaign, CampaignView, CampaignWithReach, RejectionBody } from '../src/api'
+import type { Approval, Campaign, CampaignView, CampaignWithReach, Person, RejectionBody } from '../src/api'
 
 export interface Reply<T> {
   status: number
@@ -28,6 +28,8 @@ export interface Samples {
     | 'stale_version',
     Reply<RejectionBody>
   >
+  /** Onayın yazdığı mesajlar; ekranın doldurması aynı sonucu vermeli. */
+  fills: { template: string; person: Person; text: string; length: number }[]
   /** Akan cevabın ham hali. */
   streams: Record<'sms' | 'email' | 'corrected' | 'cut' | 'invalid', string>
 }

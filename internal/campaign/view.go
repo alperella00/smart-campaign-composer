@@ -19,6 +19,8 @@ type View struct {
 	Edited
 	// Reach yalnızca taslakta vardır. Onaydan sonra kişiler bellidir, Messages'tan okunur.
 	Reach *audience.Reach `json:"reach"`
+	// Previews da yalnızca taslakta vardır.
+	Previews map[string]Preview `json:"previews"`
 	// Messages: kanal → durum → mesaj sayısı.
 	Messages map[string]map[string]int `json:"messages"`
 }
@@ -44,7 +46,11 @@ func Load(ctx context.Context, db *pgxpool.Pool, id int64, now time.Time) (View,
 			return err
 		}
 		reach, err := audience.Count(ctx, tx, rule, now)
+		if err != nil {
+			return err
+		}
 		view.Reach = &reach
+		view.Previews, err = Previews(ctx, tx, rule, now)
 		return err
 	})
 	return view, err

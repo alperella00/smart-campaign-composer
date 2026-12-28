@@ -50,14 +50,28 @@ export interface Reach {
   everyone: boolean
 }
 
+export interface Person {
+  first_name: string | null
+  city: string
+}
+
+/** Bir kanalın metnini doldurup saymak için o kanalın alıcıları. */
+export interface Preview {
+  example: Person | null
+  /** Hangi metin yazılırsa yazılsın en uzun sonucu bunlardan biri verir. Alıcı yoksa boş. */
+  longest: Person[]
+}
+
 /** Yeni kampanya ve brief değiştirme cevabı. */
 export interface CampaignWithReach extends Campaign {
   reach: Reach
+  previews: Record<Channel, Preview>
 }
 
-/** GET /api/campaigns/{id}. reach yalnızca taslakta doludur. */
+/** GET /api/campaigns/{id}. reach ve previews yalnızca taslakta doludur. */
 export interface CampaignView extends Campaign {
   reach: Reach | null
+  previews: Record<Channel, Preview> | null
   messages: Record<Channel, Record<MessageStatus, number>>
 }
 

@@ -21,7 +21,8 @@ type briefRequest struct {
 // briefReply, kaydedilen kampanya ve seçilen kitledir.
 type briefReply struct {
 	campaign.Edited
-	Reach audience.Reach `json:"reach"`
+	Reach    audience.Reach              `json:"reach"`
+	Previews map[string]campaign.Preview `json:"previews"`
 }
 
 func (s *Server) create(ctx context.Context, _ int64, r createRequest) (any, error) {
@@ -74,11 +75,15 @@ func (s *Server) saveAudience(ctx context.Context, brief string, save func(audie
 	if err != nil {
 		return nil, err
 	}
+	previews, err := campaign.Previews(ctx, s.DB, found.Rule, now)
+	if err != nil {
+		return nil, err
+	}
 	saved, err := save(found.Rule)
 	if err != nil {
 		return nil, err
 	}
-	return briefReply{Edited: saved.Checked(), Reach: reach}, nil
+	return briefReply{Edited: saved.Checked(), Reach: reach, Previews: previews}, nil
 }
 
 // briefAdvice. Invalid'in ayrıntısı Claude'a yazılmıştır, pazarlamacıya bir şey söylemez.
