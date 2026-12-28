@@ -191,7 +191,7 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 
 **Neden birlikte:** Ayrı kaydedilseydi ekranda "son 7 gün" diyen brief'in altında hâlâ 30 günlük kural durabilirdi. Pazarlamacı 7 günlük kitleyi onayladığını sanır, mesaj 30 günlük kitleye giderdi ve gönderilen mesaj geri alınamaz. Metin de brief'e bağlıdır: indirim %20'den %30'a çıkınca kitle aynı kalır, ama eski metin yanlış oranı söyler.
 
-**Brief adresleri:** `POST /api/campaigns` yeni kampanya açar, `PUT /api/campaigns/{id}/brief` brief'i değiştirir. İkisi de kural çıkana kadar bekler ve aynı cevabı verir: kampanya, kural, kanal başına kişi sayısı, kuralı hangi LLM'in çıkardığı ve mock ise uyarısı.
+**Brief adresleri:** `POST /api/campaigns` yeni kampanya açar, `PUT /api/campaigns/{id}/brief` brief'i değiştirir. İkisi de kural çıkana kadar bekler ve aynı cevabı verir: kampanya, kural, kanal başına kişi sayısı, önizleme kişileri (Karar 8), kuralı hangi LLM'in çıkardığı ve mock ise uyarısı.
 - Kişiler kayıttan önce sayılır; sayım başarısız olursa hiçbir şey kaydedilmemiş olur.
 - Claude'un sorusu `needs_clarification`, hataları `llm_refused`, `llm_invalid`, `llm_unavailable` gibi ayrı kodlarla döner. Mesaj pazarlamacıya ne yapabileceğini söyler, teknik ayrıntı yalnızca loga yazılır.
 - İsteğin tamamı en fazla 110 saniyedir: Claude'un 90 saniyesinden uzun, kilitten kısa.
@@ -420,13 +420,22 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 
 **Değişkenler:** Yalnızca `{{first_name}}` ve `{{city}}`. Bilinmeyen değişken reddedilir. Değişkenler yalın kullanılır: "Merhaba {{first_name}}, ...". Türkçe ek isme göre değiştiği için (Ayşe'ye, Alper'e) değişkene ek getirilmez. Bu kural prompt'ta yazar; backend de değişkenden hemen sonra kesme işareti, harf veya rakam gelirse şablonu reddeder.
 
-**Limit:** Doldurulmuş metinde, her alıcı için, Unicode karakter (Go'da rune) sayılarak kontrol edilir. Aşan alıcı varsa onay durur; kaç kişide aşıldığı ve en uzun hali gösterilir. Pazarlamacı metni düzenler veya yeniden ürettirir. Önizleme en uzun sonucu veren alıcıyı da gösterir.
+**Limit:** Doldurulmuş metinde, her alıcı için, Unicode karakter (Go'da rune) sayılarak kontrol edilir. Aşan alıcı varsa onay durur; kaç kişide aşıldığı ve en uzun hali gösterilir. Pazarlamacı metni düzenler veya yeniden ürettirir. Önizlemede örnek kişi ile en uzun sonucu veren alıcı arasında geçilebilir.
+
+**Yazarken sayaç:** SMS (160) ve email konusu (80) kutusunun sayacı, kutudaki yazıyı değil metnin en uzun alıcıdaki halini sayar: `162 / 160 · en uzun alıcıda`. Uzunluk isimden de şehirden de gelebilir. Metinde değişken yoksa yalnızca sayı yazar.
+- **Neden:** Metnin sığmadığını yazarken öğrenmek isteriz, uğraşıp onayla butonuna bastıktan sonra değil.
+- API taslakla birlikte kanal başına, yalnızca o kanala izni olanlardan, örnek bir alıcı ve kısa bir liste döner (`previews`). Listede isim ve şehir aynı kişiden çift olarak gelir. Hem ismi hem şehri başka bir alıcınınkinden uzun olmayan listeye girmez: metin yalnızca isim ve şehirle uzadığı için o kişi hiçbir metinde en uzun çıkamaz. Geriye birkaç kişi kalır.
+- Sınır aşılınca "Göndermeden önce"de "Onay kapalı: SMS en uzun alıcıda 162 karakter" yazar ve onay kapanır.
+- Kayıttan dönen `problems`'ta uzunluk yoktur; uzunluğu yazarken ekran, onayda backend hesaplar. Son söz onaydaki kontroldedir, çünkü sayfa açıkken izinler değişebilir.
+- Doldurma iki yerde yazılıdır (Go ve ekran). Ayrı düşmesinler diye Go testi onayın gerçekten yazdığı mesajları ve uzunluklarını örnek dosyaya yazar, Vitest aynı sonucu bulur (Karar 11).
 
 **İsim boşsa:** "değerli müşterimiz" yazılır, metnin başındaysa büyük harfle başlar. Çoğu isimden uzun olduğu için limite dahildir. Şehir her kullanıcıda zorunludur.
 
 **Saklama:** Doldurulmuş metin onayda mesaj satırına yazılır. Tekrar denemelerde aynı anahtarla aynı metin gider.
 
 **Elenen alternatifler:**
+- **Sayacın kutudaki yazıyı sayması:** En basiti, ama `{{first_name}}` 14 karakter, en uzun isim 20 karakterdir. Kutuda 156 yazarken onay 162 diye reddedilirdi.
+- **Uzunluğu kaydedince backend'in sayması:** Hesap tek yerde kalırdı, ama sayaç yazarken değişmezdi.
 - **Aşan metni kesmek:** Cümle veya indirim bilgisi yarım kalabilir.
 - **Aşan alıcıyı atlamak:** Kimse adı uzun diye mesajdan mahrum kalmamalı.
 - **Eki kodla üretmek:** Yalnızca son sesli harfe bakmak yetmiyor (Kemal'e ama Erdal'a); istisna listesi ve her ek için ayrı kural gerekir.
@@ -460,7 +469,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 
 **Neden:** Bağlantı kopsa da bir sonraki istek doğru sayıyı getirir. Yaklaşık 1 saniyelik gecikme yeterli.
 
-Adres `GET /api/campaigns/{id}`'dir; sayfa açılırken ve "Yenile"de de aynı adres kullanılır. Kampanyayı, sorun ve uyarıları, üretimin sürüp sürmediğini, kanal ve duruma göre mesaj sayılarını döner. Kitlenin kişi sayısı yalnızca taslakta vardır; onaydan sonra kişiler bellidir, mesajlardan sayılır. Hepsi veritabanının aynı anından okunur, yoksa ekranda "gönderiliyor" yazarken bekleyen mesaj kalmamış görünebilirdi.
+Adres `GET /api/campaigns/{id}`'dir; sayfa açılırken ve "Yenile"de de aynı adres kullanılır. Kampanyayı, sorun ve uyarıları, üretimin sürüp sürmediğini, kanal ve duruma göre mesaj sayılarını döner. Kitlenin kişi sayısı ve önizleme kişileri (Karar 8) yalnızca taslakta vardır; onaydan sonra kişiler bellidir, mesajlardan sayılır. Hepsi veritabanının aynı anından okunur, yoksa ekranda "gönderiliyor" yazarken bekleyen mesaj kalmamış görünebilirdi.
 
 Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 göstermek "hiçbir şey gitmedi" gibi okunurdu.
 
@@ -481,7 +490,7 @@ Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 g�
 **Kurallar:**
 - Frontend yalnızca Go API ile konuşur, API key frontend'e hiç girmez.
 - Brief ve üretilen metin düz yazı olarak gösterilir, `v-html` kullanılmaz.
-- Karakter sayacı emojiyi tek karakter sayacak şekilde yazılır, ama asıl limit kontrolü backend'dedir.
+- Karakter sayacı emojiyi tek karakter sayar ve en uzun alıcıya göredir (Karar 8), ama asıl limit kontrolü backend'dedir.
 
 ### Ekranların düzeni
 
@@ -490,7 +499,7 @@ Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 g�
 **Neden:** Onay, brief'i, kitleyi ve metni karşılaştırıp karar vermektir; üçü aynı anda görünmelidir. Onay kapalıysa nedeni de aynı sayfadadır.
 
 - **Adım çubuğu:** Kitle > Metinler > Onay > Gönderim. Sayfa değiştirmez, bölüme götürür; "Onay" sağdaki kartlara götürür.
-- **Sağ sütun:** Üstte "Göndermeden önce" kartları, altında örnek bir isimle doldurulmuş önizleme. Sayfa kayarken yerinde kalır, sığmazsa kendi içinde kayar. Onay kapalıysa nedeni burada yazar. Kitle herkesi seçiyorsa gereken ek onay burada işaretlenir.
+- **Sağ sütun:** Üstte "Göndermeden önce" kartları, altında örnek bir kişiyle doldurulmuş önizleme; en uzun alıcıya geçilebilir (Karar 8). Sayfa kayarken yerinde kalır, sığmazsa kendi içinde kayar. Onay kapalıysa nedeni burada yazar. Kitle herkesi seçiyorsa gereken ek onay burada işaretlenir.
 - **Alt çubuk:** "Kaydet" ve "Onayla ve gönder". İkincisine basınca istek gitmez; çubukta "135 SMS ve 153 email gidecek, geri alınamaz" yazar, "Vazgeç" ve "Gönder" çıkar. İstek yalnızca "Gönder" ile gider.
 - Claude'un sorusu brief kutusunun altında çıkar, yazılan brief kutuda kalır.
 - "Sonucu bilinmiyor ne demek?" kartı yalnızca böyle bir mesaj varsa çıkar.
@@ -514,7 +523,7 @@ Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 g�
 
 ### Ekran testleri
 
-- **Örnek cevaplar elle yazılmaz:** Vitest'in kullandığı cevapları Go testi gerçek API'den üretir. Başarılı cevapların yanında ret cevapları ve akan metnin ham hali de vardır. Aynı test, API'nin bugünkü cevabını dosyayla karşılaştırır: alan adı veya tipi değişirse düşer. Numara, saat ve metin değişebildiği için değerlere bakılmaz; yalnızca ekranın bakıp karar verdiği sabitler (durum, hata kodu, koşul tipi, olay sırası) değeriyle karşılaştırılır. Dosyayı `make samples` yazar. `vue-tsc` aynı dosyayı ekranın tipleriyle karşılaştırır; böylece API, örnek cevap ve ekran birbirinden ayrı düşemez.
+- **Örnek cevaplar elle yazılmaz:** Vitest'in kullandığı cevapları Go testi gerçek API'den üretir. Başarılı cevapların yanında ret cevapları ve akan metnin ham hali de vardır. Aynı test, API'nin bugünkü cevabını dosyayla karşılaştırır: alan adı veya tipi değişirse düşer. Numara, saat ve metin değişebildiği için değerlere bakılmaz; yalnızca ekranın bakıp karar verdiği sabitler (durum, hata kodu, koşul tipi, olay sırası) ve doldurulmuş metin örnekleri (Karar 8) değeriyle karşılaştırılır. Dosyayı `make samples` yazar. `vue-tsc` aynı dosyayı ekranın tipleriyle karşılaştırır; böylece API, örnek cevap ve ekran birbirinden ayrı düşemez.
 - **Tip kontrolü:** `make test` `vue-tsc`'yi de çalıştırır, çünkü Vite ve Vitest TypeScript tiplerini kontrol etmez, yalnızca siler.
 - **Sıra:** Önce ekran testleri, sonra Go testleri çalışır; böylece Vitest çalışırken Postgres açık olmaz. İlki düşse de ikincisi çalışır, biri düşerse `make test` hata döner.
 - **Görünüş test edilmez:** Testler ekrandaki parçayı CSS sınıfıyla değil yazısıyla bulur, tasarım değişince düşmezler.
