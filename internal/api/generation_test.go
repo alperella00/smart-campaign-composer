@@ -128,7 +128,7 @@ func TestGenerationNeedsTheSeenDraft(t *testing.T) {
 func TestVersionsChainWithoutRefresh(t *testing.T) {
 	f, _ := setup(t)
 	id := f.draft(cart30)
-	c, err := f.start(id, 1).SaveBrief(t.Context(), "%40 indirim", parseRule(t, shouted(inIzmir)))
+	c, err := f.start(id, 1).SaveBrief(t.Context(), "%40 indirim", parseRule(t, shouted(inIzmir)), "claude")
 	if err != nil || c.Version != 2 || c.Brief != "%40 indirim" || c.SMSBody+c.EmailSubject+c.EmailBody != "" {
 		t.Fatalf("yeni brief: %+v (%v)", c, err)
 	}
@@ -144,11 +144,11 @@ func TestVersionsChainWithoutRefresh(t *testing.T) {
 	if err := failed.Release(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if c, err = f.start(id, c.Version).SaveText(t.Context(), smsText("%40 indirim")); err != nil || c.Version != 3 {
+	if c, err = f.start(id, c.Version).SaveText(t.Context(), smsText("%40 indirim"), "claude"); err != nil || c.Version != 3 {
 		t.Fatalf("SMS: %+v (%v)", c, err)
 	}
 	subject, body := "Konu", "Metin"
-	c, err = f.start(id, c.Version).SaveText(t.Context(), campaign.Text{EmailSubject: &subject, EmailBody: &body})
+	c, err = f.start(id, c.Version).SaveText(t.Context(), campaign.Text{EmailSubject: &subject, EmailBody: &body}, "claude")
 	if err != nil || c.Version != 4 || c.SMSBody != "%40 indirim" || c.EmailSubject != subject || c.EmailBody != body || c.Brief != "%40 indirim" {
 		t.Fatalf("email: %+v (%v)", c, err)
 	}
@@ -166,10 +166,10 @@ func TestLateGeneration(t *testing.T) {
 	f, _ := setup(t)
 	saves := map[string]func(context.Context, campaign.Generation) (campaign.Campaign, error){
 		"metin": func(ctx context.Context, g campaign.Generation) (campaign.Campaign, error) {
-			return g.SaveText(ctx, smsText("Geç gelen metin"))
+			return g.SaveText(ctx, smsText("Geç gelen metin"), "claude")
 		},
 		"brief": func(ctx context.Context, g campaign.Generation) (campaign.Campaign, error) {
-			return g.SaveBrief(ctx, "Geç gelen brief", parseRule(t, cart30))
+			return g.SaveBrief(ctx, "Geç gelen brief", parseRule(t, cart30), "claude")
 		},
 	}
 	for name, c := range map[string]struct {

@@ -77,31 +77,35 @@ func (g Generation) Saved(channel string, change bool) (Text, error) {
 	return saved, nil
 }
 
-// SaveText üretilen metni kaydeder ve kilidi açar.
-func (g Generation) SaveText(ctx context.Context, t Text) (Campaign, error) {
-	return g.save(ctx, nil, nil, t)
+// SaveText üretilen metni kaydeder ve kilidi açar. source, metni yazan LLM'dir.
+func (g Generation) SaveText(ctx context.Context, t Text, source string) (Campaign, error) {
+	return g.save(ctx, nil, nil, t, source)
 }
 
 // SaveBrief yeni brief'i ve kuralını kaydeder, eski metinleri siler ve kilidi açar.
 // Kural doğrulanmış tiptedir; Claude'un ham cevabı buraya verilemez.
-func (g Generation) SaveBrief(ctx context.Context, brief string, rule audience.Rule) (Campaign, error) {
+func (g Generation) SaveBrief(ctx context.Context, brief string, rule audience.Rule, source string) (Campaign, error) {
 	raw, err := json.Marshal(rule)
 	if err != nil {
 		return Campaign{}, err
 	}
 	empty := ""
-	return g.save(ctx, &brief, raw, Text{&empty, &empty, &empty})
+	return g.save(ctx, &brief, raw, Text{&empty, &empty, &empty}, source)
 }
 
 // save yalnızca kampanya üretimin başladığı haldeyse yazar. Kilidin süresi dolduysa araya
 // giren olabilir: generation_no yeni üretimi, version düzenlemeyi, status onayı yakalar.
-func (g Generation) save(ctx context.Context, brief *string, rule []byte, t Text) (Campaign, error) {
+// source yalnızca yazılan parçaların kaynağı olur, silinen metnin kaynağı da silinir.
+func (g Generation) save(ctx context.Context, brief *string, rule []byte, t Text, source string) (Campaign, error) {
 	c, err := one(ctx, g.db, `UPDATE campaigns SET
 			brief = coalesce($4, brief), rule = coalesce($5, rule), sms_body = coalesce($6, sms_body),
 			email_subject = coalesce($7, email_subject), email_body = coalesce($8, email_body),
+			rule_source = CASE WHEN $5 IS NULL THEN rule_source ELSE $9 END,
+			sms_source = CASE WHEN $6 IS NULL THEN sms_source WHEN $6 = '' THEN '' ELSE $9 END,
+			email_source = CASE WHEN $8 IS NULL THEN email_source WHEN $8 = '' THEN '' ELSE $9 END,
 			version = version + 1, generating_until = NULL
 		WHERE id = $1 AND generation_no = $2 AND version = $3 AND status = 'draft' RETURNING `+columns,
-		g.Campaign.ID, g.Campaign.GenerationNo, g.Campaign.Version, brief, rule, t.SMSBody, t.EmailSubject, t.EmailBody)
+		g.Campaign.ID, g.Campaign.GenerationNo, g.Campaign.Version, brief, rule, t.SMSBody, t.EmailSubject, t.EmailBody, source)
 	if isNotFound(err) {
 		err = whyUnchanged(ctx, g.db, g.Campaign.ID, g.Campaign.Version)
 	}

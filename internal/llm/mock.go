@@ -12,11 +12,9 @@ import (
 	"unicode"
 
 	"smart-campaign-composer/internal/audience"
+	"smart-campaign-composer/internal/campaign"
 	"smart-campaign-composer/internal/city"
 )
-
-// MockNotice, mock'un çıkardığı her kuralın üstünde gösterilir.
-const MockNotice = "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır."
 
 // Mock, API key yokken Claude'un yerine geçer. Dil anlamaz, bildiği kelimeleri arar.
 // Bildiğini koşula çevirir; kitleyi değiştirdiğini bilip çeviremediğinde durup sorar.
@@ -24,7 +22,7 @@ type Mock struct {
 	Pause time.Duration // metnin kelimeleri arasındaki bekleme; akış ekranda görünsün diye
 }
 
-func (Mock) Name() string { return "mock" }
+func (Mock) Name() string { return campaign.SourceMock }
 
 // Audience, Claude gibi ham metin üretir ve onu aynı kontrolden geçirir.
 func (Mock) Audience(ctx context.Context, brief string) (Audience, error) {
@@ -35,11 +33,7 @@ func (Mock) Audience(ctx context.Context, brief string) (Audience, error) {
 	if err != nil {
 		return Audience{}, err
 	}
-	result, err := ReadAudience(Answer{Stop: "end_turn", Text: text})
-	if err == nil && result.Question == "" {
-		result.Notice = MockNotice
-	}
-	return result, err
+	return ReadAudience(Answer{Stop: "end_turn", Text: text})
 }
 
 func mockAudience(brief string) (string, error) {

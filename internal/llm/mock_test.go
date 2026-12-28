@@ -21,17 +21,14 @@ func mock(t *testing.T, brief string) (rule string, got llm.Audience) {
 		t.Fatalf("%q: %v", brief, err)
 	}
 	if got.Question != "" {
-		if _, err := json.Marshal(got.Rule); err == nil || got.Notice != "" {
-			t.Fatalf("%q: soruyla birlikte kural veya uyarı geldi: %+v", brief, got)
+		if _, err := json.Marshal(got.Rule); err == nil {
+			t.Fatalf("%q: soruyla birlikte kural geldi: %+v", brief, got)
 		}
 		return "", got
 	}
 	raw, err := json.Marshal(got.Rule)
 	if err != nil {
 		t.Fatal(err)
-	}
-	if got.Notice != llm.MockNotice {
-		t.Fatalf("%q: mock uyarısı yok", brief)
 	}
 	if short, ok := strings.CutPrefix(string(raw), `{"audience":"filtered","conditions":[`); ok {
 		return strings.TrimSuffix(short, "]}"), got

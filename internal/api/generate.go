@@ -20,12 +20,6 @@ type generateRequest struct {
 	Request *string `json:"request"`
 }
 
-// generated, "done" olayının verisidir: kaydedilmiş kampanya ve yeni sürümü.
-type generated struct {
-	campaign.Edited
-	LLM string `json:"llm"`
-}
-
 // generate tek kanalın metnini ürettirir ve yazılırken tarayıcıya akıtır. Üretim başlamadan
 // gelen ret normal bir JSON cevabıdır; başladıktan sonrası olay olarak gider:
 //
@@ -49,7 +43,7 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 	// Buraya gelindiğinde kilit açılmıştır; tarayıcı hatayı görür görmez yeniden isteyebilir.
 	switch {
 	case err == nil:
-		stream.send("done", generated{Edited: c.Checked(), LLM: s.LLM.Name()})
+		stream.send("done", c.Checked())
 	case stream == nil:
 		fail(w, err)
 	default:
@@ -101,7 +95,7 @@ func (s *Server) writeText(ctx context.Context, id int64, r generateRequest, ope
 	if err != nil {
 		return campaign.Campaign{}, err
 	}
-	return g.SaveText(ctx, text)
+	return g.SaveText(ctx, text, s.LLM.Name())
 }
 
 var textAdvice = map[llm.Problem]string{

@@ -19,6 +19,7 @@ import (
 
 	"smart-campaign-composer/internal/api"
 	"smart-campaign-composer/internal/backoff"
+	"smart-campaign-composer/internal/campaign"
 	"smart-campaign-composer/internal/claudetest"
 	"smart-campaign-composer/internal/llm"
 )
@@ -182,7 +183,7 @@ func (f fixture) waitUnlocked(id int64) {
 func TestBriefToApprovalWithoutKey(t *testing.T) {
 	f, _ := setup(t)
 	c := f.create("İzmir'deki müşterilere %30 indirim")
-	if c.status != 200 || c.ID == 0 || c.Version != 1 || c.LLM != "mock" || c.Notice != llm.MockNotice {
+	if c.status != 200 || c.ID == 0 || c.Version != 1 || c.RuleSource != "mock" || c.Notice != campaign.MockNotice {
 		t.Fatalf("yeni kampanya: %+v", c)
 	}
 	if c.Reach.Matched != 4 || c.Reach.SMS != 2 || c.Reach.Email != 2 || c.Reach.Everyone {
@@ -281,7 +282,7 @@ func TestNewBriefClearsTexts(t *testing.T) {
 	f, _ := setup(t)
 	id := f.draft(inIzmir)
 	got := f.withClaude(claude(t, says(okIzmir))).changeBrief(id, 1, "İzmir'dekilere %40")
-	if got.status != 200 || got.Version != 2 || got.LLM != "claude-haiku-5-5" || got.Notice != "" {
+	if got.status != 200 || got.Version != 2 || got.RuleSource != "claude-haiku-5-5" || got.Notice != "" {
 		t.Fatalf("brief değiştirme: %+v", got)
 	}
 	var clean bool

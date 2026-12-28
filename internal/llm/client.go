@@ -36,7 +36,7 @@ var Default = Limits{
 
 // Model, Claude veya onun yerine geçen mock'tur.
 type Model interface {
-	Name() string // ekranda gösterilir
+	Name() string // kitlenin ve metnin kaynağı olarak kaydedilir
 	Audience(ctx context.Context, brief string) (Audience, error)
 	Write(ctx context.Context, job Job, out Output) (campaign.Text, error)
 	Stats() []Stat // /metrics için

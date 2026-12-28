@@ -21,9 +21,7 @@ type briefRequest struct {
 // briefReply, kaydedilen kampanya ve seçilen kitledir.
 type briefReply struct {
 	campaign.Edited
-	Reach  audience.Reach `json:"reach"`
-	LLM    string         `json:"llm"`    // kuralı kim çıkardı: model adı veya "mock"
-	Notice string         `json:"notice"` // mock uyarısı, Claude'da boştur
+	Reach audience.Reach `json:"reach"`
 }
 
 func (s *Server) create(ctx context.Context, _ int64, r createRequest) (any, error) {
@@ -31,7 +29,7 @@ func (s *Server) create(ctx context.Context, _ int64, r createRequest) (any, err
 		return nil, err
 	}
 	return s.saveAudience(ctx, r.Brief, func(rule audience.Rule) (campaign.Campaign, error) {
-		return campaign.Create(ctx, s.DB, r.Brief, rule)
+		return campaign.Create(ctx, s.DB, r.Brief, rule, s.LLM.Name())
 	})
 }
 
@@ -47,7 +45,7 @@ func (s *Server) changeBrief(ctx context.Context, id int64, r briefRequest) (any
 	}
 	defer release(ctx, g)
 	return s.saveAudience(ctx, r.Brief, func(rule audience.Rule) (campaign.Campaign, error) {
-		return g.SaveBrief(ctx, r.Brief, rule)
+		return g.SaveBrief(ctx, r.Brief, rule, s.LLM.Name())
 	})
 }
 
@@ -80,7 +78,7 @@ func (s *Server) saveAudience(ctx context.Context, brief string, save func(audie
 	if err != nil {
 		return nil, err
 	}
-	return briefReply{Edited: saved.Checked(), Reach: reach, LLM: s.LLM.Name(), Notice: found.Notice}, nil
+	return briefReply{Edited: saved.Checked(), Reach: reach}, nil
 }
 
 // briefAdvice. Invalid'in ayrıntısı Claude'a yazılmıştır, pazarlamacıya bir şey söylemez.

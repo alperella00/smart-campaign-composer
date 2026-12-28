@@ -114,11 +114,13 @@ type reply struct {
 	SMS        int       `json:"sms"`
 	Email      int       `json:"email"`
 
-	ID     int64           `json:"id"`
-	Rule   json.RawMessage `json:"rule"`
-	Reach  audience.Reach  `json:"reach"`
-	LLM    string          `json:"llm"`
-	Notice string          `json:"notice"`
+	ID          int64           `json:"id"`
+	Rule        json.RawMessage `json:"rule"`
+	Reach       audience.Reach  `json:"reach"`
+	RuleSource  string          `json:"rule_source"`
+	SMSSource   string          `json:"sms_source"`
+	EmailSource string          `json:"email_source"`
+	Notice      string          `json:"notice"`
 }
 
 func call(ctx context.Context, method, address, body string) (reply, error) {

@@ -108,7 +108,7 @@ func TestGenerateBothChannelsWithoutKey(t *testing.T) {
 	f, _ := setup(t)
 	c := f.create("İzmir'deki müşterilere %30 indirim")
 	first := f.generate(t.Context(), c.ID, write(c.Version, "sms"))
-	if strings.Join(first.Events, " ") != "text done" || first.Version != 2 || first.LLM != "mock" ||
+	if strings.Join(first.Events, " ") != "text done" || first.Version != 2 || first.SMSSource != "mock" ||
 		!strings.Contains(first.SMSBody, "%30") || first.Preview["sms_body"] != first.SMSBody || first.Body != "" {
 		t.Fatalf("SMS: %+v", first)
 	}
@@ -120,7 +120,7 @@ func TestGenerateBothChannelsWithoutKey(t *testing.T) {
 	// SMS'i yeniden üretmek email'i ve kitleyi değiştirmez.
 	third := f.withClaude(claude(t, sms("Selam, %30 indirim"))).generate(t.Context(), c.ID, write(3, "sms"))
 	if third.last() != "done" || third.SMSBody != "Selam, %30 indirim" || third.Subject != second.Subject || third.Body != second.Body ||
-		string(third.Rule) != string(second.Rule) || third.LLM != "claude-haiku-5-5" {
+		string(third.Rule) != string(second.Rule) || third.SMSSource != "claude-haiku-5-5" {
 		t.Fatalf("yeniden SMS: %+v", third)
 	}
 	if got := f.approve(c.ID, `{"version":4}`); got.status != 200 || got.SMS != 2 || got.Email != 2 {
