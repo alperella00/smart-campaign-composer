@@ -1,5 +1,7 @@
 // Kuralı ve kaynağı pazarlamacının okuyacağı yazıya çevirir.
-import type { Condition, Rule } from './api'
+import type { Channel, Condition, Rule } from './api'
+
+export const channelNames: Record<Channel, string> = { sms: 'SMS', email: 'Email' }
 
 export interface Label {
   name: string

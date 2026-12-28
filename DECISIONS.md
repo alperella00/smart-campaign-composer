@@ -175,7 +175,7 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 
 **Kanal başına ayrı istek, sırayla:** İki kanal da seçiliyse ekran önce SMS'i üretir, "bitti" olayıyla dönen sürümle email'i başlatır. Her üretim tek kanalın metnini yazar; ilk üretim, "yeniden üret" ve "Ne değişsin?" aynı yoldan geçer.
 - **Neden:** Bir kanalın hatası diğerinin metnini bozmaz ve her metnin kendi düzeltme hakkı olur. Kampanya kilidi ve tek sürüm bu haliyle yeter. Bedeli, email'in SMS'i beklemesidir.
-- **SMS üretilemezse email yine denenir.** Yalnızca key hatasında (`llm_unauthorized`) veya Claude'a ulaşılamıyorsa (`llm_unavailable`) durulur, çünkü email de aynı hatayı alırdı. Hata ve "yeniden üret" yalnızca başarısız kanalın yanında çıkar. Kampanyanın kendisi reddedildiyse (sürüm eski, onaylanmış, üretim sürüyor) email isteği de aynı cevabı alacağı için gönderilmez.
+- **SMS üretilemezse email yine denenir.** Yalnızca key hatasında (`llm_unauthorized`) veya Claude'a ulaşılamıyorsa (`llm_unavailable`) durulur, çünkü email de aynı hatayı alırdı. Uygulamanın kendi sunucusuna ulaşılamayınca, sunucu hatasında ve bağlantı kopunca da aynı nedenle durulur. Hata ve "yeniden üret" yalnızca başarısız kanalın yanında çıkar. Kampanyanın kendisi reddedildiyse (sürüm eski, onaylanmış, üretim sürüyor) email isteği de aynı cevabı alacağı için gönderilmez.
 - **Email üretilirken SMS kutusuna yazılan kaybolmaz.** Email gelince yalnızca email kutusu güncellenir. SMS düzenlemesi üretim bitince, o anda geçerli olan sürümle kaydedilir; üretim sürerken backend düzenlemeyi reddeder.
 - **İki istek arasında sayfa kapanırsa** SMS kayıtlı kalır. Sayfa açılınca üretim kendiliğinden başlamaz, seçili ama boş kanal için "Email'i üret" butonu çıkar.
 - Email isteğine yazılmış SMS eklenmez. Gerçek Claude denemesinde iki metnin üslubu belirgin farklı çıkarsa yeniden bakılır.
@@ -457,7 +457,7 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 - Ağ, akan metni harfin ortasından bölebilir. Ekran parçaları birleştirerek okur, yarım harf göstermez.
 - Akan metin önizlemedir. Tamamlanıp backend kontrolünden geçmeden kaydedilmez ve onaylanamaz.
 - Adres `POST /api/campaigns/{id}/generate`, gövdesi sürüm, kanal ve varsa "Ne değişsin?" isteğidir. Üretim başlamadan gelen ret (eski sürüm, seçilmemiş kanal, boş metinde istek) normal bir JSON cevabıdır. Başladıktan sonra dört olay vardır: `text` (önizlemeye eklenecek parça), `restart` (önizlemeyi sil, metin baştan yazılıyor), `done` (kaydedildi, yeni sürüm içinde) ve `error` (hiçbir şey kaydedilmedi). Kilit, `done` ve `error` gitmeden önce açılır.
-- Kayıt isteği veritabanına ulaşıp yalnızca cevabı koparsa metin kaydedilmiş olabilir, ekran yine hata gösterir. Sonraki istek "sürüm eski" cevabını alır ve "Yenile" doğru metni getirir.
+- Kayıt isteği veritabanına ulaşıp yalnızca cevabı koparsa metin kaydedilmiş olabilir. Ekran "Bağlantı koptu. Metin kaydedilmiş olabilir, yenileyip bakın" yazar ve "Yenile" doğru metni getirir. Yenilemeden yeniden istenirse "sürüm eski" cevabı gelir, düğme yine çıkar.
 - Üretim sürerken gelen yeni üretim, düzenleme ve onay istekleri backend'de reddedilir. Butonların kapanması yalnızca kolaylıktır; tek istisna, henüz kampanya satırı olmayan ilk brief'tir (Karar 5).
 - Üretim kilidi veritabanındadır ve süresi vardır; API üretim ortasında çökerse kampanya kilitli kalmaz. Geç kalan eski üretim yenisinin üzerine yazamaz.
 - Tarayıcı bağlantısı kapanınca Claude isteği iptal edilir. Süreler ve tekrar kuralı Karar 5'tedir.

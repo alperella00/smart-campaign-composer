@@ -1,7 +1,8 @@
 <script setup lang="ts">
 export type Step = 'Kitle' | 'Metinler' | 'Onay' | 'Gönderim'
 
-defineProps<{ active: Step }>()
+/** links: ekranda var olan bölümlerin adresi. */
+defineProps<{ active: Step; links: Partial<Record<Step, string>> }>()
 
 const steps: Step[] = ['Kitle', 'Metinler', 'Onay', 'Gönderim']
 </script>
@@ -10,7 +11,10 @@ const steps: Step[] = ['Kitle', 'Metinler', 'Onay', 'Gönderim']
   <header>
     <div class="inner">
       <ol aria-label="Adımlar">
-        <li v-for="step in steps" :key="step" :aria-current="step === active ? 'step' : undefined">{{ step }}</li>
+        <li v-for="step in steps" :key="step" :aria-current="step === active ? 'step' : undefined">
+          <a v-if="links[step]" :href="links[step]">{{ step }}</a>
+          <template v-else>{{ step }}</template>
+        </li>
       </ol>
       <a class="button" href="/">Yeni kampanya</a>
     </div>
@@ -47,6 +51,11 @@ li {
   padding: 4px 2px;
   color: var(--muted);
   border-bottom: 2px solid transparent;
+}
+
+li a {
+  color: inherit;
+  text-decoration: none;
 }
 
 li + li {

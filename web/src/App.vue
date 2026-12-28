@@ -1,29 +1,33 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
 import AudienceCard from './AudienceCard.vue'
 import BriefCard from './BriefCard.vue'
 import { CampaignState } from './state'
 import StepBar from './StepBar.vue'
+import TextsSection from './TextsSection.vue'
 
 const campaign = reactive(new CampaignState()) as CampaignState
 const id = Number(new URLSearchParams(location.search).get('campaign'))
 if (id) void campaign.load(id)
+
+const drafting = computed(() => campaign.saved?.status === 'draft')
 </script>
 
 <template>
-  <StepBar active="Kitle" />
+  <StepBar :active="drafting ? 'Metinler' : 'Kitle'" :links="drafting ? { Kitle: '#kitle', Metinler: '#metinler' } : {}" />
   <main>
     <div v-if="id && !campaign.saved" class="card" role="status">
-      <p v-if="campaign.problem">{{ campaign.problem.message }}</p>
+      <p v-if="campaign.problems.page">{{ campaign.problems.page.message }}</p>
       <p v-else>Kampanya açılıyor…</p>
-      <button v-if="campaign.problem?.code === 'offline'" type="button" @click="campaign.load(id)">Tekrar dene</button>
+      <button v-if="campaign.problems.page?.code === 'offline'" type="button" @click="campaign.load(id)">Tekrar dene</button>
     </div>
     <p v-else-if="campaign.saved && campaign.saved.status !== 'draft'" class="card">Bu kampanya onaylandı. Gönderim ekranı hazırlanıyor.</p>
     <template v-else>
-      <BriefCard :campaign="campaign" />
+      <BriefCard id="kitle" :campaign="campaign" />
       <template v-if="campaign.saved && campaign.reach">
         <div class="line" aria-hidden="true"></div>
         <AudienceCard :campaign="campaign" :saved="campaign.saved" :reach="campaign.reach" />
+        <TextsSection :campaign="campaign" :saved="campaign.saved" />
       </template>
     </template>
   </main>

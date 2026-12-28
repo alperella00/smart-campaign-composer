@@ -1,66 +1,15 @@
-import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { replies, type Reply } from '../testdata'
-import type { CampaignView } from './api'
+import { replies } from '../testdata'
 import App from './App.vue'
+import { brief, button, channel, open, opened, server } from './test-helpers'
 
 enableAutoUnmount(afterEach)
 beforeEach(() => history.replaceState(null, '', '/'))
 afterEach(() => vi.unstubAllGlobals())
 
-const { created, rejected } = replies
-const draft = created.body
-/** created'ın GET ile okunan hali. */
-const opened: Reply<CampaignView> = { status: 200, body: { ...replies.ready.body, ...draft } }
-
-/** Ağın yerine geçer: istekler calls'ta birikir, cevabı test answer ile verir. */
-function server() {
-  const calls: { method: string; path: string; body: unknown }[] = []
-  const waiting: { resolve: (r: Response) => void; reject: (e: Error) => void }[] = []
-  vi.stubGlobal('fetch', (path: string, init: RequestInit) => {
-    calls.push({ method: init.method ?? '', path, body: init.body ? JSON.parse(init.body as string) : undefined })
-    return new Promise<Response>((resolve, reject) => waiting.push({ resolve, reject }))
-  })
-  const next = () => {
-    const request = waiting.shift()
-    if (!request) throw new Error('cevap bekleyen istek yok')
-    return request
-  }
-  return {
-    calls,
-    async answer(reply: Reply<unknown>) {
-      next().resolve(new Response(JSON.stringify(reply.body), { status: reply.status }))
-      await flushPromises()
-    },
-    async drop() {
-      next().reject(new TypeError('Failed to fetch'))
-      await flushPromises()
-    },
-  }
-}
-
-const brief = (page: VueWrapper) => page.get<HTMLTextAreaElement>('#brief')
-
-function button(page: VueWrapper, text: string) {
-  const found = page.findAll('button').find((b) => b.text() === text)
-  if (!found) throw new Error(`"${text}" düğmesi yok: ${page.text()}`)
-  return found
-}
-
-function channel(page: VueWrapper, name: string) {
-  const label = page.findAll('label').find((l) => l.text().startsWith(name))
-  if (!label) throw new Error(`${name} kutusu yok`)
-  return label.get<HTMLInputElement>('input')
-}
-
-/** Kayıtlı taslağı adresindeki numarayla açar. */
-async function open(reply: Reply<CampaignView> = opened) {
-  history.replaceState(null, '', `/?campaign=${reply.body.id}`)
-  const api = server()
-  const page = mount(App)
-  await api.answer(reply)
-  return { api, page }
-}
+const { rejected } = replies
+const draft = opened.body
 
 test('ilk brief kitleyi getirir, çift tıklamada tek istek gider', async () => {
   const api = server()

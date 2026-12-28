@@ -1,13 +1,20 @@
-import { type Campaign, type CampaignView, type CampaignWithReach, type Channel, type Reach, Rejection, request } from './api'
+import {
+  type Campaign,
+  type CampaignView,
+  type CampaignWithReach,
+  type Channel,
+  type Field,
+  generate,
+  type Preview,
+  type Reach,
+  Rejection,
+  request,
+} from './api'
 
 /** Bir işin ve hatasının ekrandaki yeri. */
-export type Place = 'page' | 'brief' | 'channels'
+export type Place = 'page' | 'brief' | 'channels' | Channel
 
-export interface Problem {
-  place: Place
-  code: string
-  message: string
-}
+const emptyTexts = (): Record<Field, string> => ({ sms_body: '', email_subject: '', email_body: '' })
 
 /**
  * Ekranın bütün durumu. saved veritabanındaki son haldir ve yalnızca API'nin cevabıyla
@@ -16,24 +23,46 @@ export interface Problem {
 export class CampaignState {
   saved: Campaign | null = null
   reach: Reach | null = null
+  previews: Record<Channel, Preview> | null = null
   brief = ''
   channels: Record<Channel, boolean> = { sms: true, email: true }
+  /** Akan metin. saved'dan ayrıdır; üretim başarısız olunca atılır ve kayıtlı metin geri görünür. */
+  writing: { channel: Channel; texts: Record<Field, string> } | null = null
   busy: Place | null = null
-  problem: Problem | null = null
+  problems: Partial<Record<Place, Rejection>> = {}
 
   get briefChanged(): boolean {
     return this.saved !== null && this.brief !== this.saved.brief
   }
 
-  /** Sayfa açılırken ve "Yenile"de çağrılır. Kutudaki kaydedilmemiş brief silinmez. */
-  load(id: number): Promise<void> {
-    // "Yenile" başarısız olursa hatası, basılan düğmenin yerinde görünür.
-    return this.run(this.problem?.place ?? 'page', async () => {
+  /** Metni üretilecek kanallar. */
+  get selected(): Channel[] {
+    const channels: Channel[] = ['sms', 'email']
+    return channels.filter((channel) => this.channels[channel])
+  }
+
+  hasText(channel: Channel): boolean {
+    const { saved } = this
+    if (!saved) return false
+    return (channel === 'sms' ? saved.sms_body : saved.email_subject + saved.email_body) !== ''
+  }
+
+  /** Kutuda görünen metin. */
+  text(channel: Channel, field: Field): string {
+    if (this.writing?.channel === channel) return this.writing.texts[field]
+    return this.saved?.[field] ?? ''
+  }
+
+  /** Sayfa açılırken ve "Yenile"de çağrılır; hata, basılan düğmenin yerinde görünür. Yazılan brief silinmez. */
+  load(id: number, place: Place = 'page'): Promise<void> {
+    return this.run(place, async () => {
       const view = await request<CampaignView>('GET', `/api/campaigns/${id}`)
       const keep = this.briefChanged
       this.show(view)
       this.reach = view.reach
+      this.previews = view.previews
       if (!keep) this.brief = view.brief
+      this.problems = {}
     })
   }
 
@@ -46,6 +75,8 @@ export class CampaignState {
         : await request<CampaignWithReach>('POST', '/api/campaigns', { brief })
       this.show(reply)
       this.reach = reply.reach
+      this.previews = reply.previews
+      this.problems = {} // eski metinlerin hataları da metinlerle birlikte gider
       history.replaceState(null, '', `/?campaign=${reply.id}`) // sayfa yenilenince aynı kampanya açılır
     })
   }
@@ -63,6 +94,35 @@ export class CampaignState {
     })
   }
 
+  /** Metinleri sırayla yazdırır; her istek bir öncekinden dönen sürümle gider. */
+  async generate(channels: Channel[]): Promise<void> {
+    for (const channel of channels) {
+      await this.run(channel, () => this.write(channel))
+      const problem = this.problems[channel]
+      if (problem && !isAboutThisText(problem.code)) return
+    }
+  }
+
+  private async write(channel: Channel): Promise<void> {
+    const { saved } = this
+    if (!saved) return
+    const restart = () => {
+      this.writing = { channel, texts: emptyTexts() }
+    }
+    restart()
+    try {
+      const done = await generate(saved.id, { version: saved.version, channel }, {
+        text: (field, text) => {
+          if (this.writing) this.writing.texts[field] += text
+        },
+        restart,
+      })
+      this.show(done)
+    } finally {
+      this.writing = null
+    }
+  }
+
   private show(campaign: Campaign): void {
     this.saved = campaign
     this.showChannels()
@@ -76,14 +136,22 @@ export class CampaignState {
   private async run(place: Place, work: () => Promise<void>): Promise<void> {
     if (this.busy) return
     this.busy = place
-    this.problem = null
+    delete this.problems[place]
     try {
       await work()
     } catch (error) {
       if (!(error instanceof Rejection)) throw error
-      this.problem = { place, code: error.code, message: error.message }
+      this.problems[place] = error
     } finally {
       this.busy = null
     }
   }
+}
+
+/**
+ * Hata yalnızca bu metni mi ilgilendiriyor? Öyleyse sıradaki kanal yine denenir. Yanlış key,
+ * ulaşılamayan Claude veya sunucu ve reddedilen kampanya (eski sürüm gibi) onu da durdururdu.
+ */
+function isAboutThisText(code: string): boolean {
+  return code.startsWith('llm_') && code !== 'llm_unauthorized' && code !== 'llm_unavailable'
 }

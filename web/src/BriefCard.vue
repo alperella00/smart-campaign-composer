@@ -6,10 +6,7 @@ import type { CampaignState } from './state'
 const { campaign } = defineProps<{ campaign: CampaignState }>()
 
 const working = computed(() => campaign.busy === 'brief')
-const hasText = computed(() => {
-  const c = campaign.saved
-  return c !== null && c.sms_body + c.email_subject + c.email_body !== ''
-})
+const hasText = computed(() => campaign.hasText('sms') || campaign.hasText('email'))
 const button = computed(() => {
   if (working.value) return 'Kitle çıkarılıyor…'
   return campaign.saved ? 'Kitleyi yeniden çıkar' : 'Kitleyi çıkar'

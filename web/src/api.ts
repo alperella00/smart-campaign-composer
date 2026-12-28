@@ -100,28 +100,39 @@ export class Rejection extends Error {
   }
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let ok: boolean
-  let reply: unknown
+const offline = () => new Rejection({ code: 'offline', error: 'Sunucuya ulaşılamadı, tekrar deneyin' })
+
+/** Başarısız her cevabı ve bağlantı hatasını Rejection olarak fırlatır. */
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
+  let rejection: RejectionBody
   try {
     const response = await fetch(path, {
       method,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? null : JSON.stringify(body),
     })
-    ok = response.ok
-    reply = await response.json()
+    if (response.ok) return response
+    rejection = await response.json()
   } catch {
-    // Bağlantı kurulamadı veya cevap yarıda kaldı.
-    throw new Rejection({ code: 'offline', error: 'Sunucuya ulaşılamadı, tekrar deneyin' })
+    throw offline()
   }
-  if (!ok) throw new Rejection(reply as RejectionBody)
-  return reply as T
+  throw new Rejection(rejection)
 }
+
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await send(method, path, body)
+  try {
+    return await response.json()
+  } catch {
+    throw offline() // cevap yarıda kaldı
+  }
+}
+
+export type Field = 'sms_body' | 'email_subject' | 'email_body'
 
 /** Metin üretilirken gelen olaylar. done ve error'dan sonra olay gelmez. */
 export type GenerateEvent =
-  | { name: 'text'; data: { field: 'sms_body' | 'email_subject' | 'email_body'; text: string } }
+  | { name: 'text'; data: { field: Field; text: string } }
   | { name: 'restart'; data: Record<string, never> }
   | { name: 'done'; data: Campaign }
   | { name: 'error'; data: RejectionBody }
@@ -150,4 +161,29 @@ export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenera
     // Okuyan yarıda bırakırsa istek de kesilir, Claude boşuna çalışmaz.
     await reader.cancel().catch(() => {})
   }
+}
+
+/** Üretim sürerken ekrana düşenler: yeni bir parça veya "metin baştan yazılıyor". */
+export interface Progress {
+  text(field: Field, text: string): void
+  restart(): void
+}
+
+/** Tek kanalın metnini yazdırır ve kaydedilen kampanyayı döner. */
+export async function generate(id: number, body: { version: number; channel: Channel }, progress: Progress): Promise<Campaign> {
+  const response = await send('POST', `/api/campaigns/${id}/generate`, body)
+  try {
+    if (response.body) {
+      for await (const event of readEvents(response.body)) {
+        if (event.name === 'done') return event.data
+        if (event.name === 'error') throw new Rejection(event.data)
+        if (event.name === 'restart') progress.restart()
+        else progress.text(event.data.field, event.data.text)
+      }
+    }
+  } catch (error) {
+    if (error instanceof Rejection) throw error
+  }
+  // done gelmeden kopan bağlantıda metin kaydedilmiş de olabilir.
+  throw new Rejection({ code: 'connection_lost', error: 'Bağlantı koptu. Metin kaydedilmiş olabilir, yenileyip bakın' })
 }

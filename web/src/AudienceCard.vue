@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Campaign, Channel, Reach } from './api'
-import { describeRule, describeSource, formatNumber } from './describe'
+import { channelNames, describeRule, describeSource, formatNumber } from './describe'
 import ProblemNote from './ProblemNote.vue'
 import type { CampaignState } from './state'
 
 const { campaign, saved, reach } = defineProps<{ campaign: CampaignState; saved: Campaign; reach: Reach }>()
 
-const channels = computed((): { key: Channel; name: string; people: number }[] => [
-  { key: 'sms', name: 'SMS', people: reach.sms },
-  { key: 'email', name: 'Email', people: reach.email },
+const channels = computed((): { key: Channel; people: number }[] => [
+  { key: 'sms', people: reach.sms },
+  { key: 'email', people: reach.email },
 ])
 
 function toggle(channel: Channel, event: Event) {
@@ -39,7 +39,7 @@ function toggle(channel: Channel, event: Event) {
       <legend class="muted">Hangi kanallardan gitsin?</legend>
       <label v-for="c in channels" :key="c.key">
         <input type="checkbox" :checked="campaign.channels[c.key]" @change="toggle(c.key, $event)" />
-        <span>{{ c.name }} <span class="muted">{{ formatNumber(c.people) }} kişi</span></span>
+        <span>{{ channelNames[c.key] }} <span class="muted">{{ formatNumber(c.people) }} kişi</span></span>
       </label>
     </fieldset>
     <ProblemNote :campaign="campaign" place="channels" />
