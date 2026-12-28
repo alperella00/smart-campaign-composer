@@ -239,13 +239,21 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - Süreler tahmindir, gerçek key ile ölçülüp gerekirse değiştirilecek.
 
 **Mock LLM:**
-- API key yoksa mock çalışır, arayüz bunu açıkça yazar. Key varken Claude hata verirse sessizce mock'a geçilmez.
+- API key yoksa mock çalışır, arayüz bunu açıkça yazar (aşağıdaki "Kimin ürettiği"). Key varken Claude hata verirse sessizce mock'a geçilmez.
 - Sözlüğü (Karar 4) okuyup anlayamaz. "Gençler" ve "hariç" için kendi kodu vardır; "gençler" aralığının sözlükle aynı olduğunu test kontrol eder.
 - Basit anahtar kelimelerle kural çıkarır. Hiçbir şey yakalayamazsa `needs_clarification` döner ve örnek brief'ler gösterilir.
 - Brief'in bir kısmını anlarsa: kitleyi değiştirdiği bilinen ama kurala çeviremediği kelimelerde ("hariç", "dışında", "VIP", "harcama", "sık" gibi) durup sorar. "Hariç" ve "dışında" yalnızca hemen önündeki şehir veya şehirler içinse durdurmaz, `not_in` olur ("İstanbul ve Ankara hariç"). Kelimenin tamamına bakılır: "sık" listededir diye "sıkıcı olmasın" yazan brief durmaz. "Dışındaki" ve "VIP'lere" gibi ekli halleri de tanınır. Durunca hangi kelimeye takıldığını ve ne yapılabileceğini yazar ("'hariç' yalnızca şehirlerle kullanılabilir, örneğin 'Ankara hariç'"); yoksa uygulama bozuk sanılabilir. "API key ekle" denmez, çünkü bu ifadelerin çoğunu gerçek Claude da kurala çeviremez veya sorar. "Veya" yalnızca şehirleri bağlıyorsa sorulmaz, çünkü "İstanbul veya Ankara" kuralda yazılabilir. Aynı şekilde sınır koyduğu belli olan ama çevrilemeyen ifadede de durur: olumsuz tanım ve emir ("oturmayanlar", "Ankara'dakilere gönderme"), tanınmayan yer ("antepteki", "Ege Bölgesi'ndeki"), hiçbir koşula bağlanmayan süre ("son 7 günde üye olan"), anlaşılmayan miktar ("iki kez", "çok"). Bunlar atlansaydı kitle ters döner veya genişlerdi. Brief hem "herkes" veya "tüm müşteriler" hem şehir içeriyorsa, şehir ancak kişilerin yeri olarak yazıldığında sormadan seçilir: "İstanbul'daki herkese", "Tüm İstanbullulara", "Tüm İstanbul müşterilerine", "Ankara hariç herkese". "Ankara'dan", "Ankara'yı" ve "Rize çayı" gibi yazımlarda sorar, çünkü şehir ürünün veya başka bir cümlenin parçası olabilir ve herkese gidecek kampanya sessizce tek şehre inerdi. "Sepetinde ürün bekleyen" veya "kalan" sepet koşulu sayılır ama ne süresi ne de alışveriş yapılıp yapılmadığı belli olduğu için sorulur. Mock'a bundan sonra yeni kelime eklenmez; kalan boşluklar README'de bilinen sınırlamadır. Diğer brief'lerde devam eder; kuralın üstünde hep "Mock LLM yalnızca aşağıdaki filtreleri anladı, brief'inle karşılaştır" yazar.
 - Claude gibi ham metin döndürür, cevabı aynı doğrulamadan geçer.
 - Metinde hazır bir şablonu brief'teki ilk indirim oranı ve linkle doldurur (link yalnızca email'de), kelime kelime akıtır. Kural sepete ekleyenleri seçiyorsa sepeti hatırlatır.
 - Hata taklidi mock'ta değildir. Bozuk JSON, yarıda kesilen cevap, 160 karakteri aşan SMS ve akış ortasında hata, testlerdeki sahte Claude sunucusundan gelir; böylece gerçek istemci kodu da sınanır.
+
+**Kimin ürettiği:** Kitlenin, SMS'in ve email'in kaynağı `campaigns` tablosunda ayrı ayrı saklanır ve ekranda yazar: model adı, `mock` veya "elle düzenlendi". Kaynak, ait olduğu kural veya metinle aynı sorguda yazılır.
+- **Neden saklanıyor:** Key'siz açılan taslak, key eklenip uygulama yeniden başlatılınca Claude ile devam eder. O an çalışan LLM'in adı gösterilseydi mock'un çıkardığı kitlenin yanında "Claude" yazar, uyarısı kaybolurdu.
+- **Neden ayrı ayrı:** SMS elle düzeltilip email'e dokunulmayabilir, kitle mock'tan metin Claude'dan gelebilir.
+- Metin elle gerçekten değişince kaynağı "elle düzenlendi" olur. Aynı metni kaydetmek veya kanal seçimini değiştirmek kaynağı değiştirmez. "Eskiye dön" ve "Benimkini kullan" da elle düzenlemedir. Yeniden üretilen metnin kaynağı yine LLM'dir.
+- Brief değişip metinler silinince kaynakları da silinir. Boş metnin yanında kaynak yazmaz.
+- Kitle elle düzenlenemediği için kaynağı hep onu çıkaran LLM'dir. Kaynak `mock` ise API uyarıyı her cevapta ekler, sayfa yenilense de uyarı kuralın üstünde durur. Uyarı metni saklanmaz.
+- Sütunlar eklenmeden önce açılmış kampanyalarda "kaynağı bilinmiyor" yazar.
 
 **Prompt injection:** Brief güvenilmeyen veridir ve prompt'ta talimatlardan ayrı verilir.
 - Kurallar ve sözlük system prompt'tadır. Brief, "Ne değişsin?" isteği, kayıtlı metin ve kural kullanıcı mesajında tek bir JSON'un ayrı alanlarıdır. JSON'da tırnak ve satır sonu kaçışlı yazıldığı için brief kendi alanından çıkamaz.
@@ -282,6 +290,9 @@ Bunlar garanti değildir. Asıl koruma yetki sınırıdır: Claude SQL çalışt
 - **Mock'un tanımadığı her kelimede durması:** Hiçbir koşul kaçmaz, ama "samimi" ve "hatırlatması" gibi zararsız kelimelere de takılır, kendi brief'ini yazan ilk adımda kalır.
 - **Mock'un yalnızca uyarıp hep devam etmesi:** "Kadınlar hariç" gibi bilinen tuzaklarda kitle tam tersi çıkabilir.
 - **Yalnızca hazır örnekleri tanıyan mock:** Key olmadan kendi brief'ini yazan kişi ilk adımda takılır.
+- **Kaynağı saklamayıp o an çalışan LLM'i göstermek:** Tablo değişmez, ama key eklenip çıkarılınca eski taslağın yanında yanlış ad yazar.
+- **Kampanya başına tek kaynak saklamak:** Tek sütun yeter, ama son yazan öncekini ezer; Claude'un metni mock kitlenin uyarısını silerdi.
+- **Elle düzenlenen metinde LLM'in adını da tutmak:** "Claude yazdı, elle düzenlendi" daha çok bilgi verir, ama "Eskiye dön" mock'un metnini getirdiğinde yanında Claude yazardı.
 
 **Sınır:** Mock ile geçen testler kodun doğru çalıştığını gösterir, Claude'un brief'i doğru anladığını göstermez. Mock'un listesinde olmayan bir koşul ("öğrenciler" gibi) kurala girmez; bunu ancak ekrandaki uyarı ve insan onayı yakalar. Kutunun altındaki metin yalnızca tarayıcıda durur, sayfa yenilenince kaybolur.
 
