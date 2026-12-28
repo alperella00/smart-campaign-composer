@@ -1,0 +1,22 @@
+:root {
+  --page: #eeebe5;
+  --card: #f7f4f0;
+  --field: #faf7f4;
+  --text: #1b1316;
+  --muted: #5b5854;
+  --accent: #b93526; /* yalnızca ana buton, aktif adım, seçim tiki ve brief'ten kitleye inen çizgi */
+  --success: #2f6f43;
+  --error: #8f1d3f;
+  --uncertain: #7a5200;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.5 Figtree, sans-serif;
+}

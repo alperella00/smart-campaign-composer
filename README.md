@@ -10,12 +10,12 @@ Yalnızca Docker gerekir, `.env` dosyası gerekmez.
 
 ```sh
 docker compose up --build   # uygulamayı açar: http://localhost:8080
-make test                   # testler, ayrı ve geçici bir veritabanıyla
+make test                   # ekran ve Go testleri, ayrı ve geçici bir veritabanıyla
 ```
 
 8080 doluysa: `APP_PORT=8090 docker compose up --build`. İstersen `.env.example` dosyasını `.env` olarak kopyalayıp portu oradan da değiştirebilirsin. Aynı dosyaya `ANTHROPIC_API_KEY` yazarsan Claude, yazmazsan mock LLM çalışır.
 
-Şu an iskelet, tablolar, 5.000 sahte kullanıcı, kitle kuralının kodu, mock provider, brief'ten kitle çıkarma, SMS ve email metnini akıtarak yazdırma, düzenleme, onay, worker'ların gönderimi, kampanyanın güncel halini okuma ve `/metrics` var; ekran henüz yok. Servisin durumu `http://localhost:8080/readyz` adresinden görülür.
+Şu an iskelet, tablolar, 5.000 sahte kullanıcı, kitle kuralının kodu, mock provider, brief'ten kitle çıkarma, SMS ve email metnini akıtarak yazdırma, düzenleme, onay, worker'ların gönderimi, kampanyanın güncel halini okuma ve `/metrics` var; ekranın yalnızca iskeleti hazır. Servisin durumu `http://localhost:8080/readyz` adresinden görülür.
 
 ## Mimari
 

@@ -4,3 +4,5 @@ docs
 ai-sessions
 node_modules
 *.md
+web/node_modules
+web/dist

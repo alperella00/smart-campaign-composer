@@ -15,6 +15,9 @@ services:
       timeout: 3s
       retries: 30
 
+  web-test:
+    build: { context: ., target: web-test }
+
   go-test:
     build: { context: ., target: test }
     environment:

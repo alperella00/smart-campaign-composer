@@ -34,6 +34,7 @@ func main() {
 		handler := api.New(ctx, pool, model).Handler()
 		mux.Handle("/api/", handler)
 		mux.Handle("/metrics", handler)
+		mux.Handle("/", api.Web("/app/web")) // imajda derlenmiş ekran
 		service.AddHealth(mux, pool)
 		return service.Serve(ctx, ":8080", mux)
 	})

@@ -11,7 +11,8 @@ Pazarlamacının doğal dille yazdığı kampanya isteğini Claude ile hedef kit
 Makinede yalnızca Docker gerekir. `.env` gerekmez.
 
 - `docker compose up --build`: her şeyi açar. API `http://localhost:8080`, port doluysa `APP_PORT=8090 docker compose up --build`
-- `make test`: `go vet`, `errcheck` ve `-race` ile testler; ayrı ve geçici bir Postgres kullanır
+- `make test`: önce ekran testleri (`vue-tsc`, Vitest), sonra `go vet`, `errcheck` ve `-race` ile Go testleri; ayrı ve geçici bir Postgres kullanır
+- `make samples`: API bilerek değişince ekran testlerinin örnek cevaplarını (`web/testdata/replies.ts`) gerçek API'den yeniden yazar
 - `docker compose ps`: servislerin durumu
 - `docker compose down`: kapatır, veriyi korur. `docker compose down -v` veriyi de siler
 
@@ -36,7 +37,7 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `internal/service`: ortak servis parçaları: ayar, `/healthz`, `/readyz`, düzgün kapanma
 - `internal/migrations`: tabloları kuran kod; SQL dosyaları `composer/` ve `mockprovider/` altında
 - `internal/mockprovider`: mock provider'ın HTTP cevabı, hata planı, kendi hız sınırı
-- `internal/api`: tarayıcının konuştuğu HTTP adresleri ve `/metrics`
+- `internal/api`: tarayıcının konuştuğu HTTP adresleri, `/metrics` ve derlenmiş ekran (`web.go`)
 - `internal/audience`: kitle kuralını doğrular, SQL'e çevirir, kanal başına kişi sayar
 - `internal/campaign`: taslağı düzenler, üretim kilidini alıp bırakır, metni kontrol edip doldurur, onayda mesajları yazar, ekranın okuduğu güncel hali döner (`view.go`)
 - `internal/llm`: Claude'a isteği kurup gönderir, geçici hatada tekrar dener, cevabı okuyup doğrular; key yokken yerine geçen mock (`mock.go`, `mock_text.go`); talimatlar (`kitle.md`, `metin.md`), sözlük (`sozluk.md`) ve cevap şemaları ayrı dosyalardadır; Claude işlerini ve sürelerini sayar (`stats.go`)
@@ -47,6 +48,7 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `internal/city`: 81 il, nüfusları ve yazım farkını gideren arama
 - `internal/seed`: 5.000 sahte kullanıcı ve alışveriş geçmişi
 - `internal/dbtest`: testlerin ortak veritabanı yardımcıları (boş şema, kesinti taklidi)
+- `web/`: Vue ekranı. `src/api.ts` API ile konuşan tek dosyadır, `testdata/` ekran testlerinin örnek cevaplarıdır. Yazı tipi dahil her şey uygulamanın içinden gelir
 - `docker/postgres/init.sh`: iki veritabanı ve birbirine bağlanamayan iki kullanıcı
 - `.env.example`: isteğe bağlı ayarlar
 - `docs/`: case metni, gerçek Claude denemesinin çıktısı
