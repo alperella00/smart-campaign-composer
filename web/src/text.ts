@@ -1,6 +1,9 @@
 // Metni ekranda bir alıcı için doldurur ve sayar. Go'daki fill ile aynı sonucu vermelidir;
 // ikisini text.test.ts karşılaştırır. Onayda son sözü yine Go söyler.
-import type { Person } from './api'
+import type { Field, Person } from './api'
+
+/** En fazla karakter, doldurulmuş metinde. Go'daki maxSMS ve maxSubject. */
+export const limits: Partial<Record<Field, number>> = { sms_body: 160, email_subject: 80 }
 
 const nameless = 'değerli müşterimiz'
 

@@ -52,14 +52,6 @@ strong {
   font-weight: 500;
 }
 
-.notice {
-  margin-top: 16px;
-  padding: 10px 14px;
-  background: var(--field);
-  border-left: 3px solid var(--uncertain);
-  border-radius: 0 10px 10px 0;
-}
-
 dl {
   display: flex;
   flex-wrap: wrap;
@@ -95,11 +87,5 @@ label {
   border: 1px solid var(--line);
   border-radius: 12px;
   cursor: pointer;
-}
-
-input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--accent);
 }
 </style>

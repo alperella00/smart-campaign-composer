@@ -500,7 +500,7 @@ Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 g�
 
 - **Adım çubuğu:** Kitle > Metinler > Onay > Gönderim. Sayfa değiştirmez, bölüme götürür; "Onay" sağdaki kartlara götürür.
 - **Sağ sütun:** Üstte "Göndermeden önce" kartları, altında örnek bir kişiyle doldurulmuş önizleme; en uzun alıcıya geçilebilir (Karar 8). Sayfa kayarken yerinde kalır, sığmazsa kendi içinde kayar. Onay kapalıysa nedeni burada yazar. Kitle herkesi seçiyorsa gereken ek onay burada işaretlenir.
-- **Alt çubuk:** "Kaydet" ve "Onayla ve gönder". İkincisine basınca istek gitmez; çubukta "135 SMS ve 153 email gidecek, geri alınamaz" yazar, "Vazgeç" ve "Gönder" çıkar. İstek yalnızca "Gönder" ile gider.
+- **Alt çubuk:** "Kaydet" ve "Onayla ve gönder". İkincisine basınca istek gitmez; çubukta "135 SMS ve 153 email gidecek, geri alınamaz" yazar, "Vazgeç" ve "Gönder" çıkar. İstek yalnızca "Gönder" ile gider. Bu satır düğmenin yerinde değil üstünde açılır ve odak "Vazgeç"e geçer; yoksa çift tıklamanın veya çift Enter'ın ikincisi "Gönder"e denk gelirdi.
 - Claude'un sorusu brief kutusunun altında çıkar, yazılan brief kutuda kalır.
 - "Sonucu bilinmiyor ne demek?" kartı yalnızca böyle bir mesaj varsa çıkar.
 - **Son kampanyalar:** Adreste kampanya yokken boş brief kutusunun altında son 20 kampanya durur, en yenisi üstte; taslaklar da görünür. Satırda brief'in başı, durum, tarih (taslakta açılış, sonrasında onay) ve kanal başına gönderilen ve toplam mesaj sayısı yazar: "SMS 132 / 135". Taslakta sayı yazmaz. Satır `/?campaign=12` adresine götürür; ne gönderildiği ve diğer sonuçlar oradaki gönderim görünümündedir.

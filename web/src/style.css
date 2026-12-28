@@ -43,6 +43,14 @@ h2 {
   font-weight: 600;
 }
 
+.notice {
+  margin-top: 16px;
+  padding: 10px 14px;
+  background: var(--field);
+  border-left: 3px solid var(--uncertain);
+  border-radius: 0 10px 10px 0;
+}
+
 .card {
   padding: 24px;
   background: var(--card);
@@ -96,6 +104,13 @@ input[type='text'] {
   border: 1px solid var(--line);
   border-radius: 12px;
   resize: vertical;
+}
+
+input[type='checkbox'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
 }
 
 input:disabled {

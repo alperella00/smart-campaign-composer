@@ -1,4 +1,5 @@
 import {
+  type Approval,
   type Campaign,
   type CampaignView,
   type CampaignWithReach,
@@ -10,9 +11,10 @@ import {
   Rejection,
   request,
 } from './api'
+import { type Longest, longest } from './text'
 
 /** Bir işin ve hatasının ekrandaki yeri. */
-export type Place = 'page' | 'brief' | 'channels' | 'save' | Channel
+export type Place = 'page' | 'brief' | 'channels' | 'save' | 'approve' | Channel
 
 const allChannels: Channel[] = ['sms', 'email']
 export const channelFields: Record<Channel, Field[]> = { sms: ['sms_body'], email: ['email_subject', 'email_body'] }
@@ -39,6 +41,8 @@ export class CampaignState {
   previous: Partial<Record<Channel, Previous>> = {}
   /** "Ne değişsin?" kutuları. */
   requests: Record<Channel, string> = { sms: '', email: '' }
+  /** Kitle bütün kullanıcıları seçiyorsa ayrıca istenen onay. Kitle yeniden okununca sıfırlanır. */
+  everyoneConfirmed = false
   /** Akan metin. saved'dan ayrıdır; üretim başarısız olunca atılır ve kayıtlı metin geri görünür. */
   writing: { channel: Channel; texts: Record<Field, string> } | null = null
   busy: Place | null = null
@@ -62,6 +66,11 @@ export class CampaignState {
     return this.writing?.channel === channel ? this.writing.texts[field] : this.texts[field]
   }
 
+  /** Kutuda görünen metnin en uzun alıcıdaki hali. */
+  longest(channel: Channel, field: Field): Longest {
+    return longest(this.text(channel, field), this.previews?.[channel].longest ?? [])
+  }
+
   /** Kanalın kaydedilmemiş alanları. */
   unsaved(channel: Channel): Field[] {
     const { saved } = this
@@ -82,6 +91,7 @@ export class CampaignState {
       for (const channel of allChannels) this.fill(channel, view, mine.includes(channel))
       this.reach = view.reach
       this.previews = view.previews
+      this.everyoneConfirmed = false
       if (!keep) this.brief = view.brief
       this.problems = {}
     })
@@ -97,6 +107,7 @@ export class CampaignState {
       this.show(reply)
       this.reach = reply.reach
       this.previews = reply.previews
+      this.everyoneConfirmed = false
       // Eski metinler, alttakiler ve hataları birlikte gider; ekran bunu önceden yazar.
       this.texts = { sms_body: reply.sms_body, email_subject: reply.email_subject, email_body: reply.email_body }
       this.previous = {}
@@ -121,6 +132,22 @@ export class CampaignState {
   /** "Kaydet": iki kanalın kaydedilmemiş metni tek istekle gider. */
   save(): Promise<void> {
     return this.run('save', () => this.saveTexts(allChannels))
+  }
+
+  /**
+   * Görülen sürümü onaylar, gönderim başlar. Cevap yolda kaybolursa tekrar basmak güvenlidir:
+   * aynı sürümün ikinci onayı yeni mesaj oluşturmaz, ilkinin sonucunu alır.
+   */
+  approve(): Promise<void> {
+    return this.run('approve', async () => {
+      const { saved } = this
+      if (!saved) return
+      const { approved_at } = await request<Approval>('POST', `/api/campaigns/${saved.id}/approve`, {
+        version: saved.version,
+        confirm_all: this.everyoneConfirmed,
+      })
+      this.show({ ...saved, status: 'sending', approved_at })
+    })
   }
 
   /** Alttaki metni kutuya alıp kaydeder, kutudaki alta iner. */

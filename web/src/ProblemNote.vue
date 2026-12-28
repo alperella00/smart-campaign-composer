@@ -6,7 +6,10 @@ import type { CampaignState, Place } from './state'
 const { campaign, place } = defineProps<{ campaign: CampaignState; place: Place }>()
 
 const problem = computed(() => campaign.problems[place])
-const outdated = computed(() => ['stale_version', 'connection_lost'].includes(problem.value?.code ?? ''))
+/** not_ready ve needs_confirm_all da buradadır: ekran onayı açık sanıyorsa kitle veya izinler değişmiştir. */
+const outdated = computed(() =>
+  ['stale_version', 'connection_lost', 'already_approved', 'not_ready', 'needs_confirm_all'].includes(problem.value?.code ?? ''),
+)
 </script>
 
 <template>

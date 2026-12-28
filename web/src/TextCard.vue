@@ -5,15 +5,15 @@ import { channelNames, describeSource } from './describe'
 import PreviousText from './PreviousText.vue'
 import ProblemNote from './ProblemNote.vue'
 import type { CampaignState } from './state'
-import { longest } from './text'
+import { limits } from './text'
 
 const { campaign, saved, channel } = defineProps<{ campaign: CampaignState; saved: Campaign; channel: Channel }>()
 
-/** rows yoksa tek satırlık kutudur. Sınırı onayda Go da kontrol eder. */
-const fields: Record<Channel, { key: Field; label: string; rows?: number; limit?: number }[]> = {
-  sms: [{ key: 'sms_body', label: 'Metin', rows: 3, limit: 160 }],
+/** rows yoksa tek satırlık kutudur. */
+const fields: Record<Channel, { key: Field; label: string; rows?: number }[]> = {
+  sms: [{ key: 'sms_body', label: 'Metin', rows: 3 }],
   email: [
-    { key: 'email_subject', label: 'Konu', limit: 80 },
+    { key: 'email_subject', label: 'Konu' },
     { key: 'email_body', label: 'Metin', rows: 7 },
   ],
 }
@@ -33,9 +33,7 @@ function type(key: Field, event: Event) {
   campaign.texts[key] = (event.target as HTMLInputElement | HTMLTextAreaElement).value
 }
 
-function count(key: Field) {
-  return longest(campaign.text(channel, key), campaign.previews?.[channel].longest ?? [])
-}
+const counted = (key: Field) => campaign.longest(channel, key)
 </script>
 
 <template>
@@ -50,8 +48,8 @@ function count(key: Field) {
       <label :for="field.key">{{ field.label }}</label>
       <textarea v-if="field.rows" :id="field.key" :rows="field.rows" :value="campaign.text(channel, field.key)" :readonly="locked" @input="type(field.key, $event)"></textarea>
       <input v-else :id="field.key" type="text" :value="campaign.text(channel, field.key)" :readonly="locked" @input="type(field.key, $event)" />
-      <p v-if="field.limit" class="muted counter" :class="{ over: count(field.key).length > field.limit }">
-        {{ count(field.key).length }} / {{ field.limit }}<template v-if="count(field.key).person"> · en uzun alıcıda</template>
+      <p v-if="limits[field.key]" class="muted counter" :class="{ over: counted(field.key).length > limits[field.key]! }">
+        {{ counted(field.key).length }} / {{ limits[field.key] }}<template v-if="counted(field.key).person"> · en uzun alıcıda</template>
       </p>
     </div>
     <ProblemNote :campaign="campaign" :place="channel" />
