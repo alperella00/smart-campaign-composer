@@ -483,9 +483,26 @@ Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 g�
 - Brief ve üretilen metin düz yazı olarak gösterilir, `v-html` kullanılmaz.
 - Karakter sayacı emojiyi tek karakter sayacak şekilde yazılır, ama asıl limit kontrolü backend'dedir.
 
+### Ekranların düzeni
+
+**Karar:** Tek adres, iki görünüm. Taslakta brief, kitle, metinler ve onay aynı sayfadadır; sırası gelmeyen bölüm görünmez. Onaydan sonra aynı sayfa gönderim görünümüne döner: sayılar üstte, gönderilen brief, kitle ve metinler altta salt okunur durur. Hangisinin açılacağını kampanyanın durumu söyler. Adres `/?campaign=12` biçimindedir, sayfa yenilenince aynı kampanya açılır.
+
+**Neden:** Onay, brief'i, kitleyi ve metni karşılaştırıp karar vermektir; üçü aynı anda görünmelidir. Onay kapalıysa nedeni de aynı sayfadadır.
+
+- **Adım çubuğu:** Kitle > Metinler > Onay > Gönderim. Sayfa değiştirmez, bölüme götürür; "Onay" sağdaki kartlara götürür.
+- **Sağ sütun:** Üstte "Göndermeden önce" kartları, altında örnek bir isimle doldurulmuş önizleme. Sayfa kayarken yerinde kalır, sığmazsa kendi içinde kayar. Onay kapalıysa nedeni burada yazar. Kitle herkesi seçiyorsa gereken ek onay burada işaretlenir.
+- **Alt çubuk:** "Kaydet" ve "Onayla ve gönder". İkincisine basınca istek gitmez; çubukta "135 SMS ve 153 email gidecek, geri alınamaz" yazar, "Vazgeç" ve "Gönder" çıkar. İstek yalnızca "Gönder" ile gider.
+- Claude'un sorusu brief kutusunun altında çıkar, yazılan brief kutuda kalır.
+- "Sonucu bilinmiyor ne demek?" kartı yalnızca böyle bir mesaj varsa çıkar.
+
+**Görünüş:** Renk ve yerleşimde Insider One'ın panelinden esinlenildi; adı, logosu ve görselleri kullanılmadı. Turuncu yalnızca ana butonda, aktif adımda, seçim tikinde ve brief'ten kitleye inen çizgidedir. Başarı, hata ve "sonucu bilinmiyor" renkle birlikte yazıyla da anlatılır. Yazı tipi Figtree'dir ve uygulamanın içinden yüklenir, başka siteye istek gitmez.
+
 **Elenen alternatifler:**
 - **React:** Mail framework seçimini serbest bırakıyor ve React de bu işi görür. Ama akan metin ve zamanlayıcılarda daha çok dikkat ister, case'in tercihi olan Vue'ya göre bir kazancı yok.
 - **Frameworksüz JavaScript:** Akış, düzenleme ve durumları elle güncellemek kodu hızla karıştırır.
+- **Üç ayrı ekran:** Her biri sade olurdu, ama onaylarken brief ve kitle göz önünde olmaz, kaydedilmemiş metin ekranlar arasında taşınırdı.
+- **Gönderim sayılarının taslağın altında durması:** En az kod, ama onaydan sonra asıl bakılacak yer sayfanın dibinde kalırdı.
+- **Tek tıkla gönderim:** Gönderilen mesaj geri alınamaz, yanlış tıklama pahalıdır.
 
 ## 11. Test ve eval
 
@@ -497,7 +514,7 @@ Bağlantı kopunca son sayılar ekranda kalır ve "bağlantı koptu" yazar. 0 g�
 
 ### Ekran testleri
 
-- **Örnek cevaplar elle yazılmaz:** Vitest'in kullandığı cevapları Go testi gerçek API'den üretir. Başarılı cevapların yanında ret cevapları ve akan metnin ham hali de vardır. Aynı test, API'nin bugünkü cevabını dosyayla karşılaştırır: alan adı veya tipi değişirse düşer. Numara ve saat her seferinde değiştiği için değerlere bakılmaz.
+- **Örnek cevaplar elle yazılmaz:** Vitest'in kullandığı cevapları Go testi gerçek API'den üretir. Başarılı cevapların yanında ret cevapları ve akan metnin ham hali de vardır. Aynı test, API'nin bugünkü cevabını dosyayla karşılaştırır: alan adı veya tipi değişirse düşer. Numara, saat ve metin değişebildiği için değerlere bakılmaz; yalnızca ekranın bakıp karar verdiği sabitler (durum, hata kodu, koşul tipi, olay sırası) değeriyle karşılaştırılır. Dosyayı `make samples` yazar. `vue-tsc` aynı dosyayı ekranın tipleriyle karşılaştırır; böylece API, örnek cevap ve ekran birbirinden ayrı düşemez.
 - **Tip kontrolü:** `make test` `vue-tsc`'yi de çalıştırır, çünkü Vite ve Vitest TypeScript tiplerini kontrol etmez, yalnızca siler.
 - **Sıra:** Önce ekran testleri, sonra Go testleri çalışır; böylece Vitest çalışırken Postgres açık olmaz. İlki düşse de ikincisi çalışır, biri düşerse `make test` hata döner.
 - **Görünüş test edilmez:** Testler ekrandaki parçayı CSS sınıfıyla değil yazısıyla bulur, tasarım değişince düşmezler.
