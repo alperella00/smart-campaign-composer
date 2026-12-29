@@ -214,7 +214,7 @@ Açık maddelerin başında nasıl denenecekleri yazar: Go, Vitest veya elle (Ka
 - [x] (elle) Key olmadan brief'ten `completed`'a kadar akış tarayıcıda elle denendi. Gönderim sırasında `api` durdurulup açıldı: son sayılar ekranda kaldı, "bağlantı koptu" yazdı, `api` dönünce sayılar kendiliğinden güncellendi
 
 ### 9. Eval
-- [ ] 26 brief (Karar 11) Haiku ile çalıştırıldı, sonuç ve SMS akışının görünümü kaydedildi. Bilinen 14 ve yeni 12 brief ayrı puanlandı
+- [ ] 26 brief (Karar 11) Haiku ile çalıştırıldı, sonuç ve SMS akışının görünümü kaydedildi. Alper cevapları tek tek okuyup işaretledi, bilinen 14 ve yeni 12 brief ayrı sayıldı
 - [ ] Eval her isteğin tam halini, ham cevabı (düzelttirilen ilk cevap dahil), token sayısını ve süreyi dosyaya yazar. API key dosyaya girmez; uygulamanın normal loguna brief ve metin yazılmaz
 - [ ] Metinlerde brief'te olmayan bilgi sayıldı. İlk gerçek denemede görülenler: indirimin kapsamı ("tüm siparişinde %30"), yaş grubuna seslenme ("gençlere yönelik ürünlerimizde"), ürün özelliği ("özenli işçilik"). Bunları kod yakalayamaz, talimat azaltır
 
