@@ -79,7 +79,7 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - `/metrics`'teki Claude sayıları `api`'nin hafızasındadır, yeniden başlayınca sıfırlanır. Çöken bir worker'ın sonucu hiç yazılmamış denemesi deneme sayaçlarında görünmez.
 - İzinlerin yalnızca güncel hali tutulur, ne zaman verildiği veya çekildiği saklanmaz.
 - Sahte veri kurulum gününe göre yazılır ve eskir. Ölçtük: örnek brief kurulum günü 200, 14 gün sonra 190, 31 gün sonra 0 kişi bulur. "Son 7 gün" diyen hali 7 gün sonra 0'a iner. `docker compose down -v` taze veri kurar, ama kampanyaları da siler.
-- İndirim oranı brief'te `%30`, `30%` veya `yüzde 30` diye yazılmalıdır. `30 %` (boşluklu) ve "yüzde otuz" tanınmaz; Claude'un metnindeki doğru oran da "brief'te yok" sayılıp reddedilir.
+- İndirim oranı brief'te `%30`, `30%`, `yüzde 30` veya `yuzde 30` diye yazılmalıdır. `30 %` (boşluklu) ve "yüzde otuz" tanınmaz; Claude'un metnindeki doğru oran da "brief'te yok" sayılıp reddedilir.
 - 160 sınırı karakter sayısıdır. Gerçek operatörde Türkçe karakterler SMS'i birden çok parçaya bölebilir.
 - İçerik yalnızca Türkçedir.
 - `compose.yml`'deki veritabanı şifreleri yerel kurulum içindir ve açıktadır. Postgres portu dışarı açılmaz.

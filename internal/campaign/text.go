@@ -21,7 +21,7 @@ const (
 
 var (
 	placeholder = regexp.MustCompile(`\{\{[^{}]*\}\}`)
-	discount    = regexp.MustCompile(`(?i)(?:%\s*|yüzde\s+)(\d{1,3})|(\d{1,3})%`)
+	discount    = regexp.MustCompile(`(?i)(?:%\s*|y[üu]zde\s+)(\d{1,3})|(\d{1,3})%`)
 	either      = regexp.MustCompile(`(?i)\b(?:veya|yada|ya\s+da)\b`)
 	link        = regexp.MustCompile(`(?i)(?:https?://|www\.)\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|tr|io|co|app|shop)\b\S*`)
 )

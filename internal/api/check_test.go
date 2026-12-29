@@ -33,6 +33,7 @@ func TestGeneratedTextIsChecked(t *testing.T) {
 		"istekteki indirim ve link": {smsText("%40 indirim: ornek.com"), []string{"%40 yap, ornek.com ekle"}, nil},
 		"istekte olmayan indirim":   {smsText("%50 indirim"), []string{"%40 yap", "Eski metin %45"}, []string{"%50 indirim verilen bilgide yok"}},
 		"kayıtlı metindeki oran":    {smsText("%45 indirim"), []string{"kısalt", "Eski metin %45"}, nil},
+		"Türkçe harfsiz yüzde":      {smsText("%20 indirim"), []string{"yuzde 20 yap"}, nil},
 		"yarım oranlar birleşmez":   {smsText("%50 indirim"), []string{"indirim %", "50 kişi"}, []string{"%50 indirim verilen bilgide yok"}},
 		"bilinmeyen değişken":       {smsText("{{coupon}}"), nil, []string{"SMS: bilinmeyen değişken {{coupon}}"}},
 		"değişkene ek":              {smsText("{{first_name}}'e özel"), nil, []string{"SMS: {{first_name}} değişkenine ek getirilemez"}},
