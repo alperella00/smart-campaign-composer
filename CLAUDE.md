@@ -13,6 +13,7 @@ Makinede yalnızca Docker gerekir. `.env` gerekmez.
 - `docker compose up --build`: her şeyi açar. API `http://localhost:8080`, port doluysa `APP_PORT=8090 docker compose up --build`
 - `make test`: önce ekran testleri (`vue-tsc`, Vitest), sonra `go vet`, `errcheck` ve `-race` ile Go testleri; ayrı ve geçici bir Postgres kullanır
 - `make samples`: API bilerek değişince ekran testlerinin örnek cevaplarını (`web/testdata/replies.ts`) gerçek API'den yeniden yazar
+- `make eval`: 26 brief'i sorar, okunacak raporu ve ham kaydı `docs/eval/`'e yazar. `.env`'deki key'i kullanır, yaklaşık 65 istek gider; key'siz denemek için `ANTHROPIC_API_KEY= make eval`
 - `docker compose ps`: servislerin durumu
 - `docker compose down`: kapatır, veriyi korur. `docker compose down -v` veriyi de siler
 
@@ -31,7 +32,7 @@ Hedef mimari budur; hangi parçanın hazır olduğu `PLAN.md`'dedir.
 Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan onayı → `messages` → worker → provider → dashboard.
 
 ## Klasör yapısı
-- `cmd/`: programların başlangıç noktaları: `setup` (bir kez çalışan hazırlık), `api`, `worker`, `mockprovider`
+- `cmd/`: programların başlangıç noktaları: `setup` (bir kez çalışan hazırlık), `api`, `worker`, `mockprovider`, `eval`
 - `internal/backoff`: artan aralıkla bekleme, `Retry-After` başlığını okuma
 - `internal/database`: Postgres bağlantısı, kopunca yeniden deneme
 - `internal/service`: ortak servis parçaları: ayar, `/healthz`, `/readyz`, düzgün kapanma
@@ -41,6 +42,7 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `internal/audience`: kitle kuralını doğrular, SQL'e çevirir, kanal başına kişi sayar
 - `internal/campaign`: taslağı düzenler, üretim kilidini alıp bırakır, metni kontrol edip doldurur, onayda mesajları yazar, ekranın okuduğu güncel hali (`view.go`), önizleme kişilerini (`preview.go`) ve son kampanyaları (`recent.go`) döner
 - `internal/llm`: Claude'a isteği kurup gönderir, geçici hatada tekrar dener, cevabı okuyup doğrular; key yokken yerine geçen mock (`mock.go`, `mock_text.go`); talimatlar (`kitle.md`, `metin.md`), sözlük (`sozluk.md`) ve cevap şemaları ayrı dosyalardadır; Claude işlerini ve sürelerini sayar (`stats.go`)
+- `internal/eval`: brief'ler ve doğru cevapları (`briefler.json`), onları API'den geçiren tur (`eval.go`), Claude'a giden istekleri kaydeden parça (`recorder.go`), rapor (`report.go`)
 - `internal/claudetest`: testlerdeki sahte Claude'un akan cevabı
 - `internal/queue`: mesajı kuyruktan alır, hız sınırından yer ayırır, göndermeden önceki son kontrolü yapar, sonucu yazar, gönderilmeyeni geri bırakır
 - `internal/worker`: kuyruğu provider'a bağlayan döngü, düzgün kapanış
@@ -51,7 +53,7 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `web/`: Vue ekranı. `src/api.ts` API ile konuşan tek dosyadır, `testdata/` ekran testlerinin örnek cevaplarıdır. Yazı tipi dahil her şey uygulamanın içinden gelir
 - `docker/postgres/init.sh`: iki veritabanı ve birbirine bağlanamayan iki kullanıcı
 - `.env.example`: isteğe bağlı ayarlar
-- `docs/`: case metni, gerçek Claude denemesinin çıktısı
+- `docs/`: case metni, gerçek Claude denemesinin çıktısı, eval raporları (`eval/`)
 - `.claude/agents/test-fikirleri.md`: konuşulan konu için test fikri üreten, yalnızca okuyan alt ajan
 
 Yeni klasörler oluştukça buraya eklenir.

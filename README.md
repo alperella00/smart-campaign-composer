@@ -11,6 +11,7 @@ Yalnızca Docker gerekir, `.env` dosyası gerekmez.
 ```sh
 docker compose up --build   # uygulamayı açar: http://localhost:8080
 make test                   # ekran ve Go testleri, ayrı ve geçici bir veritabanıyla
+make eval                   # 26 brief'i sorar, cevapları docs/eval/ altına yazar
 ```
 
 8080 doluysa: `APP_PORT=8090 docker compose up --build`. İstersen `.env.example` dosyasını `.env` olarak kopyalayıp portu oradan da değiştirebilirsin. Aynı dosyaya `ANTHROPIC_API_KEY` yazarsan Claude, yazmazsan mock LLM çalışır.
@@ -54,6 +55,15 @@ Ortalama Claude süresi, `composer_llm_duration_seconds_sum` bölü `_count`'tur
 ## Gerçek Claude ile deneme
 
 Uygulamayı gerçek Claude API'siyle (`claude-haiku-5-5`) denedik. Case'in örnek brief'i her seferinde doğru kitleyi çıkardı (200 kişi, 135 SMS, 153 email); kitle ve metin çoğunlukla 1-2,5 saniyede geldi. Çıktılar ve gördüğümüz sorunlar: [docs/gercek-claude.md](docs/gercek-claude.md)
+
+## Eval: Claude ne kadar doğru anlıyor?
+
+`make eval`, doğru cevabı önceden yazılmış 26 brief'i uygulamanın kendi yolundan geçirir ve `docs/eval/` altına bir rapor yazar: çıkan kural, seçtiği kişi sayısı, SMS ve email metni, süre ve token sayısı. Claude'a giden her istek ve gelen ham cevap da aynı adlı `.jsonl` dosyasındadır; API key dosyalara girmez.
+
+- **Puanı araç vermez.** Doğru cevap raporda çıkan cevabın üstünde yazar, bir insan okuyup işaretler. Nedeni Karar 11'de.
+- **Brief'lerin 14'ünün cevabı Claude'a verilen talimatta geçer, 12'sininki geçmez.** Ayrı sayılırlar; yalnızca ilk grup sorulsaydı sonuç olduğundan iyi görünürdü.
+- **Her brief bir kez sorulur.** Claude aynı brief'e başka bir turda farklı cevap verebilir.
+- Komut `.env`'deki `ANTHROPIC_API_KEY`'i kullanır, yaklaşık 65 istek atar. Key yoksa mock LLM cevap verir ve rapor bunun modelin doğruluğunu ölçmediğini yazar. Key varken mock ile denemek için: `ANTHROPIC_API_KEY= make eval`
 
 ## Mock provider'ın hataları
 

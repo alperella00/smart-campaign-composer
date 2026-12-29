@@ -25,3 +25,16 @@ services:
       TEST_MOCK_DATABASE_URL: postgres://mock_provider:mock_provider@postgres:5432/mock_provider
     depends_on:
       postgres: { condition: service_healthy }
+
+  eval: # `make eval`. Kullanıcılar her seferinde sıfırdan yazılır, raporlar docs/eval'e düşer.
+    build: .
+    user: root # imajın kullanıcısı bağlanan klasöre yazamaz
+    command: ["sh", "-c", "/app/setup && /app/eval"]
+    environment:
+      DATABASE_URL: postgres://composer_app:composer_app@postgres:5432/composer
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-} # Boşsa mock LLM çalışır ve rapor bunu yazar.
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      EVAL_DIR: /reports
+    volumes: ["./docs/eval:/reports"]
+    depends_on:
+      postgres: { condition: service_healthy }

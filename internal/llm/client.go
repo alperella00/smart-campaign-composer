@@ -45,8 +45,9 @@ type Model interface {
 const defaultModel = "claude-haiku-5-5"
 
 // Open, key varsa Claude'u, yoksa mock'u açar. Seçim bir kez yapılır: Claude hata verirse
-// mock'a geçilmez, yoksa pazarlamacı mock'un cevabını Claude'un sanabilirdi.
-func Open(key, model string) Model {
+// mock'a geçilmez, yoksa pazarlamacı mock'un cevabını Claude'un sanabilirdi. options'ı eval
+// istekleri kaydetmek için verir.
+func Open(key, model string, options ...option.RequestOption) Model {
 	key, model = strings.TrimSpace(key), strings.TrimSpace(model)
 	if key == "" {
 		return Mock{Pause: 40 * time.Millisecond}
@@ -54,7 +55,7 @@ func Open(key, model string) Model {
 	if model == "" {
 		model = defaultModel
 	}
-	return New(key, model, Default)
+	return New(key, model, Default, options...)
 }
 
 type Client struct {
