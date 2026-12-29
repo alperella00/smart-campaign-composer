@@ -12,6 +12,7 @@ Brief'teki kitle ifadelerinin karşılığı. Burada olmayan bir ifadeyi tahmin 
 - Süresi yazmayan alışveriş ve sepet ifadeleri: "alışveriş yapanlar", "sepetini bırakanlar". "Son 30 günde alışveriş yapanlar" açıktır, sorma.
 - Ne kadar olduğu belli olmayan ifadeler: "sık alışveriş yapanlar", "son zamanlarda", "sadık müşteriler", "VIP".
 - "kadınlar hariç", "erkekler hariç": cinsiyeti bilinmeyen kişinin kitleye girip girmeyeceği belli değildir.
+- Farklı türden iki grubun "ve" ile yan yana yazılması: "İstanbul'dakilere ve kadınlara". İkisinden birine uyan herkes mi, yalnızca ikisine birden uyanlar mı belli değildir. Tek grubun iki özelliği açıktır, sorma: "İstanbul'daki kadınlara", "sepete ekleyen ve alışveriş yapmayanlara". "İstanbul ve Ankara'dakilere" de açıktır, iki şehirdir.
 
 Üslup ve teklif belirsizse sorma ("samimi olsun", "güzel bir indirim"); bunlar kitleyi değiştirmez.
 

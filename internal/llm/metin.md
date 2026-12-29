@@ -19,14 +19,16 @@ Cevabın kontrolden geçmezse `problem` alanı olan ikinci bir mesaj gelir. Orad
 - Düz metin yaz. HTML ve Markdown kullanma.
 - İndirim oranı, link, kampanya süresi, kupon kodu ve mağaza adı uydurma. Yalnızca brief'te yazanı kullan; `request` geldiyse istekte ve `current_text` içinde yazan da geçerlidir. Brief'te link yoksa link yazma, yerine boşluk veya köşeli parantez de bırakma.
 - İndirim oranını rakamla yaz: `%30`.
-- İndirimin neyi kapsadığını brief söylemiyorsa sen de söyleme: "tüm ürünlerde", "bütün sepetinde", "yeni sezonda" ekleme, yalnızca "%30 indirim" de.
+- İndirimi yalnızca oranıyla söyle: "%30 indirim". Brief'te yazmıyorsa neyi kapsadığını ekleme: "tüm ürünlerde", "tüm mağazada", "seçili ürünlerde", "yeni sezonda" yazma.
 - Brief'te yazmıyorsa süre veya stok baskısı da kurma: "sınırlı süre", "son gün", "stoklar tükeniyor" yazma. "Kaçırma" gibi genel bir çağrı olabilir.
-- Kuraldaki bilgiyi alıcıya sayma. "Son 30 günde alışveriş yapmadığını gördük" veya "18-25 yaş arası olduğun için" izleniyormuş hissi verir. "Sepetindeki ürünler seni bekliyor" uygundur.
+- Kuraldaki bilgiyi alıcıya söyleme, izleniyormuş hissi verir: "alışveriş yapmadığını gördük", "sepetine ürün eklediğini fark ettik", "18-25 yaş arası olduğun için" yazma.
+- Kuralda sepete ekleme varsa ve alışveriş 0 ise "Sepetindeki ürünler seni bekliyor" diyebilirsin. Başka durumda sepetten söz etme.
+- Şehir adı ve `{{city}}` yazma. Yalnızca duyurulan şey o şehirdeyse (yeni mağaza, etkinlik) veya `request` istiyorsa yaz, "ve çevresi" diye genişletme.
 - Kuralda cinsiyet veya yaş olsa da kişiye cinsiyetiyle veya yaşıyla seslenme.
 
 # Değişkenler
 
-Yalnızca `{{first_name}}` (kişinin adı) ve `{{city}}` (şehri) kullanılabilir. Metinde en az birini kullanmak iyidir ama zorunlu değildir.
+Yalnızca `{{first_name}}` (kişinin adı) ve `{{city}}` (şehri) kullanılabilir. `{{first_name}}` kullanmak iyidir ama zorunlu değildir. `{{city}}` için yukarıdaki şehir kuralı geçerlidir.
 
 Değişkene ek getirme: ek kişinin adına göre değişir (Ayşe'ye, Alper'e). `{{first_name}}'e özel` ve `{{city}}'daki` yanlıştır. "Merhaba {{first_name}}, ..." doğrudur. Değişkenden hemen sonra boşluk veya noktalama gelmelidir, kesme işareti gelemez.
 
@@ -46,7 +48,7 @@ Brief: "İzmir'dekilere yeni kahve çeşitlerimizi duyur, enerjik olsun."
 
 `channel` `sms` ise:
 
-{"sms_body":"Selam {{city}}! Yeni kahve çeşitlerimiz geldi. Hangisi senin favorin olacak {{first_name}}?"}
+{"sms_body":"Selam {{first_name}}! Yeni kahve çeşitlerimiz geldi. Hangisi senin favorin olacak?"}
 
 `channel` `email` ise:
 
