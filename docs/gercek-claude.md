@@ -1,6 +1,6 @@
 # Gerçek Claude ile deneme
 
-28 Aralık 2026'da uygulama gerçek API key ile, Docker imajından çalıştırıldı. Model `claude-haiku-5-5`, `effort: medium`. Bu bir doğruluk ölçümü değil, ilk denemedir; ölçüm eval ile yapılacak.
+28 Aralık 2026'da uygulama gerçek API key ile, Docker imajından çalıştırıldı. Model `claude-haiku-5-5`, `effort: medium`. Bu bir doğruluk ölçümü değil, ilk denemedir; ölçüm eval ile yapıldı (README, "Eval").
 
 Dört tur atıldı, turlar arasında metin talimatı (`internal/llm/metin.md`) düzeltildi. Aşağıdaki çıktılar deneme script'inin yazdığı haldedir, değiştirilmedi. API'ye giden ham istekler, ham cevaplar ve token sayıları bu denemede kaydedilmedi. Denemenin tamamı `ai-sessions/` altındaki oturum kaydında da yer alacak.
 

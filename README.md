@@ -65,6 +65,20 @@ Uygulamayı gerçek Claude API'siyle (`claude-haiku-5-5`) denedik. Case'in örne
 - **Her brief bir kez sorulur.** Claude aynı brief'e başka bir turda farklı cevap verebilir.
 - Komut `.env`'deki `ANTHROPIC_API_KEY`'i kullanır, yaklaşık 65 istek atar. Key yoksa mock LLM cevap verir ve rapor bunun modelin doğruluğunu ölçmediğini yazar. Key varken mock ile denemek için: `ANTHROPIC_API_KEY= make eval`
 
+### Sonuç
+
+[İlk tur](docs/eval/2026-12-29-2308-claude-haiku-5-5.md) (29 Aralık 2026, `claude-haiku-5-5`) elle işaretlendi:
+
+| | Bilinen brief'ler | Yeni brief'ler | Toplam |
+|---|---|---|---|
+| Kitle doğru | 14 / 14 | 12 / 12 | 26 / 26 |
+| Metinde uydurma yok | 8 / 9 | 8 / 10 | 16 / 19 |
+
+- **Uydurma sayılan üç metin:** indirimi "seçili alışverişlerinde" diye daraltmak, brief'te sepet yokken "sepetindeki ürünler" demek ve brief'teki şehirleri "ve çevresi" diye genişletmek. "Mağazamıza uğra" uydurma sayılmadı, çünkü Claude'a bir mağaza için yazdığı söylenir.
+- **Sonra talimat düzeltildi:** Şehir yalnızca kitleyi seçiyorsa metinde geçmesin istendi (Karar 8). Şehir geçen metin 8'den [ikinci turda](docs/eval/2026-12-30-0106-claude-haiku-5-5.md) 2'ye, [üçüncüde](docs/eval/2026-12-30-0117-claude-haiku-5-5.md) 3'e indi, sıfırlanmadı. Bu iki tur talimatı düzeltmek için kullanıldı, işaretlenmedi.
+- **Claude aynı brief'e her seferinde aynı cevabı vermez.** "Kadınlara ve gençlere" brief'ini iki turda sordu, üçüncüde sormadan "kadın + 18-25 yaş" yaptı. Sözlüğe kural eklendi (Karar 4); ardından aynı brief 10 kez soruldu, 10'unda da sordu. Bu olasılığı azaltır, sıfırlamaz.
+- **SMS'in ilk harfi** çoğunlukla 1 saniye içinde gelir. Claude yazmadan önce düşünürse 2-5 saniye sürer.
+
 ## Mock provider'ın hataları
 
 Hatalar bilerek sabittir, rastgele değildir: kimin hangi hatayı alacağı kanal ve alıcıdan hesaplanır. Böylece bir hata tekrar üretilebilir ve ekrandaki sayılar beklenenle karşılaştırılabilir. Mesajların yaklaşık %8'i ilk denemede 429, %5'i 500 alır, %5'i yavaş cevap alır, %2'sinde bağlantı kabulden sonra kopar, %1'i kalıcı olarak reddedilir. Case'in örnek brief'inde bu, 288 mesajda 16 tane 429, 17 tane 500, 10 yavaş cevap, 9 kopma ve 3 kalıcı ret demektir. Ayrıntısı Karar 15'te.
@@ -96,11 +110,12 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - En fazla 5 worker çalıştırılabilir (`--scale worker=5`); fazlasında Postgres'in bağlantı sınırı dolar. Hızı kanalın ortak sınırı belirlediği için worker eklemek gönderimi hızlandırmaz.
 - Son izin kontrolüyle isteğin çıkışı arasındaki çok kısa sürede çekilen izin o mesajı durduramaz.
 - Farklı alanlar arasında VEYA kuran brief'ler desteklenmez ("İstanbul'da olan veya son 7 günde alışveriş yapan").
+- "Kadınlara ve gençlere" gibi iki grubu "ve" ile bağlayan brief sorulur. Claude nadiren sormadan "genç kadınlar" diye daraltabilir ve kod bunu yakalamaz; onaydan önce kitle satırını okuyun. Sorarken bazen aracın yazamadığı bir örnek de önerebilir.
 - Kitle kuralı ekranda elle düzenlenemez, brief değiştirilip yeniden çıkarılır. Claude reddeder veya çalışmazsa yeni kampanya kitle aşamasında ilerleyemez; metin aşamasında ise metin elle yazılabilir.
 - Yeni kampanyada çift tıklamayı yalnızca buton önler. Aynı brief iki sekmeden gönderilirse iki taslak açılır; onaylanmayan taslak mesaj göndermez.
 - Key olmadan çalışan mock LLM dil anlamaz, anahtar kelime arar; kuralı brief'le karşılaştırın. Tanımadığı bir koşul ("öğrenciler" gibi) kurala girmez, "kadınlara ve gençlere" brief'ini "genç kadınlar" diye, "İstanbul'da açılan mağazamızı tüm müşterilere duyur" brief'ini "İstanbul'dakiler" diye okur. Ekran bunun için uyarır.
 - "Hariç" yalnızca şehirde desteklenir ("Ankara hariç"). "Kadınlar hariç" gibi istekler sorulur.
-- Kod, Claude'un uydurduğu indirim oranını ve linki reddeder; cümleyle eklenen bilgiyi yakalayamaz. Gerçek denemede "tüm siparişinde %30" ve "özenli işçilik" gibi brief'te olmayan ifadeler çıktı. Bunun için onaydan önce metni okuyun.
+- Kod, Claude'un uydurduğu indirim oranını ve linki reddeder; cümleyle eklenen bilgiyi yakalayamaz. Gerçek denemede "tüm siparişinde %30", "bu hafta" ve "özenli işçilik" gibi brief'te olmayan ifadeler çıktı. Kitleyi seçen şehri veya süreyi de bazen metne yazar, "sen" ile "siz"i karıştırabilir. Bunun için onaydan önce metni okuyun.
 - Kitle; şehir, yaş, cinsiyet, sepete ekleme ve alışveriş sayısına göre seçilir. Harcama tutarına göre seçilemez.
 - `/metrics`'teki Claude sayıları `api`'nin hafızasındadır, yeniden başlayınca sıfırlanır. Çöken bir worker'ın sonucu hiç yazılmamış denemesi deneme sayaçlarında görünmez.
 - İzinlerin yalnızca güncel hali tutulur, ne zaman verildiği veya çekildiği saklanmaz.
