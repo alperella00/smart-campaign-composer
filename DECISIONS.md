@@ -420,6 +420,10 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 
 **Değişkenler:** Yalnızca `{{first_name}}` ve `{{city}}`. Bilinmeyen değişken reddedilir. Değişkenler yalın kullanılır: "Merhaba {{first_name}}, ...". Türkçe ek isme göre değiştiği için (Ayşe'ye, Alper'e) değişkene ek getirilmez. Bu kural prompt'ta yazar; backend de değişkenden hemen sonra kesme işareti, harf veya rakam gelirse şablonu reddeder.
 
+**Metinde şehir (30 Aralık 2026):** Şehir yalnızca kitleyi seçiyorsa ("Ankara'daki müşterilere %15 indirim") metinde geçmez. Mesajın konusuysa ("İzmir mağazamız açıldı") geçer. `{{city}}` değişkeni kalır, pazarlamacı isterse elle veya "Ne değişsin?" ile ekler.
+- **Neden:** Müşterinin bilmesi gereken indirim hakkıdır, neden seçildiği değil. Yaş ve alışveriş geçmişini metne yazmak zaten yasaktı, şehir unutulmuştu. İlk eval turunda 19 metnin 8'inde şehir geçiyordu; üç şehirli brief'te Ankara'daki kişiye "İstanbul, Ankara ve İzmir'deki müşterilerimize özel" yazılmıştı.
+- Ayrımı talimat (`metin.md`) yapar, kod denetlemez: şehrin seçim ölçütü mü konu mu olduğunu kod bilemez. Claude şaşarsa pazarlamacı onaydan önce görür.
+
 **Limit:** Doldurulmuş metinde, her alıcı için, Unicode karakter (Go'da rune) sayılarak kontrol edilir. Aşan alıcı varsa onay durur; kaç kişide aşıldığı ve en uzun hali gösterilir. Pazarlamacı metni düzenler veya yeniden ürettirir. Önizlemede örnek kişi ile en uzun sonucu veren alıcı arasında geçilebilir.
 
 **Yazarken sayaç:** SMS (160) ve email konusu (80) kutusunun sayacı, kutudaki yazıyı değil metnin en uzun alıcıdaki halini sayar: `162 / 160 · en uzun alıcıda`. Uzunluk isimden de şehirden de gelebilir. Metinde değişken yoksa yalnızca sayı yazar.
@@ -434,6 +438,8 @@ Süre dolunca denemelerden biri bile belirsiz kaldıysa durum `unknown`, hepsi n
 **Saklama:** Doldurulmuş metin onayda mesaj satırına yazılır. Tekrar denemelerde aynı anahtarla aynı metin gider.
 
 **Elenen alternatifler:**
+- **Şehri metne hiç yazmamak:** En basit kural, ama "İzmir mağazamız açıldı" duyurusu şehirsiz kalırdı.
+- **Şehri serbest bırakmak:** Müşteri neden seçildiğini görür.
 - **Sayacın kutudaki yazıyı sayması:** En basiti, ama `{{first_name}}` 14 karakter, en uzun isim 20 karakterdir. Kutuda 156 yazarken onay 162 diye reddedilirdi.
 - **Uzunluğu kaydedince backend'in sayması:** Hesap tek yerde kalırdı, ama sayaç yazarken değişmezdi.
 - **Aşan metni kesmek:** Cümle veya indirim bilgisi yarım kalabilir.
