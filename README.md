@@ -69,6 +69,22 @@ Uygulamayı gerçek Claude API'siyle (`claude-haiku-5-5`) denedik. Case'in örne
 
 Hatalar bilerek sabittir, rastgele değildir: kimin hangi hatayı alacağı kanal ve alıcıdan hesaplanır. Böylece bir hata tekrar üretilebilir ve ekrandaki sayılar beklenenle karşılaştırılabilir. Mesajların yaklaşık %8'i ilk denemede 429, %5'i 500 alır, %5'i yavaş cevap alır, %2'sinde bağlantı kabulden sonra kopar, %1'i kalıcı olarak reddedilir. Case'in örnek brief'inde bu, 288 mesajda 16 tane 429, 17 tane 500, 10 yavaş cevap, 9 kopma ve 3 kalıcı ret demektir. Ayrıntısı Karar 15'te.
 
+## Çökme denemesi
+
+29 Aralık 2026'da mock LLM ile herkese giden bir kampanya onaylandı (3.500 SMS, 3.750 email) ve gönderim sürerken üç kesinti yapıldı:
+
+| Onaydan sonra | Ne yapıldı |
+|---|---|
+| 5. saniye | Bir worker `SIGKILL` ile öldürüldü, 18. saniyede elle geri açıldı |
+| 12. saniye | Mock provider yeniden başlatıldı |
+| 24. saniye | PostgreSQL `SIGKILL` ile öldürüldü, 28. saniyede geri açıldı |
+
+Kampanya 62 saniyede tamamlandı (kesintisiz bir denemede 50 saniye sürmüştü):
+
+- 7.170 mesaj gönderildi, 80'i mock'un kalıcı reddi yüzünden başarısız oldu. Kesintisiz denemeyle aynı sayılar.
+- Uygulamanın "gönderildi" dediği 7.170 mesajla provider'ın kabul ettiği 7.170 mesaj birebir aynı. Hiçbir alıcıya aynı kanaldan ikinci mesaj kabul edilmedi.
+- Hiçbir 1 saniyelik aralıkta bir kanaldan 99'dan fazla istek çıkmadı.
+
 ## Bilinen sınırlamalar
 
 Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
