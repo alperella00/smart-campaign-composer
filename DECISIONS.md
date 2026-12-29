@@ -134,6 +134,7 @@ Yaş ve cinsiyet koşulları:
 - **Tanımlar:** "gençler" 18-25 yaştır. Brief yaş veriyorsa brief geçerlidir. Seçilen aralık kural satırında göründüğü için gizli tahmin olmaz. 1 hafta 7, 1 ay 30, 1 yıl 365 gündür. "Alışveriş yapanlar" ve "sepete ekleyenler" sayı yazmıyorsa en az 1 demektir. "Sepetini bırakanlar", aynı sürede sepete ekleyip alışveriş yapmayanlardır.
 - **Sorulacaklar:** "sık alışveriş yapanlar", "son zamanlarda", "sadık müşteriler", "VIP" gibi ne kadar olduğu belli olmayan ifadeler ve süresi yazmayan alışveriş ve sepet ifadeleri. "Sepetini bırakanlar" süre vermiyorsa sorulur; sözlükte bu açıkça yazar, yoksa Claude talimattaki örneğin 30 gününü kopyalar ve pazarlamacının seçmediği bir süre kitleyi belirlerdi. Sözlükte olmayan her belirsiz kitle ifadesi de sorulur.
 - **Karıştırılmayacaklar:** "Ankara hariç" ve "Ankara dışında" `not_in` olur, `in` olursa kitle tersine döner. "Son 7 günde alışveriş yapanlar hariç" en fazla 0 alışveriş diye yazılır. "Kadınlar hariç" sorulur, çünkü cinsiyeti boş olan kişinin kitleye girip girmeyeceği belli değildir.
+- **"Ve" ile bağlanan iki grup (30 Aralık 2026):** "Kadınlara ve gençlere" sorulur: bütün kadınlar ve bütün gençler mi, yalnızca genç kadınlar mı belli değildir. Claude eval'de aynı brief'i iki turda sordu, üçüncüde sormadan "kadın + 18-25 yaş" yaptı.
 - **Tahmin edilmeyecekler:** Üründen cinsiyet çıkarmak gibi.
 
 Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır. İşe yaradığı eval ile ölçülür. Brief güvenilmeyen veridir ve sözlüğe karışmaz (Karar 5).
@@ -143,6 +144,7 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 - **Sözlük olmadan her belirsiz ifadeyi sormak:** "Gençler" gibi sık geçen kelimede her seferinde fazladan adım ister.
 - **"Ankara hariç"i desteklememek:** Pazarlamacı 80 şehri tek tek yazmak zorunda kalır.
 - **Hariç için kalan 80 şehri Claude'a saydırmak:** Birini unutursa o şehir sessizce dışarıda kalır, 80 şehirlik satırı kimse okumaz.
+- **Brief'te "ve" görünce kodun uyarması:** "Sepete ekleyen ve alışveriş yapmayan" gibi doğru brief'lerde de uyarırdı; sık çıkan uyarı okunmaz.
 - **Sabit form:** Her yeni kitle türü yeni alan ve kod ister.
 - **Claude'un kuralını elle düzenleme ekranı:** Claude reddedince veya yanlış anlayınca brief'i değiştirmeden ilerlemeyi sağlardı. Case istemiyor; dört koşul tipi için ekran, kaydetme adresi ve test ister. Şimdilik vazgeçildi, sonradan eklenebilir.
 - **İç içe VE/VEYA ağacı veya koşul grupları:** Daha çok isteği karşılar, ama arayüz, test ve eval yükünü büyütür.
