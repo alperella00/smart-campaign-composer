@@ -223,7 +223,7 @@ Sözlük yol gösterir, garanti vermez; doğrulama ve insan onayı aynen kalır.
 **İşaretsiz indirim (30 Aralık 2026):** Brief'te "25 indirim" yazıyorsa kod bunu %25 saymaz: yüzde mi TL mi belli değildir. Claude %25 yazarsa metin reddedilir, pazarlamacı brief'e "%25" veya "25 TL" yazar. Alper uygulamayı denerken bu brief'e takıldı ve kuralın böyle kalmasına karar verdi.
 - **Bedeli:** Hata yalnızca "%25 indirim verilen bilgide yok" der, brief'in nasıl düzeltileceğini söylemez. Kod TL tutarını denetlemez: 300 TL'lik denemede Claude doğru yazdı, yanlış yazsaydı bunu ancak onaydan önce okuyan insan görürdü.
 - **Elenen, "25 indirim"i %25 saymak:** Pazarlamacı 25 TL demek istediyse yanlış indirim bütün kitleye gider ve geri alınamaz.
-- **Elenen, hata mesajına düzeltme önerisi eklemek:** Daha açıklayıcı olurdu, ama teslimden hemen önce kodu değiştirmeye değer görülmedi.
+- **Elenen, hata mesajına düzeltme önerisi eklemek:** Daha açıklayıcı olurdu. Alper mevcut halini yeterli buldu: indirimi % veya TL ile yazmak zaten gerekir.
 
 **Önce bitiş nedeni, sonra JSON** (iki aşamada da aynı): Claude her cevapta neden durduğunu yazar (`stop_reason`). JSON yalnızca normal biten cevapta (`end_turn`) okunur. Ret cevabı şemaya uymayabilir; önce JSON'a bakılsaydı ret "bozuk JSON" sanılıp boşuna düzelttirilirdi. Tanınmayan her bitiş nedeni hatadır, ikinci istek gitmez. Tek istisna `schema_enforcement_failed`: cevap atılır, aynı istek bir kez yeniden gönderilir. Düzeltilecek tam bir metin olmayabileceği için hata Claude'a gösterilmez. Bu, tek düzeltme hakkından sayılır.
 
