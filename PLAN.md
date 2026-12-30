@@ -231,6 +231,7 @@ Açık maddelerin başında nasıl denenecekleri yazar: Go, Vitest veya elle (Ka
 - [x] `ai-sessions/`: ham kayıtlar maskelendi, `README.md` yazıldı
 - [x] Teslimi hazırlayan oturumun (`b55f3878`) kaydı yeniden kopyalandı (30 Aralık; sonra bir şey değişirse tekrar kopyalanır)
 - [x] Temiz klonda `docker compose up` ve `make test` geçti (30 Aralık, `.env` olmadan, önbelleksiz derlemeyle)
+- [x] (elle) Alper uygulamayı gerçek Claude ile denedi: Bursa kampanyası `completed` oldu (26 SMS, 31 email). "25 indirim" reddedildi, "%25" ve "300 TL" yazınca metinler geldi (Karar 5)
 - [x] Bütün commit'lerde key ve kişisel bilgi tarandı, eşleşme çıkmadı (30 Aralık)
 - [ ] Repo public yapıldı
 
