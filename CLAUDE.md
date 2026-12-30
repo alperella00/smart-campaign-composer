@@ -20,8 +20,6 @@ Makinede yalnızca Docker gerekir. `.env` gerekmez.
 `docker/postgres/init.sh` yalnızca boş volume ile çalışır; değişirse `down -v` gerekir.
 
 ## Mimari
-Hedef mimari budur; hangi parçanın hazır olduğu `PLAN.md`'dedir.
-
 - **Tarayıcı (Vue)** yalnızca `api` ile konuşur.
 - **`api`** tarayıcıya ekranı ve HTTP API'yi sunar. Claude ile konuşan tek parçadır (key yoksa mock LLM). Kuralı ve metni doğrular, onayda mesajları Postgres'e yazar. Provider'a istek atmaz.
 - **`worker` (iki tane)** Postgres'ten iş alır, mock provider'a HTTP ile gönderir, sonucu Postgres'e yazar. `api` ile doğrudan konuşmaz; ortak noktaları veritabanıdır.

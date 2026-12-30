@@ -2,8 +2,6 @@
 
 Pazarlamacı ne istediğini yazar; Claude hedef kitleyi ve SMS/email metnini önerir, insan onaylar, sistem gönderir ve durumu canlı gösterir. Gerçek kimseye mesaj gitmez, gönderim mock provider'a yapılır.
 
-> **Durum:** Yapım aşamasında. Aşağıdaki çizim hedeflenen mimaridir, ilerleme `PLAN.md`'de.
-
 ## Çalıştırma
 
 Yalnızca Docker gerekir, `.env` dosyası gerekmez.
@@ -14,9 +12,16 @@ make test                   # ekran ve Go testleri, ayrı ve geçici bir veritab
 make eval                   # 26 brief'i sorar, cevapları docs/eval/ altına yazar
 ```
 
-8080 doluysa: `APP_PORT=8090 docker compose up --build`. İstersen `.env.example` dosyasını `.env` olarak kopyalayıp portu oradan da değiştirebilirsin. Aynı dosyaya `ANTHROPIC_API_KEY` yazarsan Claude, yazmazsan mock LLM çalışır.
+8080 doluysa: `APP_PORT=8090 docker compose up --build`. İsterseniz `.env.example` dosyasını `.env` olarak kopyalayıp portu oradan da değiştirebilirsiniz. Aynı dosyaya `ANTHROPIC_API_KEY` yazarsanız Claude, yazmazsanız mock LLM çalışır.
 
-Şu an iskelet, tablolar, 5.000 sahte kullanıcı, kitle kuralının kodu, mock provider, brief'ten kitle çıkarma, SMS ve email metnini akıtarak yazdırma, düzenleme, onay, worker'ların gönderimi, kampanyanın güncel halini okuma ve `/metrics` var; ekran brief'ten canlı gönderime kadar hazır, açılış sayfasında son 20 kampanya durur. Servisin durumu `http://localhost:8080/readyz` adresinden görülür.
+İlk açılışta tablolar kurulur, 5.000 sahte kullanıcı ve alışveriş geçmişleri yazılır. Uygulamanın hazır olduğu `http://localhost:8080/readyz` adresinden görülür. `docker compose down` veriyi korur, `docker compose down -v` siler.
+
+### İlk deneme
+
+1. "Kime ne göndermek istiyorsun?" kutusuna case'in örneğini yazın: *Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.*
+2. Çıkan kitleyi okuyun, kanalları seçin. Kurulum günü 200 kişi eşleşir: 135 SMS, 153 email.
+3. "Metinleri üret" deyin. Metinler akarak yazılır; elle düzenleyebilir veya "Ne değişsin?" kutusuna istediğinizi yazabilirsiniz.
+4. Önizlemeye bakıp onaylayın. Gönderim ekranı saniyede bir yenilenir; birkaç mesajın başarısız görünmesi mock provider'ın planlı hatasıdır.
 
 ## Mimari
 
@@ -34,7 +39,11 @@ flowchart LR
 2. Claude metinleri yazar, metin ekrana akar. Pazarlamacı düzenler ve onaylar.
 3. Onayla birlikte mesajlar kuyruğa girer. Worker'lar ortak hız sınırıyla gönderir, hata olursa aynı anahtarla yeniden dener.
 
-Kararlar ve elenen alternatifler: [DECISIONS.md](DECISIONS.md)
+Kararlar ve elenen alternatifler [DECISIONS.md](DECISIONS.md)'de, klasör yapısı ve bozulmaması gereken kurallar [CLAUDE.md](CLAUDE.md)'de.
+
+## Testler
+
+`make test` önce ekran testlerini, sonra Go testlerini `-race` ile çalıştırır. Go testleri gerçek bir PostgreSQL kullanır: çift gönderim, çöken worker'ın işinin devri, hız sınırı, onaydan sonra çekilen izin ve belirsiz cevaplar orada denenir. Hangi durumun hangi adımda test edildiği [PLAN.md](PLAN.md)'de madde madde yazar. Tarayıcıdaki baştan sona akış ve aşağıdaki çökme denemesi elle yapıldı.
 
 ## Sistemin sayıları
 
@@ -106,8 +115,6 @@ Kampanya 62 saniyede tamamlandı (kesintisiz bir denemede 50 saniye sürmüştü
 
 ## Bilinen sınırlamalar
 
-Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
-
 - "Tam bir kez gönderim" garantisi yoktur. Tekrarları provider, mesajın değişmeyen anahtarıyla eler; anahtarı desteklemeyen bir provider'da bu koruma olmaz.
 - 15 dakikadan uzun provider kesintisinde denenmiş mesajlar `failed` veya `unknown` olur.
 - Provider hesabın tamamı için uzun bir `Retry-After` verirse kanal o süre boyunca durur.
@@ -129,3 +136,13 @@ Tasarımdan gelenler; uygulama ilerledikçe güncellenir.
 - 160 sınırı karakter sayısıdır. Gerçek operatörde Türkçe karakterler SMS'i birden çok parçaya bölebilir.
 - İçerik yalnızca Türkçedir.
 - `compose.yml`'deki veritabanı şifreleri yerel kurulum içindir ve açıktadır. Postgres portu dışarı açılmaz.
+
+## Yapılmayanlar
+
+Bilerek kapsam dışında bıraktıklarımız ve ilk eklenecekler:
+
+- Case'in bonus maddeleri: zamanlanmış gönderim, A/B testi, dile göre içerik, CI.
+- Kullanıcı girişi ve yetki yoktur; sayfayı açabilen herkes kampanya onaylayabilir. Gerçek kullanımda ilk eklenecek budur.
+- Onaydan sonra gönderimi durduran bir buton yoktur.
+- Sonucu belirsiz kalan mesaj provider'a sorulmaz, `unknown` olarak kalır.
+- Baştan sona akış için otomatik tarayıcı testi yoktur.
