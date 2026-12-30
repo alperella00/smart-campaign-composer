@@ -51,6 +51,7 @@ Akış: brief → kural → doğrulama ve kişi sayısı → metin → insan ona
 - `web/`: Vue ekranı. `src/api.ts` API ile konuşan tek dosyadır, `testdata/` ekran testlerinin örnek cevaplarıdır. Yazı tipi dahil her şey uygulamanın içinden gelir
 - `docker/postgres/init.sh`: iki veritabanı ve birbirine bağlanamayan iki kullanıcı
 - `.env.example`: isteğe bağlı ayarlar
+- `ai-sessions/`: Claude ile yapılan oturumların maskelenmiş ham kayıtları, araştırma raporu; ne olduğu `README.md`'sinde
 - `docs/`: case metni, gerçek Claude denemesinin çıktısı, eval raporları (`eval/`)
 - `.claude/agents/test-fikirleri.md`: konuşulan konu için test fikri üreten, yalnızca okuyan alt ajan
 

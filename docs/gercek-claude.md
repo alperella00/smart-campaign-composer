@@ -2,7 +2,7 @@
 
 28 Aralık 2026'da uygulama gerçek API key ile, Docker imajından çalıştırıldı. Model `claude-haiku-5-5`, `effort: medium`. Bu bir doğruluk ölçümü değil, ilk denemedir; ölçüm eval ile yapıldı (README, "Eval").
 
-Dört tur atıldı, turlar arasında metin talimatı (`internal/llm/metin.md`) düzeltildi. Aşağıdaki çıktılar deneme script'inin yazdığı haldedir, değiştirilmedi. API'ye giden ham istekler, ham cevaplar ve token sayıları bu denemede kaydedilmedi. Denemenin tamamı `ai-sessions/` altındaki oturum kaydında da yer alacak.
+Dört tur atıldı, turlar arasında metin talimatı (`internal/llm/metin.md`) düzeltildi. Aşağıdaki çıktılar deneme script'inin yazdığı haldedir, değiştirilmedi. API'ye giden ham istekler, ham cevaplar ve token sayıları bu denemede kaydedilmedi. Denemenin tamamı [`ai-sessions/`](../ai-sessions/README.md) altındaki `610dd378` oturumunun kaydındadır.
 
 ## Özet
 - Case'in örnek brief'i 11 kez soruldu, 11 kez aynı ve doğru kural çıktı: 200 kişi, 135 SMS, 153 email.
