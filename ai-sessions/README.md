@@ -20,6 +20,8 @@ Saatler Türkiye saatidir. Kayıtların içindeki saatler UTC'dir, 3 saat geride
 
 `b55f3878` teslimi hazırlayan oturumdur. Kaydı en son kopyalandı; kendi kopyalanmasından sonraki birkaç adımı içeremez.
 
+30 Aralık'ta açılıp hiç mesaj yazılmadan kapanan bir oturum (`6ade4acd`) eklenmedi, içinde konuşma yok.
+
 ## Nasıl çalışıldı
 
 - **Yan sohbetler:** Kod ana oturumlarda yazıldı. Bazı kararlar aynı anda açık duran iki yan sohbette (`5925cbdf`, `5b288ea3`) tartışıldı, cevaplar oradan ana oturuma taşındı. Bu yüzden ana oturumlardaki bazı mesajlar Claude ile hazırlanmıştır.
