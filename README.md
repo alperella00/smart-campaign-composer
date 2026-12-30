@@ -67,16 +67,21 @@ Uygulamayı gerçek Claude API'siyle (`claude-haiku-5-5`) denedik. Case'in örne
 
 ### Sonuç
 
-[İlk tur](docs/eval/2026-12-29-2308-claude-haiku-5-5.md) (29 Aralık 2026, `claude-haiku-5-5`) elle işaretlendi:
+29-30 Aralık 2026'da `claude-haiku-5-5` ile dört tur atıldı. İlki ve sonuncusu elle işaretlendi, aradaki ikisi talimatı düzeltmek için kullanıldı:
 
 | | Bilinen brief'ler | Yeni brief'ler | Toplam |
 |---|---|---|---|
-| Kitle doğru | 14 / 14 | 12 / 12 | 26 / 26 |
-| Metinde uydurma yok | 8 / 9 | 8 / 10 | 16 / 19 |
+| [İlk tur](docs/eval/2026-12-29-2308-claude-haiku-5-5.md): kitle doğru | 14 / 14 | 12 / 12 | 26 / 26 |
+| İlk tur: metinde uydurma yok | 8 / 9 | 8 / 10 | 16 / 19 |
+| [Son tur](docs/eval/2026-12-30-0125-claude-haiku-5-5.md): kitle doğru | 14 / 14 | 12 / 12 | 26 / 26 |
+| Son tur: metinde uydurma yok | 8 / 9 | 9 / 10 | 17 / 19 |
 
-- **Uydurma sayılan üç metin:** indirimi "seçili alışverişlerinde" diye daraltmak, brief'te sepet yokken "sepetindeki ürünler" demek ve brief'teki şehirleri "ve çevresi" diye genişletmek. "Mağazamıza uğra" uydurma sayılmadı, çünkü Claude'a bir mağaza için yazdığı söylenir.
-- **Sonra talimat düzeltildi:** Şehir yalnızca kitleyi seçiyorsa metinde geçmesin istendi (Karar 8). Şehir geçen metin 8'den [ikinci turda](docs/eval/2026-12-30-0106-claude-haiku-5-5.md) 2'ye, [üçüncüde](docs/eval/2026-12-30-0117-claude-haiku-5-5.md) 3'e indi, sıfırlanmadı. Bu iki tur talimatı düzeltmek için kullanıldı, işaretlenmedi.
-- **Claude aynı brief'e her seferinde aynı cevabı vermez.** "Kadınlara ve gençlere" brief'ini iki turda sordu, üçüncüde sormadan "kadın + 18-25 yaş" yaptı. Sözlüğe kural eklendi (Karar 4); ardından aynı brief 10 kez soruldu, 10'unda da sordu. Bu olasılığı azaltır, sıfırlamaz.
+16'dan 17'ye çıkmak bir iyileşme kanıtı değildir: her brief turda bir kez sorulur, bu kadar fark şansla da olur.
+
+- **Son turda kalan iki kusur:** brief'te süre yokken "bu hafta" demek ve indirimi "tüm alışverişlerinde" diye genişletmek.
+- **İlk turda uydurma sayılan üç metin:** indirimi "seçili alışverişlerinde" diye daraltmak, brief'te sepet yokken "sepetindeki ürünler" demek ve brief'teki şehirleri "ve çevresi" diye genişletmek. "Mağazamıza uğra" uydurma sayılmadı, çünkü Claude'a bir mağaza için yazdığı söylenir.
+- **Sonra talimat düzeltildi:** Şehir yalnızca kitleyi seçiyorsa metinde geçmesin istendi (Karar 8). Şehir geçen metin 8'den [ikinci turda](docs/eval/2026-12-30-0106-claude-haiku-5-5.md) 2'ye, [üçüncüde](docs/eval/2026-12-30-0117-claude-haiku-5-5.md) ve son turda 3'e indi, sıfırlanmadı. Şehrin mesajın konusu olduğu "İzmir'de yeni açılan mağazamızı İzmir'deki müşterilere duyur" brief'i ayrıca bir kez soruldu, şehir metinde doğru şekilde geçti.
+- **Claude aynı brief'e her seferinde aynı cevabı vermez.** "Kadınlara ve gençlere" brief'ini iki turda sordu, üçüncüde sormadan "kadın + 18-25 yaş" yaptı. Sözlüğe kural eklendi (Karar 4); ardından aynı brief 10 kez ayrıca, bir kez de son turda soruldu, hepsinde sordu. Bu olasılığı azaltır, sıfırlamaz.
 - **SMS'in ilk harfi** çoğunlukla 1 saniye içinde gelir. Claude yazmadan önce düşünürse 2-5 saniye sürer.
 
 ## Mock provider'ın hataları
